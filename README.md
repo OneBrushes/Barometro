@@ -1,71 +1,54 @@
 # 🍺 Barómetro
 
 Web app para registrar visitas a bares y restaurantes y controlar el gasto.
-Cada persona crea su cuenta y ve **solo sus datos** (Supabase con seguridad por fila).
-Funciona en el móvil como una app (se instala en la pantalla de inicio) y también sin cobertura:
-guarda en el móvil y sube a la nube cuando vuelve la conexión.
+Cada persona crea su cuenta (email + contraseña, sin verificar el email) y ve **solo sus datos**.
+Se instala en el móvil como una app, funciona sin cobertura y avisa cada mes del semáforo.
+
+**Web:** https://onebrushes.github.io/Barometro/
 
 **Reglas fijas**
 - Veredicto por visitas/semana: 🟢 menos de 1 · 🟠 entre 1 y 3 · 🔴 más de 3
 - Límite de gasto mensual: 🍺 bares 100 € · 🍽️ restaurantes 250 €
 
-## Archivos
+## Cómo está montado
 
-| Archivo | Qué es |
-|---|---|
-| `index.html` | La app completa |
-| `config.js` | Tus claves de Supabase (URL + anon key) |
-| `supabase/schema.sql` | Tablas, bucket de fotos y políticas de seguridad |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Para instalarla en el móvil y abrirla sin conexión |
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Web (`index.html`, `sw.js`, iconos) | GitHub Pages | La app. Funciona sin conexión gracias al service worker |
+| `config.js` | GitHub | URL y clave **pública** de Supabase + clave pública de notificaciones |
+| Base de datos y fotos | Supabase | Tablas `visits` y `push_subscriptions`, bucket privado `tickets`. Seguridad por fila (RLS) |
+| Aviso mensual | Supabase (Edge Function `monthly-report` + pg_cron) | El día 1 a las 08:00 UTC envía a cada usuario su semáforo del mes anterior |
+| Mantener despierto | GitHub Actions (`.github/workflows/keepalive.yml`) | Cada 3 días hace una consulta para que el plan gratis de Supabase no se pause |
 
----
+No hace falta Cloudflare ni ningún otro servicio.
 
-## Puesta en marcha (una sola vez, ~10 minutos)
+## Publicar cambios
+```bash
+git add -A && git commit -m "Cambios" && git push
+```
+GitHub Pages se actualiza solo en 1–2 minutos.
 
-### 1. Crear el proyecto en Supabase
-1. Entra en <https://supabase.com> → **New project** (plan gratuito). Elige región *West EU*.
-2. Cuando esté listo, ve a **SQL Editor → New query**, pega todo el contenido de
-   `supabase/schema.sql` y pulsa **Run**. Debe decir *Success*.
-3. Ve a **Project Settings → API** y copia:
-   - **Project URL** (`https://xxxx.supabase.co`)
-   - **anon public** key
-4. Pégalos en `config.js`.
+## Reconfigurar Supabase (solo si hace falta)
+`scripts/configurar.mjs` lo deja todo listo: tablas y políticas, secretos, función, aviso mensual y
+acceso sin verificar email. Se puede ejecutar las veces que quieras.
+```powershell
+$env:SUPABASE_ACCESS_TOKEN="sbp_..."; $env:SUPABASE_SECRET_KEY="sb_secret_..."
+node scripts/configurar.mjs wynwbwyngqlesrtbzuhm https://onebrushes.github.io/Barometro/
+```
+Las claves privadas de las notificaciones se guardan en `.secrets/` (excluida de git). **Nunca subas
+la clave `sb_secret_…` ni el access token al repositorio.**
 
-### 2. Subir a GitHub y publicar con GitHub Pages
-1. En <https://github.com/new> crea un repositorio **público** llamado `barometro` (sin README).
-2. En esta carpeta, desde una terminal:
-   ```bash
-   git remote add origin https://github.com/TU_USUARIO/barometro.git
-   git push -u origin main
-   ```
-3. En el repositorio: **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
-4. En 1–2 minutos estará en `https://TU_USUARIO.github.io/barometro/`.
+## Acceso con Apple / Google
+La app muestra automáticamente los botones de los proveedores que actives en
+Supabase → Authentication → Sign In / Providers:
+- **Google**: necesita crear un "OAuth client" en Google Cloud (gratis).
+- **Apple**: necesita una cuenta de Apple Developer (99 $/año).
+- **GitHub**: gratis, desde GitHub → Settings → Developer settings → OAuth Apps.
 
-> La clave *anon* puede ser pública: la seguridad la ponen las políticas RLS del `schema.sql`.
-> Nunca pongas la clave `service_role` en este repositorio.
+En todos, la URL de retorno es `https://wynwbwyngqlesrtbzuhm.supabase.co/auth/v1/callback`.
 
-### 3. Decirle a Supabase cuál es tu web
-En Supabase → **Authentication → URL Configuration**:
-- **Site URL**: `https://TU_USUARIO.github.io/barometro/`
-- **Redirect URLs**: añade la misma URL.
-
-Así los emails de confirmar cuenta y de cambiar contraseña llevan a tu web.
-
-### 4. Usarla
-- Abre el enlace en el móvil → **Crear cuenta nueva** → confirma el email → entra.
-- Instálala: Chrome (Android) **⋮ → Añadir a pantalla de inicio** · Safari (iPhone) **Compartir → Añadir a pantalla de inicio**.
-- Pásale el enlace a quien quieras: cada uno crea su cuenta y tiene su propio Barómetro.
-
-## Actualizar la app
-Edita los archivos y haz `git add -A && git commit -m "..." && git push`. GitHub Pages se actualiza solo.
-
-## Notas
-- **Confirmación por email**: Supabase la activa por defecto. Para pruebas puedes desactivarla en
-  *Authentication → Providers → Email → Confirm email*.
-- **Que nadie más se registre**: *Authentication → Settings → Allow new users to sign up* (desactivar).
-  Las cuentas nuevas las creas tú en *Authentication → Users → Add user*.
-- **Plan gratuito**: Supabase pausa el proyecto tras 7 días sin ningún uso; se reactiva desde el panel.
-  Incluye 500 MB de base de datos y 1 GB de fotos (cada ticket ocupa ~100–200 KB).
-- **Copia de seguridad**: ⚙️ → Exportar descarga un JSON con todas tus visitas y fotos.
-- **Modo local**: si `config.js` está vacío, la app funciona sin cuentas, guardando solo en el dispositivo.
-- Las visitas que tuvieras de la versión sin cuenta se ofrecen subir a tu cuenta la primera vez que entras.
+## En el iPhone
+- **Instalar**: Safari → Compartir → Añadir a pantalla de inicio (la app lo explica al abrirla).
+- **Avisos**: solo funcionan con la app instalada; actívalos con el aviso 🔔 o en Ajustes.
+- **Botón en la pantalla de bloqueo**: Ajustes de la app → "Botón en la pantalla de bloqueo".
+  Usa un Atajo que abre `https://onebrushes.github.io/Barometro/?nueva=1` (iOS 18+).

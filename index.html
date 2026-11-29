@@ -3,25 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#13100D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="themeColor" content="#F3EEE7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barómetro">
 <meta name="description" content="Registra tus visitas a bares y restaurantes y controla cuánto gastas.">
 <title>Barómetro · Bares y restaurantes</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🍺</text></svg>">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var p=JSON.parse(localStorage.getItem("barometro:prefs")||"{}");if(p.theme==="light"||p.theme==="dark")document.documentElement.setAttribute("data-theme",p.theme);if(p.accent&&p.accent!=="ambar")document.documentElement.setAttribute("data-accent",p.accent)}catch(e){}</script>
 <style>
+/* ---------- Paletas de color de acento (Ajustes → Color). Ámbar = el original ---------- */
+:root{ --acc-l:#F59E0B; --acc-d:#FBBF24; --acc2:#E5780B; --on-acc:#2A1900; --grad:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C); }
+:root[data-accent="azul"]{ --acc-l:#0A84FF; --acc-d:#409CFF; --acc2:#0062CC; --on-acc:#FFFFFF; --grad:linear-gradient(145deg,#64D2FF,#0A84FF 55%,#0062CC); }
+:root[data-accent="menta"]{ --acc-l:#00B8AE; --acc-d:#40D9CF; --acc2:#00968E; --on-acc:#00302D; --grad:linear-gradient(145deg,#7BE8E1,#00C7BE 55%,#00968E); }
+:root[data-accent="morado"]{ --acc-l:#AF52DE; --acc-d:#C77DFF; --acc2:#8944AB; --on-acc:#FFFFFF; --grad:linear-gradient(145deg,#DA8FFF,#AF52DE 55%,#8944AB); }
+:root[data-accent="rosa"]{ --acc-l:#FF2D55; --acc-d:#FF5C7A; --acc2:#D70F3E; --on-acc:#FFFFFF; --grad:linear-gradient(145deg,#FF8FA8,#FF2D55 55%,#D70F3E); }
+:root[data-accent="grafito"]{ --acc-l:#636366; --acc-d:#AEAEB2; --acc2:#48484A; --on-acc:#FFFFFF; --grad:linear-gradient(145deg,#AEAEB2,#8E8E93 55%,#636366); }
+
+/* ---------- Tema claro (por defecto) ---------- */
 :root{
   --bg:#FAF7F2; --surface:#FFFFFF; --surface-2:#F5EFE6; --surface-3:#ECE3D6;
   --text:#1E1914; --muted:#7C7064; --faint:#B5A998; --border:#EDE5D9;
-  --accent:#F59E0B; --accent-2:#E5780B; --accent-soft:#FEF3DC; --accent-ring:rgba(245,158,11,.28); --on-accent:#2A1900;
-  --h1:rgba(245,158,11,.15); --h2:rgba(245,158,11,.32); --h3:rgba(240,138,10,.55); --h4:rgba(229,110,8,.82);
+  --accent:var(--acc-l); --accent-2:var(--acc2); --on-accent:var(--on-acc);
+  --accent-soft:color-mix(in srgb, var(--accent) 14%, #FFFFFF);
+  --accent-ring:color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-glow:color-mix(in srgb, var(--accent-2) 60%, transparent);
+  --h1:color-mix(in srgb, var(--accent) 15%, transparent); --h2:color-mix(in srgb, var(--accent) 32%, transparent);
+  --h3:color-mix(in srgb, var(--accent) 55%, transparent); --h4:color-mix(in srgb, var(--accent-2) 82%, transparent);
+  --l4-ink:var(--on-accent);
+  --seg-on:#FFFFFF; --toast-bg:#1E1914; --toast-fg:#F6EFE5; --toast-action:var(--acc-d); --ios-blue:#007AFF;
   --green:#15803D; --green-bg:#E7F5EC; --green-line:#BFE5CB;
   --amber:#B45309; --amber-bg:#FEF3DC; --amber-line:#F7D9A0;
   --red:#B91C1C; --red-bg:#FDECEC; --red-line:#F5C2C2;
@@ -32,12 +47,16 @@
   --ease:cubic-bezier(.2,.9,.25,1);
   color-scheme:light;
 }
+/* ---------- Tema oscuro: automático (sistema) o elegido en Ajustes ---------- */
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:not([data-theme="light"]){
     --bg:#13100D; --surface:#1C1814; --surface-2:#25201A; --surface-3:#30291F;
     --text:#F6EFE5; --muted:#AA9D8C; --faint:#6F6457; --border:#2D271F;
-    --accent:#FBBF24; --accent-2:#F59E0B; --accent-soft:rgba(251,191,36,.13); --accent-ring:rgba(251,191,36,.30); --on-accent:#1F1300;
-    --h1:rgba(251,191,36,.13); --h2:rgba(251,191,36,.25); --h3:rgba(251,176,36,.42); --h4:rgba(245,158,11,.66);
+    --accent:var(--acc-d); --accent-soft:color-mix(in srgb, var(--accent) 13%, transparent); --accent-ring:color-mix(in srgb, var(--accent) 30%, transparent);
+    --h1:color-mix(in srgb, var(--accent) 13%, transparent); --h2:color-mix(in srgb, var(--accent) 25%, transparent);
+    --h3:color-mix(in srgb, var(--accent) 42%, transparent); --h4:color-mix(in srgb, var(--accent-2) 66%, transparent);
+    --l4-ink:#F6EFE5;
+    --seg-on:#30291F; --toast-bg:#F6EFE5; --toast-fg:#1E1914; --toast-action:var(--acc2); --ios-blue:#0A84FF;
     --green:#4ADE80; --green-bg:rgba(74,222,128,.09); --green-line:rgba(74,222,128,.25);
     --amber:#FBBF24; --amber-bg:rgba(251,191,36,.09); --amber-line:rgba(251,191,36,.25);
     --red:#F87171; --red-bg:rgba(248,113,113,.10); --red-line:rgba(248,113,113,.28);
@@ -46,6 +65,22 @@
     --shadow-lg:0 30px 70px -20px rgba(0,0,0,.8);
     color-scheme:dark;
   }
+}
+:root[data-theme="dark"]{
+  --bg:#13100D; --surface:#1C1814; --surface-2:#25201A; --surface-3:#30291F;
+  --text:#F6EFE5; --muted:#AA9D8C; --faint:#6F6457; --border:#2D271F;
+  --accent:var(--acc-d); --accent-soft:color-mix(in srgb, var(--accent) 13%, transparent); --accent-ring:color-mix(in srgb, var(--accent) 30%, transparent);
+  --h1:color-mix(in srgb, var(--accent) 13%, transparent); --h2:color-mix(in srgb, var(--accent) 25%, transparent);
+  --h3:color-mix(in srgb, var(--accent) 42%, transparent); --h4:color-mix(in srgb, var(--accent-2) 66%, transparent);
+  --l4-ink:#F6EFE5;
+  --seg-on:#30291F; --toast-bg:#F6EFE5; --toast-fg:#1E1914; --toast-action:var(--acc2); --ios-blue:#0A84FF;
+  --green:#4ADE80; --green-bg:rgba(74,222,128,.09); --green-line:rgba(74,222,128,.25);
+  --amber:#FBBF24; --amber-bg:rgba(251,191,36,.09); --amber-line:rgba(251,191,36,.25);
+  --red:#F87171; --red-bg:rgba(248,113,113,.10); --red-line:rgba(248,113,113,.28);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 30px -14px rgba(0,0,0,.6);
+  --shadow-lg:0 30px 70px -20px rgba(0,0,0,.8);
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -65,7 +100,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;
-  background:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C);box-shadow:0 6px 16px -6px rgba(234,122,12,.6), inset 0 1px 0 rgba(255,255,255,.5)}
+  background:var(--grad);box-shadow:0 6px 16px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.5)}
 .brand h1{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .brand p{font-size:12.5px;color:var(--muted);font-weight:500}
 .icon-btn{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:18px;background:var(--surface);box-shadow:var(--shadow-sm);border:1px solid var(--border);transition:transform .15s}
@@ -115,7 +150,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .day .amt{font-size:10px;font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap;min-height:10px}
 .day .cam{position:absolute;top:3px;right:3px;font-size:8.5px;line-height:1}
 .day.l1{background:var(--h1)}.day.l2{background:var(--h2)}.day.l3{background:var(--h3)}.day.l4{background:var(--h4)}
-@media (prefers-color-scheme: light){.day.l4 .num,.day.l4 .amt{color:#2A1600}}
+.day.l4 .num,.day.l4 .amt{color:var(--l4-ink)}
 .day.today{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
 .day.today .num{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:3px 6px;margin-top:-2px}
 .day.pop{animation:pop .6s var(--ease)}
@@ -166,15 +201,15 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .stat.wide{grid-column:1/-1}
 .ratio{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden;display:flex;margin-top:9px}
 .ratio b{display:block;height:100%;background:var(--accent);transition:width .5s var(--ease)}
-.ratio i{display:block;height:100%;background:#8B5CF6;opacity:.75;transition:width .5s var(--ease)}
+.ratio i{display:block;height:100%;background:var(--accent-2);opacity:.45;transition:width .5s var(--ease)}
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 
 /* ---------- Botones flotantes ---------- */
 .fabs{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30}
 .fab{border-radius:50%;display:grid;place-items:center;transition:transform .18s var(--ease),box-shadow .18s}
 .fab:active{transform:scale(.9)}
-.fab-main{width:66px;height:66px;font-size:34px;font-weight:500;color:var(--on-accent);background:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C);
-  box-shadow:0 14px 30px -10px rgba(234,122,12,.75), inset 0 1px 0 rgba(255,255,255,.5)}
+.fab-main{width:66px;height:66px;font-size:0;line-height:0;color:var(--on-accent);background:var(--grad);
+  box-shadow:0 14px 30px -10px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.5)}
 .fab-main:hover{transform:translateY(-2px) scale(1.03)}
 .fab-cam{width:52px;height:52px;font-size:22px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
 .fab-cam:hover{transform:translateY(-2px)}
@@ -252,14 +287,14 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .btn.soft:hover{background:var(--surface-3)}
 .btn.outline{border:1.5px dashed var(--faint);background:transparent}
 .btn.outline:hover{background:var(--surface-2)}
-.btn.primary{background:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C);color:var(--on-accent);flex:1;height:56px;font-size:16.5px;font-weight:800;box-shadow:0 10px 24px -12px rgba(234,122,12,.8)}
+.btn.primary{background:var(--grad);color:var(--on-accent);flex:1;height:56px;font-size:16.5px;font-weight:800;box-shadow:0 10px 24px -12px var(--accent-glow)}
 .btn.danger{color:var(--red);background:var(--red-bg)}
 .btn.ghost{background:transparent;color:var(--muted)}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .photo-box{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:var(--surface-2)}
 .thumb{position:relative;width:72px;height:72px;border-radius:12px;overflow:hidden;flex-shrink:0;cursor:zoom-in;background:var(--surface-3)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb.scanning::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,rgba(251,191,36,.65),transparent);animation:scan 1.3s ease-in-out infinite alternate}
+.thumb.scanning::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,var(--accent-ring),transparent);animation:scan 1.3s ease-in-out infinite alternate}
 @keyframes scan{from{transform:translateY(-60%)}to{transform:translateY(210%)}}
 .photo-info{flex:1;min-width:0;display:grid;gap:8px}
 .ocr{font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:20px}
@@ -297,17 +332,41 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 
 /* Toast */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;z-index:90;
-  background:#1E1914;color:#F6EFE5;border-radius:16px;padding:12px 14px 12px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:14px;
+  background:var(--toast-bg);color:var(--toast-fg);border-radius:16px;padding:12px 14px 12px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:14px;
   box-shadow:var(--shadow-lg);transition:transform .3s var(--ease),opacity .2s;max-width:calc(100vw - 32px);pointer-events:none}
-@media (prefers-color-scheme: dark){.toast{background:#F6EFE5;color:#1E1914}}
 .toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-.toast button{color:var(--accent);font-weight:800;padding:4px 6px}
-@media (prefers-color-scheme: light){.toast button{color:#FBBF24}}
+.toast button{font-weight:800;padding:4px 6px}
+.toast button{color:var(--toast-action)}
 @media (max-width:600px){.toast{bottom:calc(100px + env(safe-area-inset-bottom))}}
 body.locked .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-30px)}
 body.locked .toast.show{transform:translate(-50%,0)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .empty-state{font-size:13px;color:var(--muted);text-align:center;padding:4px 0 2px}
+
+/* Ajustes: control segmentado (tema) y muestras de color */
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:12px;background:var(--surface-2)}
+.segmented button{height:36px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
+.segmented button[aria-pressed="true"]{background:var(--seg-on);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
+.swatches{display:flex;gap:12px;flex-wrap:wrap;padding:2px}
+.swatch{width:36px;height:36px;border-radius:50%;background:var(--sw);position:relative;transition:transform .15s var(--ease);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.swatch:active{transform:scale(.9)}
+.swatch[aria-pressed="true"]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--sw)}
+
+.lock-link{display:flex;gap:8px}
+.lock-link .input{flex:1;min-width:0;font-size:13px;height:46px}
+.lock-link .btn{height:46px}
+
+/* Acceso con Apple / Google */
+.oauth-box{display:grid;gap:10px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12.5px;font-weight:600}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+.btn.oauth{width:100%;background:var(--surface);border:1px solid var(--border);font-weight:700;height:50px}
+.btn.oauth svg{width:19px;height:19px}
+.btn.oauth.apple{background:#000;color:#fff;border-color:#000}
+:root[data-theme="dark"] .btn.oauth.apple{background:#fff;color:#000;border-color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.oauth.apple{background:#fff;color:#000;border-color:#fff}}
+.btn.secondary{width:100%;background:var(--surface-2);font-weight:800;height:52px}
 
 /* Límites de gasto por tipo */
 .limits{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
@@ -327,6 +386,32 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .sync.ok{color:var(--green)}.sync.pending{color:var(--amber)}
 .spinner.sm{width:12px;height:12px;border-width:2px}
 @media (max-width:420px){.brand p{display:none}}
+
+/* Aviso para activar notificaciones */
+.banner{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 12px 12px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);animation:fadeUp .4s var(--ease)}
+.banner-ico{font-size:22px;width:42px;height:42px;border-radius:13px;background:var(--accent-soft);display:grid;place-items:center;flex-shrink:0}
+.banner-txt{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.35}
+.banner-txt b{display:block;color:var(--text);font-size:14.5px}
+.banner-go{height:40px;padding:0 14px;font-size:14px;background:var(--accent);color:var(--on-accent);font-weight:800}
+.banner-x{width:30px;height:30px;border-radius:50%;color:var(--muted);font-size:14px;flex-shrink:0}
+
+/* Tutorial de instalación */
+.install{position:fixed;inset:0;z-index:85;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px 20px 90px;overflow-y:auto}
+.install::before{content:"";position:fixed;left:50%;top:-180px;width:520px;height:520px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 65%);pointer-events:none}
+.install-card{position:relative;width:100%;max-width:420px;padding:28px 22px 18px;display:grid;gap:14px;animation:fadeUp .45s var(--ease)}
+.install-card .logo{width:62px;height:62px;font-size:32px;border-radius:19px;margin:0 auto 2px}
+.install-card h2{font-size:23px;font-weight:800;letter-spacing:-.03em;text-align:center}
+.install-card .sub{font-size:14px;color:var(--muted);text-align:center;margin-top:-6px}
+.install-card .btn.primary{width:100%}
+.steps{list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--surface-2);font-size:14.5px;line-height:1.35;animation:fadeUp .4s var(--ease) both}
+.steps li:nth-child(2){animation-delay:.06s}.steps li:nth-child(3){animation-delay:.12s}.steps li:nth-child(4){animation-delay:.18s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:grid;place-items:center;flex-shrink:0}
+.steps li.note::before{content:"!";background:var(--surface-3);color:var(--text)}
+.steps svg{width:20px;height:20px;vertical-align:-4px;color:var(--ios-blue)}
+.steps b{font-weight:800}
+.install-arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:34px;color:var(--accent);animation:bounce 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes bounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
 
 /* Pantalla de acceso */
 .auth{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
@@ -358,6 +443,13 @@ body.locked .toast.show{transform:translate(-50%,0)}
       <button class="icon-btn" id="settingsBtn" title="Cuenta y copia de seguridad" aria-label="Ajustes">⚙️</button>
     </div>
   </header>
+
+  <div class="banner" id="pushBanner" hidden>
+    <span class="banner-ico">🔔</span>
+    <div class="banner-txt"><b>¿Te aviso de tu semáforo?</b><span>Una notificación el día 1 de cada mes con cómo te fue.</span></div>
+    <button class="btn banner-go" id="pushBannerGo">Activar</button>
+    <button class="banner-x" id="pushBannerX" aria-label="Ahora no">✕</button>
+  </div>
 
   <main class="layout">
     <section class="card cal" aria-label="Calendario">
@@ -407,7 +499,7 @@ body.locked .toast.show{transform:translate(-50%,0)}
 
 <div class="fabs">
   <button class="fab fab-cam" id="fabCam" title="Foto de la cuenta → visita hoy" aria-label="Foto rápida de la cuenta">📷</button>
-  <button class="fab fab-main" id="fabAdd" title="Añadir visita hoy (N)" aria-label="Añadir visita hoy">+</button>
+  <button class="fab fab-main" id="fabAdd" title="Añadir visita hoy (N)" aria-label="Añadir visita hoy"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
 <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
@@ -501,6 +593,41 @@ body.locked .toast.show{transform:translate(-50%,0)}
         <button type="button" class="btn soft" id="logoutBtn" hidden>Cerrar sesión</button>
       </div>
       <div class="set-group">
+        <h4>🎨 Apariencia</h4>
+        <div class="segmented" role="group" aria-label="Tema" id="themeSeg">
+          <button type="button" data-theme-opt="system">Automático</button>
+          <button type="button" data-theme-opt="light">Claro</button>
+          <button type="button" data-theme-opt="dark">Oscuro</button>
+        </div>
+        <span class="label" style="margin:4px 0 0">Color</span>
+        <div class="swatches" id="accentSw" role="group" aria-label="Color de acento">
+          <button type="button" class="swatch" data-accent-opt="ambar" style="--sw:#F59E0B" aria-label="Ámbar"></button>
+          <button type="button" class="swatch" data-accent-opt="azul" style="--sw:#0A84FF" aria-label="Azul"></button>
+          <button type="button" class="swatch" data-accent-opt="menta" style="--sw:#00C7BE" aria-label="Menta"></button>
+          <button type="button" class="swatch" data-accent-opt="morado" style="--sw:#AF52DE" aria-label="Morado"></button>
+          <button type="button" class="swatch" data-accent-opt="rosa" style="--sw:#FF2D55" aria-label="Rosa"></button>
+          <button type="button" class="swatch" data-accent-opt="grafito" style="--sw:#8E8E93" aria-label="Grafito"></button>
+        </div>
+      </div>
+      <div class="set-group" id="pushGroup" hidden>
+        <h4>🔔 Aviso mensual del semáforo</h4>
+        <p class="set-note" id="pushInfo"></p>
+        <div class="set-btns">
+          <button type="button" class="btn soft" id="pushToggle">Activar avisos</button>
+          <button type="button" class="btn soft" id="pushTest">Probar aviso</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <h4>📲 Instalar en el móvil</h4>
+        <p class="set-note">Añádela a la pantalla de inicio para usarla como una app, sin cobertura y con avisos.</p>
+        <button type="button" class="btn soft" id="installHelp">Ver cómo se instala</button>
+      </div>
+      <div class="set-group">
+        <h4>➕ Botón en la pantalla de bloqueo</h4>
+        <p class="set-note">Pon un botón en la pantalla de bloqueo del iPhone que abre directamente "Nueva visita".</p>
+        <button type="button" class="btn soft" id="lockHelp">Ver cómo se pone</button>
+      </div>
+      <div class="set-group">
         <h4>🚦 Reglas del veredicto</h4>
         <div class="set-row"><span><i class="dot" style="background:var(--green)"></i> Verde</span><span class="set-note">menos de 1 visita/semana</span></div>
         <div class="set-row"><span><i class="dot" style="background:var(--amber)"></i> Ámbar</span><span class="set-note">entre 1 y 3 visitas/semana</span></div>
@@ -522,6 +649,24 @@ body.locked .toast.show{transform:translate(-50%,0)}
   </div>
 </div>
 
+<!-- Tutorial de instalación (móvil, primera vez) -->
+<div class="install" id="install" hidden role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="card install-card">
+    <div class="logo" aria-hidden="true">🍺</div>
+    <h2 id="installTitle">Instala Barómetro</h2>
+    <p class="sub" id="installSub">Así se abre como una app, funciona sin cobertura y te avisa cada mes de tu semáforo.</p>
+    <ol class="steps" id="installSteps"></ol>
+    <div class="lock-link" id="lockLink" hidden>
+      <input class="input" id="lockUrl" readonly aria-label="Enlace para nueva visita">
+      <button type="button" class="btn soft" id="lockCopy">Copiar</button>
+    </div>
+    <button type="button" class="btn primary" id="installNative" hidden>📲 Instalar app</button>
+    <button type="button" class="btn ghost" id="installLater">Ahora no, seguir en el navegador</button>
+  </div>
+  <div class="install-arrow" id="installArrow" hidden aria-hidden="true">⬇</div>
+
+</div>
+
 <!-- Acceso (solo con Supabase configurado) -->
 <div class="auth" id="auth" hidden>
   <div class="card auth-card">
@@ -534,8 +679,14 @@ body.locked .toast.show{transform:translate(-50%,0)}
       <input class="input" id="authPass" type="password" placeholder="Contraseña" autocomplete="current-password" minlength="6" required>
       <p class="auth-msg" id="authMsg"></p>
       <button type="submit" class="btn primary" id="authSubmit">Entrar</button>
-      <div class="auth-links">
-        <button type="button" class="link-btn" id="authSwitch">Crear cuenta nueva</button>
+      <button type="button" class="btn secondary" id="authSwitch">Crear cuenta nueva</button>
+      <div class="oauth-box" id="oauthBox" hidden>
+        <div class="divider">o continúa con</div>
+        <button type="button" class="btn oauth apple" data-provider="apple" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.1c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>Continuar con Apple</button>
+        <button type="button" class="btn oauth" data-provider="google" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.82-.07-1.6-.2-2.36H12v4.47h6.46a5.53 5.53 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.73z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.01-3.1z"/><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.59 1.8l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.28 6.61l4.01 3.1C6.23 6.88 8.88 4.77 12 4.77z"/></svg>Continuar con Google</button>
+        <button type="button" class="btn oauth" data-provider="github" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Continuar con GitHub</button>
+      </div>
+      <div class="auth-links" style="justify-content:center">
         <button type="button" class="link-btn" id="authForgot">¿Olvidaste la contraseña?</button>
       </div>
     </form>
@@ -564,7 +715,7 @@ body.locked .toast.show{transform:translate(-50%,0)}
 const RULES = Object.freeze({ greenMax: 1, redMin: 3 });            // visitas por semana
 const LIMITS = Object.freeze({ bar: 100, rest: 250 });              // € al mes por tipo
 const LOCAL_KEY = 'barometro:v1';
-const SUPA_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+const SUPA_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
 const CFG = window.BAROMETRO_CONFIG || {};
 const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1320,6 +1471,7 @@ function openSettings() {
     $('#accountInfo').textContent = 'Modo local: los datos solo se guardan en este dispositivo. Configura Supabase (config.js) para tener cuentas en la nube.';
     $('#logoutBtn').hidden = true;
   }
+  renderPushUI();
   openModal(settingsModal);
 }
 $('#settingsBtn').addEventListener('click', openSettings);
@@ -1526,13 +1678,15 @@ function showAuth(mode = 'login', msg = '', kind = '') {
   if (mode === 'loading') return;
   const T = {
     login:   ['Entra en tu cuenta', 'Tus bares y restaurantes, bajo control', 'Entrar', 'Crear cuenta nueva'],
-    signup:  ['Crea tu cuenta', 'Gratis. Cada persona ve solo sus visitas.', 'Crear cuenta', 'Ya tengo cuenta'],
+    signup:  ['Crea tu cuenta', 'Solo email y contraseña. Cada persona ve solo sus visitas.', 'Crear cuenta', 'Ya tengo cuenta, entrar'],
     reset:   ['Recuperar contraseña', 'Te enviaremos un email para elegir una nueva.', 'Enviar email', 'Volver'],
     newpass: ['Nueva contraseña', 'Escribe tu nueva contraseña.', 'Guardar contraseña', '']
   }[mode];
   $('#authTitle').textContent = T[0]; $('#authSub').textContent = T[1]; $('#authSubmit').textContent = T[2];
   $('#authSwitch').textContent = T[3]; $('#authSwitch').hidden = !T[3];
   $('#authForgot').hidden = mode !== 'login';
+  $('#oauthBox').hidden = !$('#oauthBox').dataset.any || !['login', 'signup'].includes(mode);
+  loadProviders();
   $('#authEmail').hidden = mode === 'newpass';
   $('#authPass').hidden = mode === 'reset';
   $('#authPass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
@@ -1614,7 +1768,7 @@ async function startSession(user, { offline = false } = {}) {
   userId = user.id; userEmail = user.email || '';
   try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
   state = loadState(); sync.load();
-  hideAuth(); render(); syncUI();
+  hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink();
   if (offline) return;
   await maybeMigrate();
   await syncNow();
@@ -1626,19 +1780,262 @@ async function endSession() {
   userId = null; userEmail = ''; sync.queue = []; clearTimeout(sync.timer);
   state = { visits: [], lastType: 'bar' };
   [...openStack].forEach(m => m === viewer ? closeViewer() : closeModal(m));
-  render(); syncUI(); showAuth('login');
+  render(); syncUI(); renderPushUI(); showAuth('login');
 }
 $('#logoutBtn').addEventListener('click', async () => {
   if (sync.queue.length) {
     await sync.flush();
     if (sync.queue.length && !confirm('Hay cambios sin subir porque no hay conexión. Si cierras sesión ahora se perderán. ¿Cerrar sesión igualmente?')) return;
   }
+  await disablePush({ silent: true }); // este dispositivo deja de recibir avisos de esta cuenta
   try { await sb.auth.signOut(); } catch (e) {}
   if (userId) endSession();
 });
 
+/* =========================================================
+   Apariencia: tema (automático / claro / oscuro) y color
+   Se guarda en este dispositivo. Por defecto, el del sistema.
+   ========================================================= */
+const PREFS_KEY = 'barometro:prefs';
+function getPrefs() { try { return { theme: 'system', accent: 'ambar', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return { theme: 'system', accent: 'ambar' }; } }
+function applyPrefs() {
+  const p = getPrefs(), root = document.documentElement;
+  if (p.theme === 'light' || p.theme === 'dark') root.setAttribute('data-theme', p.theme); else root.removeAttribute('data-theme');
+  if (p.accent && p.accent !== 'ambar') root.setAttribute('data-accent', p.accent); else root.removeAttribute('data-accent');
+  $$('#themeSeg [data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === p.theme)));
+  $$('#accentSw [data-accent-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentOpt === p.accent)));
+  requestAnimationFrame(() => { const m = $('#themeColor'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#F3EEE7'; });
+}
+function setPref(k, v) {
+  const p = getPrefs(); p[k] = v;
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+  applyPrefs();
+}
+$('#themeSeg').addEventListener('click', e => { const b = e.target.closest('[data-theme-opt]'); if (b) setPref('theme', b.dataset.themeOpt); });
+$('#accentSw').addEventListener('click', e => { const b = e.target.closest('[data-accent-opt]'); if (b) setPref('accent', b.dataset.accentOpt); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPrefs);
+applyPrefs();
+
+/* ---------- Acceso con Apple / Google / GitHub (solo los activados en Supabase) ---------- */
+let oauthProviders = null;
+async function loadProviders() {
+  if (oauthProviders || !CLOUD) return;
+  try {
+    const r = await withTimeout(fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseAnonKey } }), 8000);
+    const s = await r.json();
+    oauthProviders = s && s.external ? s.external : {};
+  } catch (e) { oauthProviders = null; return; }
+  let any = false;
+  $$('#oauthBox [data-provider]').forEach(b => { const on = !!oauthProviders[b.dataset.provider]; b.hidden = !on; any = any || on; });
+  $('#oauthBox').dataset.any = any ? '1' : '';
+  $('#oauthBox').hidden = !any || !['login', 'signup'].includes(authMode);
+}
+$('#oauthBox').addEventListener('click', async e => {
+  const b = e.target.closest('[data-provider]'); if (!b) return;
+  b.disabled = true; setAuthMsg('');
+  try {
+    if (!sb) await initClient();
+    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.provider, options: { redirectTo: appUrl() } });
+    if (error) throw error;
+  } catch (err) { setAuthMsg(authError(err), 'err'); b.disabled = false; }
+});
+
+/* =========================================================
+   Instalación en el móvil (tutorial) y notificaciones push
+   ========================================================= */
+const UA = navigator.userAgent;
+const isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isIPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const isIOSSafari = isIOS && /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//.test(UA);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https?:$/.test(location.protocol);
+const pushReady = () => CLOUD && !!userId && !!CFG.vapidPublicKey;
+const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const ICON_ADD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+
+let deferredPrompt = null; // Android/Chrome: instalación nativa
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (!$('#install').hidden) renderInstall(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; if (!$('#install').hidden) closeInstall(); toast('📲 App instalada'); });
+
+let guideMode = 'install'; // 'install' | 'lock'
+const quickAddUrl = () => appUrl() + '?nueva=1';
+function renderInstall() {
+  const login = CLOUD ? ', entra con tu cuenta' : '';
+  let steps;
+  $('#lockLink').hidden = guideMode !== 'lock';
+  $('#installSub').textContent = guideMode === 'lock'
+    ? 'Un botón en la pantalla de bloqueo que abre directamente "Nueva visita".'
+    : 'Así se abre como una app, funciona sin cobertura y te avisa cada mes de tu semáforo.';
+  if (guideMode === 'lock') {
+    $('#installTitle').textContent = 'Botón en la pantalla de bloqueo';
+    $('#lockUrl').value = quickAddUrl();
+    steps = [
+      '<li><span>Copia el enlace de abajo y abre la app <b>Atajos</b> del iPhone.</span></li>',
+      '<li><span>Toca <b>+</b> → <b>Añadir acción</b> → busca <b>Abrir URL</b> y pega el enlace. Llámalo <b>Nueva visita</b>.</span></li>',
+      '<li><span>Mantén pulsada la pantalla de bloqueo → <b>Personalizar</b> → <b>Pantalla de bloqueo</b>.</span></li>',
+      '<li><span>Quita la linterna o la cámara de abajo con <b>−</b>, toca <b>+</b> → <b>Atajo</b> → <b>Nueva visita</b>.</span></li>',
+      `<li class="note"><span>Se abre en Safari: entra ahí una vez${CLOUD ? ' con tu cuenta (los datos son los mismos que en la app)' : ''}. Necesita iOS 18. En iPhone 15 Pro o posterior también puedes ponerlo en el <b>botón de Acción</b>.</span></li>`
+    ];
+    $('#installSteps').innerHTML = steps.join('');
+    $('#installNative').hidden = true; $('#installArrow').hidden = true;
+    $('#installLater').textContent = 'Cerrar';
+    return;
+  }
+  $('#installLater').textContent = 'Ahora no, seguir en el navegador';
+  if (isIOS) {
+    $('#installTitle').textContent = isIPad ? 'Añádela a tu iPad' : 'Añádela a tu iPhone';
+    steps = [];
+    if (!isIOSSafari) steps.push('<li class="note">Abre este enlace en <b>Safari</b>: desde otras apps no siempre aparece la opción.</li>');
+    steps.push(`<li><span>Toca ${ICON_SHARE} <b>Compartir</b> ${isIPad ? 'arriba a la derecha' : 'en la barra de abajo'}.</span></li>`);
+    steps.push(`<li><span>Baja en la lista y toca ${ICON_ADD} <b>Añadir a pantalla de inicio</b>.</span></li>`);
+    steps.push('<li><span>Pulsa <b>Añadir</b> arriba a la derecha.</span></li>');
+    steps.push(`<li><span>Abre <b>Barómetro</b> desde el icono nuevo${login} y activa los avisos 🔔.</span></li>`);
+  } else {
+    $('#installTitle').textContent = 'Instala Barómetro';
+    steps = deferredPrompt
+      ? ['<li><span>Pulsa <b>Instalar app</b> aquí abajo.</span></li>',
+         `<li><span>Ábrela desde el icono de tu pantalla de inicio${login}.</span></li>`,
+         '<li><span>Activa los avisos 🔔 para recibir tu semáforo cada mes.</span></li>']
+      : ['<li><span>Toca el menú <b>⋮</b> del navegador (arriba a la derecha).</span></li>',
+         '<li><span>Elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</span></li>',
+         `<li><span>Ábrela desde el icono${login} y activa los avisos 🔔.</span></li>`];
+  }
+  $('#installSteps').innerHTML = steps.join('');
+  $('#installNative').hidden = !deferredPrompt || isIOS;
+  $('#installArrow').hidden = !(isIOSSafari && !isIPad);
+}
+function openInstall(mode = 'install') { guideMode = mode; renderInstall(); $('#install').hidden = false; document.body.classList.add('locked'); }
+function closeInstall() {
+  $('#install').hidden = true;
+  if (guideMode === 'install') try { localStorage.setItem('barometro:installSeen', '1'); } catch (e) {}
+  if (!openStack.length && $('#auth').hidden) document.body.classList.remove('locked');
+}
+function maybeShowInstall() {
+  let seen = null; try { seen = localStorage.getItem('barometro:installSeen'); } catch (e) {}
+  if ((isIOS || isAndroid) && !isStandalone() && !seen) openInstall();
+}
+$('#installLater').addEventListener('click', closeInstall);
+$('#lockHelp').addEventListener('click', () => { closeModal(settingsModal); openInstall('lock'); });
+$('#lockCopy').addEventListener('click', async () => {
+  const inp = $('#lockUrl');
+  try { await navigator.clipboard.writeText(inp.value); }
+  catch (e) { inp.select(); try { document.execCommand('copy'); } catch (e2) {} }
+  toast('🔗 Enlace copiado');
+});
+
+// Enlaces directos: ?nueva=1 abre "Nueva visita" de hoy · ?foto=1 lo abre listo para la foto
+let deepLinkDone = false;
+function handleDeepLink() {
+  if (deepLinkDone) return;
+  const q = new URLSearchParams(location.search);
+  const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto');
+  if (!nueva && !foto) return;
+  deepLinkDone = true;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  if (!$('#install').hidden) $('#install').hidden = true;
+  openDay(todayYmd(), { focus: true });
+  if (foto) { const b = $('#takePhoto'); b.scrollIntoView({ block: 'center' }); flash(b); toast('📷 Toca "Hacer foto" para leer el ticket'); }
+}
+$('#installHelp').addEventListener('click', () => { closeModal(settingsModal); openInstall(); });
+$('#installNative').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const r = await deferredPrompt.userChoice.catch(() => null);
+  deferredPrompt = null;
+  if (r && r.outcome === 'accepted') closeInstall(); else renderInstall();
+});
+
+function b64ToU8(s) {
+  const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+async function currentSub() {
+  if (!pushSupported()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function saveSub(sub) {
+  const j = sub.toJSON();
+  await chk(sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: userId, p256dh: j.keys.p256dh, auth: j.keys.auth }));
+}
+async function enablePush() {
+  if (!pushReady()) return;
+  if (isIOS && !isStandalone()) { openInstall(); toast('En iPhone, primero añádela a la pantalla de inicio'); return; }
+  if (!pushSupported()) { toast('Este navegador no admite notificaciones'); return; }
+  // En iPhone el permiso debe pedirse directamente desde el toque del usuario
+  let perm = Notification.permission;
+  if (perm === 'default') perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    toast(perm === 'denied' ? '🔕 Notificaciones bloqueadas: actívalas en los ajustes del teléfono' : 'No se activaron los avisos');
+    renderPushUI(); return;
+  }
+  try {
+    const reg = await withTimeout(navigator.serviceWorker.ready, 10000);
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(CFG.vapidPublicKey) });
+    await saveSub(sub);
+    toast('🔔 Avisos activados: te escribiré el día 1 de cada mes');
+  } catch (e) { console.warn(e); toast('⚠️ No se pudieron activar los avisos. Inténtalo de nuevo.'); }
+  renderPushUI();
+}
+async function disablePush({ silent = false } = {}) {
+  try {
+    const sub = await currentSub();
+    if (sub) {
+      if (sb && userId) await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+      await sub.unsubscribe();
+    }
+  } catch (e) {}
+  if (!silent) { toast('🔕 Avisos desactivados'); renderPushUI(); }
+}
+async function testPush() {
+  const b = $('#pushTest'); b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const { data, error } = await sb.functions.invoke('monthly-report', { body: { mode: 'test' } });
+    if (error) throw error;
+    toast(data && data.sent ? '📨 Enviado: te llegará en unos segundos' : 'Este dispositivo no tiene los avisos activados');
+  } catch (e) { toast('⚠️ No se pudo enviar el aviso de prueba'); }
+  finally { b.disabled = false; b.textContent = 'Probar aviso'; }
+}
+let pushResynced = false;
+async function renderPushUI() {
+  const ready = pushReady();
+  $('#pushGroup').hidden = !ready;
+  const banner = $('#pushBanner');
+  if (!ready) { banner.hidden = true; return; }
+  const supported = pushSupported();
+  const perm = supported ? Notification.permission : 'unsupported';
+  const sub = supported && perm === 'granted' ? await currentSub().catch(() => null) : null;
+  const on = !!sub;
+  // Mantener actualizada la suscripción en la nube (en iPhone puede cambiar)
+  if (on && !pushResynced && navigator.onLine !== false) { pushResynced = true; saveSub(sub).catch(() => { pushResynced = false; }); }
+  const iosNeedsInstall = isIOS && !isStandalone();
+  const t = $('#pushToggle'), info = $('#pushInfo');
+  t.dataset.on = on ? '1' : '';
+  t.textContent = on ? 'Desactivar avisos' : iosNeedsInstall ? 'Cómo activarlos' : 'Activar avisos';
+  t.disabled = !on && !iosNeedsInstall && (perm === 'denied' || !supported);
+  $('#pushTest').hidden = !on;
+  info.textContent = on ? 'Activados en este dispositivo. El día 1 de cada mes recibirás tu semáforo del mes anterior.'
+    : iosNeedsInstall ? 'En iPhone los avisos solo funcionan con la app añadida a la pantalla de inicio.'
+    : perm === 'denied' ? 'Has bloqueado las notificaciones de esta web. Actívalas en los ajustes del teléfono o del navegador.'
+    : !supported ? 'Este navegador no admite notificaciones.'
+    : 'Recibe el día 1 de cada mes una notificación con tu semáforo del mes anterior.';
+  let off = null; try { off = localStorage.getItem('barometro:pushBannerOff'); } catch (e) {}
+  banner.hidden = on || off || iosNeedsInstall || !supported || perm === 'denied';
+}
+$('#pushToggle').addEventListener('click', () => {
+  if ($('#pushToggle').dataset.on) disablePush();
+  else if (isIOS && !isStandalone()) { closeModal(settingsModal); openInstall(); }
+  else enablePush();
+});
+$('#pushTest').addEventListener('click', testPush);
+$('#pushBannerGo').addEventListener('click', enablePush);
+$('#pushBannerX').addEventListener('click', () => { try { localStorage.setItem('barometro:pushBannerOff', '1'); } catch (e) {} $('#pushBanner').hidden = true; });
+
 async function boot() {
-  if (!CLOUD) { render(); return; }
+  maybeShowInstall();
+  if (!CLOUD) { render(); handleDeepLink(); return; }
   const recoveryLink = /type=recovery/.test(location.hash);
   showAuth('loading');
   let last = null; try { last = JSON.parse(localStorage.getItem('barometro:lastUser') || 'null'); } catch (e) {}

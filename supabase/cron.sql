@@ -1,0 +1,24 @@
+-- =====================================================================
+-- Barómetro · Aviso mensual del semáforo
+-- Programa en Supabase (pg_cron) la llamada a la Edge Function
+-- "monthly-report" el día 1 de cada mes a las 08:00 UTC (9:00/10:00 en España).
+-- Sustituye __PROJECT_REF__ y __CRON_SECRET__ antes de ejecutarlo
+-- (el script scripts/configurar.mjs lo hace automáticamente).
+-- =====================================================================
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-semaforo-mensual';
+
+select cron.schedule(
+  'barometro-semaforo-mensual',
+  '0 8 1 * *',
+  $job$
+  select net.http_post(
+    url := 'https://__PROJECT_REF__.supabase.co/functions/v1/monthly-report',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '__CRON_SECRET__'),
+    body := '{"mode":"monthly"}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+  $job$
+);

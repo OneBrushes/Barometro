@@ -32,6 +32,27 @@ create policy "visits: crear las mias"  on public.visits for insert to authentic
 create policy "visits: editar las mias" on public.visits for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "visits: borrar las mias" on public.visits for delete to authenticated using ((select auth.uid()) = user_id);
 
+-- ---------- Dispositivos con notificaciones push activadas ----------
+create table if not exists public.push_subscriptions (
+  endpoint    text primary key,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+
+drop policy if exists "push: ver las mias"     on public.push_subscriptions;
+drop policy if exists "push: crear las mias"   on public.push_subscriptions;
+drop policy if exists "push: editar las mias"  on public.push_subscriptions;
+drop policy if exists "push: borrar las mias"  on public.push_subscriptions;
+
+create policy "push: ver las mias"    on public.push_subscriptions for select to authenticated using ((select auth.uid()) = user_id);
+create policy "push: crear las mias"  on public.push_subscriptions for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "push: editar las mias" on public.push_subscriptions for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "push: borrar las mias" on public.push_subscriptions for delete to authenticated using ((select auth.uid()) = user_id);
+
 -- ---------- Fotos de tickets (Storage, privado) ----------
 -- Cada foto se guarda en  tickets/<id del usuario>/<id de la visita>.jpg
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
