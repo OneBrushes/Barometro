@@ -73,3 +73,63 @@ create policy "tickets: cambiar las mias" on storage.objects for update to authe
   with check (bucket_id = 'tickets' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "tickets: borrar las mias" on storage.objects for delete to authenticated
   using (bucket_id = 'tickets' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- =====================================================================
+-- v2: cuenta dividida, valoración, etiquetas, sitios (favoritos/mapa) y notas del día
+-- =====================================================================
+alter table public.visits add column if not exists total      numeric(10,2) check (total is null or total >= 0);
+alter table public.visits add column if not exists people     smallint not null default 1 check (people between 1 and 50);
+alter table public.visits add column if not exists split_mode text check (split_mode in ('equal', 'items'));
+alter table public.visits add column if not exists place_id   uuid;
+alter table public.visits add column if not exists rating     smallint check (rating between 1 and 5);
+alter table public.visits add column if not exists company    text not null default '' check (char_length(company) <= 80);
+alter table public.visits add column if not exists tags       text[] not null default '{}';
+alter table public.visits add column if not exists pending    boolean not null default false;
+
+-- Fichas de sitios (bar/restaurante): favoritos, ubicación (OpenStreetMap) y nota
+create table if not exists public.places (
+  id          uuid primary key,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 60),
+  type        text not null default 'bar' check (type in ('bar', 'rest')),
+  lat         double precision,
+  lon         double precision,
+  address     text not null default '' check (char_length(address) <= 120),
+  osm_id      text,
+  favorite    boolean not null default false,
+  note        text not null default '' check (char_length(note) <= 200),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists places_user_idx on public.places (user_id);
+alter table public.places enable row level security;
+drop policy if exists "places: ver las mias"    on public.places;
+drop policy if exists "places: crear las mias"  on public.places;
+drop policy if exists "places: editar las mias" on public.places;
+drop policy if exists "places: borrar las mias" on public.places;
+create policy "places: ver las mias"    on public.places for select to authenticated using ((select auth.uid()) = user_id);
+create policy "places: crear las mias"  on public.places for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "places: editar las mias" on public.places for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "places: borrar las mias" on public.places for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Notas del día
+create table if not exists public.day_notes (
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date        date not null,
+  note        text not null check (char_length(note) between 1 and 300),
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, date)
+);
+alter table public.day_notes enable row level security;
+drop policy if exists "notas: ver las mias"    on public.day_notes;
+drop policy if exists "notas: crear las mias"  on public.day_notes;
+drop policy if exists "notas: editar las mias" on public.day_notes;
+drop policy if exists "notas: borrar las mias" on public.day_notes;
+create policy "notas: ver las mias"    on public.day_notes for select to authenticated using ((select auth.uid()) = user_id);
+create policy "notas: crear las mias"  on public.day_notes for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "notas: editar las mias" on public.day_notes for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "notas: borrar las mias" on public.day_notes for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- v3: momento del día y tiempo de la visita
+alter table public.visits add column if not exists moment       text check (moment in ('manana', 'mediodia', 'tarde', 'noche'));
+alter table public.visits add column if not exists duration_min smallint check (duration_min between 1 and 1440);

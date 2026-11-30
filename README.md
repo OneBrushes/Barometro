@@ -10,6 +10,18 @@ Se instala en el móvil como una app, funciona sin cobertura y avisa cada mes de
 - Veredicto por visitas/semana: 🟢 menos de 1 · 🟠 entre 1 y 3 · 🔴 más de 3
 - Límite de gasto mensual: 🍺 bares 100 € · 🍽️ restaurantes 250 €
 
+## Qué hace
+
+- **Calendario** (lo primero): una marca por visita, gasto del día, intensidad por gasto, 📷 si hay ticket y 📝 si hay nota del día.
+- **Apuntar en 5 segundos**: tipo, importe, y listo. El momento del día (☕/🍽️/🌇/🌙) se marca solo.
+- **Rellenar después**: guarda sin importe ("📍 Estoy aquí") y complétalo al irte; el tiempo que estuviste se calcula solo.
+  Valoración, con quién, reseña y etiquetas van en "Más detalles" (opcional, también después).
+- **Cuenta dividida**: "Somos 2, 3, 4…" o marca en el ticket lo que has tomado tú. Solo cuenta tu parte.
+- **Cerca de mí**: sugiere bares y restaurantes cercanos con OpenStreetMap (gratis, sin claves).
+- **Mis sitios**: favoritos ⭐, nota de cada sitio, mapa y botón 🧭 que abre Google Maps para ir.
+- **Resumen**: total, veredicto, límites con aviso al 80 % y al 100 %, racha sin salir, filtro por etiquetas y gráfico de 12 meses.
+- **Tu año en el bar**: historias a pantalla completa con una imagen final para compartir por WhatsApp.
+
 ## Cómo está montado
 
 | Pieza | Dónde | Qué hace |
