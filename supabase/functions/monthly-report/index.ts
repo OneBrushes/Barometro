@@ -1,10 +1,11 @@
 // Edge Function: envía por notificación push el semáforo de cada usuario.
 //  - Llamada mensual (pg_cron, cabecera x-cron-secret): informe del mes anterior a todos.
-//  - Llamada desde la app con la sesión del usuario: aviso de prueba solo para él (mes en curso).
+//  - Llamada diaria (pg_cron, {"mode":"daily"}): "¿Saliste ayer?" a quien lo activó y, los lunes, lo que le deben.
+//  - Llamada desde la app con la sesión del usuario: aviso de prueba solo para él (mes en curso o diario).
 // Se despliega con --no-verify-jwt: la autorización se comprueba aquí dentro.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { buildReport, monthRange, periodFor } from './report.js';
+import { buildDaily, buildReport, isMondayMadrid, monthRange, periodFor, yesterdayMadrid } from './report.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 // Clave de servidor: la secreta nueva (sb_secret_…) guardada como SERVICE_ROLE_KEY, o la heredada
@@ -30,15 +31,16 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const body = await req.json().catch(() => ({}));
 
-    let mode: 'monthly' | 'test' = 'test';
+    let mode: 'monthly' | 'test' | 'daily' = 'test';
     let onlyUser: string | null = null;
     if (CRON_SECRET && req.headers.get('x-cron-secret') === CRON_SECRET) {
-      mode = body?.mode === 'test' ? 'test' : 'monthly';
+      mode = body?.mode === 'test' ? 'test' : body?.mode === 'daily' ? 'daily' : 'monthly';
     } else {
       const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
       const { data, error } = await admin.auth.getUser(jwt);
       if (error || !data?.user) return json({ error: 'No autorizado' }, 401);
       onlyUser = data.user.id;
+      if (body?.mode === 'daily') mode = 'daily'; // prueba del aviso diario para uno mismo
     }
 
     let q = admin.from('push_subscriptions').select('endpoint,user_id,p256dh,auth,created_at');
@@ -46,6 +48,50 @@ Deno.serve(async (req) => {
     const { data: subs, error: subErr } = await q;
     if (subErr) throw subErr;
     if (!subs?.length) return json({ mode, sent: 0, removed: 0, failed: 0, users: 0, message: 'No hay dispositivos con avisos activados' });
+
+    let sent = 0, removed = 0, failed = 0;
+    async function push(uid: string, msg: { title: string; body: string; url?: string; tag?: string }) {
+      const payload = JSON.stringify({ url: './', ...msg });
+      for (const s of subs!.filter((x) => x.user_id === uid)) {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 20 });
+          sent++;
+        } catch (err) {
+          const code = (err as { statusCode?: number })?.statusCode;
+          // 410: el dispositivo ya no existe. 404 solo cuenta si la suscripción tiene más de un día
+          // (una recién creada puede tardar unos minutos en estar activa en el servicio push)
+          const oldEnough = Date.now() - Date.parse(s.created_at ?? '') > 24 * 3600 * 1000;
+          if (code === 410 || (code === 404 && oldEnough)) { await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint); removed++; }
+          else { failed++; console.error('Error push', code, (err as { body?: string })?.body); }
+        }
+      }
+    }
+
+    if (mode === 'daily') {
+      const ids = [...new Set(subs.map((s) => s.user_id))];
+      const forced = !!onlyUser;                        // la prueba manual ignora el día de la semana
+      const yday = yesterdayMadrid(), monday = forced || isMondayMadrid();
+      const { data: prefs } = await admin.from('user_prefs').select('user_id,morning_reminder').in('user_id', ids);
+      const wants = new Set((prefs ?? []).filter((p) => p.morning_reminder || forced).map((p) => p.user_id));
+      if (forced) wants.add(onlyUser!);
+      const { data: yv } = await admin.from('visits').select('user_id').in('user_id', ids).eq('date', yday);
+      const wentOut = new Set((yv ?? []).map((v) => v.user_id));
+      const owed = new Map<string, { total: number; people: Set<string> }>();
+      if (monday) {
+        const { data: dv } = await admin.from('visits').select('user_id,debts').in('user_id', ids).neq('debts', '[]');
+        for (const v of dv ?? []) for (const d of (v.debts as { who: string; amount: number; paid: boolean }[]) ?? []) {
+          if (d.paid) continue;
+          const e = owed.get(v.user_id) ?? { total: 0, people: new Set<string>() };
+          e.total += +d.amount || 0; e.people.add(String(d.who || '').toLowerCase()); owed.set(v.user_id, e);
+        }
+      }
+      for (const uid of ids) {
+        const o = owed.get(uid);
+        const msg = buildDaily({ remind: wants.has(uid) && !wentOut.has(uid), owed: o ? o.total : 0, people: o ? o.people.size : 0 });
+        if (msg) await push(uid, { ...msg, tag: 'diario-' + yday });
+      }
+      return json({ mode, sent, removed, failed, users: ids.length });
+    }
 
     const period = periodFor(mode, new Date());
     const { start, end } = monthRange(period.y, period.m);
@@ -62,25 +108,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    let sent = 0, removed = 0, failed = 0;
     for (const uid of ids) {
       const r = buildReport(visits.filter((v) => v.user_id === uid), period);
-      const payload = JSON.stringify({ title: r.title, body: r.body, url: r.url, tag: `semaforo-${period.y}-${period.m + 1}` });
-      for (const s of subs.filter((x) => x.user_id === uid)) {
-        try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 * 3 });
-          sent++;
-        } catch (err) {
-          const code = (err as { statusCode?: number })?.statusCode;
-          // 410: el dispositivo ya no existe. 404 solo cuenta si la suscripción tiene más de un día
-          // (una recién creada puede tardar unos minutos en estar activa en el servicio push)
-          const oldEnough = Date.now() - Date.parse(s.created_at ?? '') > 24 * 3600 * 1000;
-          if (code === 410 || (code === 404 && oldEnough)) {
-            await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
-            removed++;
-          } else { failed++; console.error('Error push', code, (err as { body?: string })?.body); }
-        }
-      }
+      await push(uid, { title: r.title, body: r.body, url: r.url, tag: `semaforo-${period.y}-${period.m + 1}` });
     }
     return json({ mode, sent, removed, failed, users: ids.length });
   } catch (e) {

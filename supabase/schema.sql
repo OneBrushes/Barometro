@@ -138,3 +138,88 @@ alter table public.visits add column if not exists duration_min smallint check (
 alter table public.visits add column if not exists food_photos text[] not null default '{}';
 alter table public.visits drop constraint if exists visits_split_mode_check;
 alter table public.visits add constraint visits_split_mode_check check (split_mode in ('equal', 'items', 'guest'));
+
+-- =====================================================================
+-- v5: discoteca, quién me debe, quiero ir, recordatorio de la mañana,
+--     salidas en grupo y panel de administración
+-- =====================================================================
+alter table public.visits drop constraint if exists visits_type_check;
+alter table public.visits add constraint visits_type_check check (type in ('bar', 'rest', 'club'));
+alter table public.places drop constraint if exists places_type_check;
+alter table public.places add constraint places_type_check check (type in ('bar', 'rest', 'club'));
+alter table public.visits add column if not exists debts jsonb not null default '[]';
+alter table public.places add column if not exists want boolean not null default false;
+
+-- Preferencias de cada usuario (recordatorio de la mañana)
+create table if not exists public.user_prefs (
+  user_id          uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  morning_reminder boolean not null default false,
+  updated_at       timestamptz not null default now()
+);
+alter table public.user_prefs enable row level security;
+drop policy if exists "prefs: ver las mias"    on public.user_prefs;
+drop policy if exists "prefs: crear las mias"  on public.user_prefs;
+drop policy if exists "prefs: editar las mias" on public.user_prefs;
+create policy "prefs: ver las mias"    on public.user_prefs for select to authenticated using ((select auth.uid()) = user_id);
+create policy "prefs: crear las mias"  on public.user_prefs for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "prefs: editar las mias" on public.user_prefs for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Salidas compartidas: quien comparte crea la fila; quien recibe el enlace solo puede leer ESA fila (por su id)
+create table if not exists public.shared_visits (
+  id          uuid primary key default gen_random_uuid(),
+  owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  payload     jsonb not null,
+  created_at  timestamptz not null default now()
+);
+alter table public.shared_visits enable row level security;
+drop policy if exists "compartidas: crear las mias" on public.shared_visits;
+drop policy if exists "compartidas: ver las mias"   on public.shared_visits;
+create policy "compartidas: crear las mias" on public.shared_visits for insert to authenticated with check ((select auth.uid()) = owner);
+create policy "compartidas: ver las mias"   on public.shared_visits for select to authenticated using ((select auth.uid()) = owner);
+create or replace function public.get_shared_visit(share_id uuid) returns jsonb
+  language sql security definer set search_path = public stable as $$
+  select payload from public.shared_visits where id = share_id and created_at > now() - interval '60 days'
+$$;
+revoke all on function public.get_shared_visit(uuid) from public, anon;
+grant execute on function public.get_shared_visit(uuid) to authenticated;
+
+-- Panel de administración (solo lo puede llamar el servidor con la clave secreta)
+create or replace function public.admin_overview() returns jsonb
+  language sql security definer set search_path = public, auth, storage stable as $$
+  select jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'storage_bytes', (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o),
+    'users', (select coalesce(jsonb_agg(u order by u.created_at desc), '[]'::jsonb) from (
+      select au.id, au.email, au.created_at, au.last_sign_in_at, au.banned_until,
+             coalesce(au.raw_app_meta_data->>'role', '') as role,
+             (select max(rt.updated_at) from auth.refresh_tokens rt where rt.user_id = au.id::text) as last_refresh,
+             (select max(v.updated_at) from public.visits v where v.user_id = au.id) as last_change,
+             (select count(*) from public.visits v where v.user_id = au.id) as visits,
+             (select count(*) from public.places p where p.user_id = au.id) as places,
+             (select count(*) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as files,
+             (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as file_bytes,
+             (select count(*) from auth.sessions s where s.user_id = au.id) as sessions,
+             (select count(*) from public.push_subscriptions ps where ps.user_id = au.id) as devices
+      from auth.users au) u)
+  )
+$$;
+create or replace function public.admin_revoke_sessions(target uuid) returns integer
+  language plpgsql security definer set search_path = public, auth as $$
+declare n integer;
+begin
+  delete from auth.sessions where user_id = target;
+  get diagnostics n = row_count;
+  delete from public.push_subscriptions where user_id = target;
+  return n;
+end $$;
+revoke all on function public.admin_overview() from public, anon, authenticated;
+revoke all on function public.admin_revoke_sessions(uuid) from public, anon, authenticated;
+grant execute on function public.admin_overview() to service_role;
+grant execute on function public.admin_revoke_sessions(uuid) to service_role;
+
+-- v6: eventos y bebidas
+alter table public.visits drop constraint if exists visits_type_check;
+alter table public.visits add constraint visits_type_check check (type in ('bar', 'rest', 'club', 'event'));
+alter table public.places drop constraint if exists places_type_check;
+alter table public.places add constraint places_type_check check (type in ('bar', 'rest', 'club', 'event'));
+alter table public.visits add column if not exists drinks jsonb not null default '{}';

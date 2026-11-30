@@ -15,9 +15,9 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:title" content="Barómetro · ¿Cuánto sales de bares?">
 <meta property="og:description" content="Apunta tus visitas a bares y restaurantes en 5 segundos, lee el ticket con una foto y mira tu semáforo del mes. Gratis.">
-<meta property="og:url" content="https://onebrushes.github.io/Barometro/">
-<meta property="og:image" content="https://onebrushes.github.io/Barometro/og-image.jpg">
-<meta property="og:image:secure_url" content="https://onebrushes.github.io/Barometro/og-image.jpg">
+<meta property="og:url" content="https://mibarometro.com/">
+<meta property="og:image" content="https://mibarometro.com/og-image.jpg">
+<meta property="og:image:secure_url" content="https://mibarometro.com/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,8 +25,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Barómetro · ¿Cuánto sales de bares?">
 <meta name="twitter:description" content="Apunta tus visitas a bares y restaurantes en 5 segundos y mira tu semáforo del mes.">
-<meta name="twitter:image" content="https://onebrushes.github.io/Barometro/og-image.jpg">
-<link rel="canonical" href="https://onebrushes.github.io/Barometro/">
+<meta name="twitter:image" content="https://mibarometro.com/og-image.jpg">
+<link rel="canonical" href="https://mibarometro.com/">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -135,7 +135,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .cal{padding:16px 12px 14px}
 @media (min-width:600px){.cal{padding:22px 22px 18px}}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 14px;flex-wrap:wrap}
-.month{min-width:0}
+.month{min-width:0;flex:1 1 150px}
 .month h2{font-size:clamp(19px,6.2vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
 .month h2 span{color:var(--faint);font-weight:700}
 .month-meta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted);font-weight:600;flex-wrap:wrap}
@@ -222,6 +222,9 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .ratio{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden;display:flex;margin-top:9px}
 .ratio b{display:block;height:100%;background:var(--accent);transition:width .5s var(--ease)}
 .ratio i{display:block;height:100%;background:var(--accent-2);opacity:.45;transition:width .5s var(--ease)}
+.ratio u{display:block;height:100%;background:var(--s-club);transition:width .5s var(--ease)}
+.ratio s{display:block;height:100%;background:var(--s-event);transition:width .5s var(--ease)}
+.split3{gap:8px;flex-wrap:wrap}
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 
 /* ---------- Botones flotantes ---------- */
@@ -277,9 +280,10 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 /* Formulario */
 .form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .form>*,.more-body>*,.tline,.split{min-width:0}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.type-btn{height:62px;border-radius:18px;border:2px solid var(--border);background:var(--surface-2);font-size:16.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:9px;transition:all .18s var(--ease)}
-.type-btn span{font-size:24px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg .type-btn{font-size:11.5px;letter-spacing:-.02em;padding:0 2px;border-radius:16px}
+.type-btn{height:66px;border-radius:18px;border:2px solid var(--border);background:var(--surface-2);font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .18s var(--ease);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.type-btn span{font-size:24px;line-height:1}
 .type-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 4px var(--accent-ring)}
 .type-btn:active{transform:scale(.97)}
 .amount-wrap{position:relative}
@@ -391,9 +395,9 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .btn.secondary{width:100%;background:var(--surface-2);font-weight:800;height:52px}
 
 /* ---------- Colores de las series del gráfico (validados, también para daltonismo) ---------- */
-:root{--s-bar:#E08A00;--s-rest:#7C5CFC}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-bar:#D28E05;--s-rest:#9887EF}}
-:root[data-theme="dark"]{--s-bar:#D28E05;--s-rest:#9887EF}
+:root{--s-bar:#E08A00;--s-rest:#7C5CFC;--s-club:#E0457B;--s-event:#008A17}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6}}
+:root[data-theme="dark"]{--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6}
 
 /* ---------- Secciones bajo el calendario ---------- */
 .extra{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -402,7 +406,7 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sec-head h3{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .sec-sub{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:4px}
-.segmented.small{grid-template-columns:repeat(2,auto)}
+.segmented.small{grid-template-columns:repeat(3,auto)}
 .segmented.small button{height:30px;padding:0 10px;font-size:12.5px}
 
 /* Racha */
@@ -421,18 +425,18 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .chart .mx{font-size:11px;fill:var(--muted);font-weight:700}
 .chart .mx.cur{fill:var(--text);font-weight:800}
 .chart .val{font-size:11.5px;fill:var(--text);font-weight:800}
-.chart .s-bar{fill:var(--s-bar)}.chart .s-rest{fill:var(--s-rest)}
+.chart .s-bar{fill:var(--s-bar)}.chart .s-rest{fill:var(--s-rest)}.chart .s-club{fill:var(--s-club)}.chart .s-event{fill:var(--s-event)}
 .chart .hit{fill:transparent;cursor:pointer}
 .chart .hit:hover{fill:color-mix(in srgb, var(--text) 5%, transparent)}
 .chart-tip{position:absolute;z-index:3;pointer-events:auto;background:var(--toast-bg);color:var(--toast-fg);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600;line-height:1.45;box-shadow:var(--shadow-lg);white-space:nowrap;transform:translate(-50%,-100%)}
 .chart-tip b{font-weight:800}
 .chart-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .chart-tip button{display:block;margin-top:5px;color:var(--toast-action);font-weight:800;font-size:12.5px;padding:0}
-.legend2{display:flex;gap:12px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.legend2{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.sw.s-bar{background:var(--s-bar)}.sw.s-rest{background:var(--s-rest)}
+.sw.s-bar{background:var(--s-bar)}.sw.s-rest{background:var(--s-rest)}.sw.s-club{background:var(--s-club)}.sw.s-event{background:var(--s-event)}
 .evo-table table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-.evo-table th,.evo-table td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--border)}
+.evo-table th,.evo-table td{padding:6px 3px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--border)}
 .evo-table th:first-child,.evo-table td:first-child{text-align:left}
 .evo-table th{color:var(--muted);font-weight:700;font-size:12px}
 
@@ -583,6 +587,9 @@ a.btn{text-decoration:none}
 .wr-months small{font-size:12px;font-weight:800;opacity:.75}
 @keyframes wrgrow{from{transform:scaleY(0)}}
 .wr-vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.wr-vs.three{grid-template-columns:repeat(3,1fr);gap:10px}
+.wr-vs.three b{font-size:clamp(22px,6.5vw,34px)}
+.wr-vs.four{grid-template-columns:1fr 1fr;gap:12px 14px}.wr-vs.four span{font-size:34px}.wr-vs.four b{font-size:clamp(26px,7.5vw,38px)}
 .wr-vs div{display:grid;gap:2px}
 .wr-vs span{font-size:44px}
 .wr-vs b{font-size:clamp(30px,8.5vw,46px);font-weight:800;letter-spacing:-.04em;color:var(--wac)}
@@ -652,6 +659,55 @@ a.btn{text-decoration:none}
 .wr-food{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .wr-food img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:color-mix(in srgb,var(--wfg) 12%,transparent);box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
 .people button[data-people="guest"]{margin-left:4px}
+
+/* Quién me debe, semana, compartir, quiero ir */
+.debts{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--surface-2)}
+.toggle-line{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;cursor:pointer}
+.toggle-line input,.toggle-row input{width:22px;height:22px;accent-color:var(--accent);flex-shrink:0}
+.debt-list{display:grid;gap:6px}
+.debt-row{display:flex;align-items:center;gap:10px}
+.debt-row .input{height:42px;font-size:14.5px}
+.debt-row b{white-space:nowrap;font-weight:800}
+.share-visit{width:100%;height:44px;font-size:14px}
+.debt-card{width:100%;text-align:left;padding:12px 16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text)}
+.debt-card b{font-weight:800}.debt-card span{color:var(--muted);font-weight:600}
+.week-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:600;flex-wrap:wrap}
+.debt-group{padding:12px;border-radius:16px;background:var(--surface-2);display:grid;gap:8px;margin-bottom:10px}
+.dg-head{display:flex;justify-content:space-between;font-size:15.5px}
+.dg-head b{font-weight:800}.dg-head span{font-weight:800;color:var(--accent-2)}
+.dg-item{display:flex;align-items:center;gap:8px;font-size:13px}
+.dg-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:600}
+.dg-item.paid{opacity:.6;padding:6px 2px}
+.dg-actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm{height:32px;padding:0 10px;font-size:12.5px;border-radius:10px}
+.toggle-row{cursor:pointer}
+.toggle-row span{display:grid;gap:2px}
+.want-add{margin-top:12px}
+.want-add .msugg{margin-top:6px}
+
+/* Bebidas */
+.pills.drinks{flex-wrap:wrap;overflow:visible;gap:6px 5px}
+.pills .dpill{display:inline-flex;align-items:center;border-radius:999px;background:var(--surface-2);flex-shrink:0}
+.pills .dpill.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pills .dpill button{background:none;border-radius:999px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:4px}
+.pills .dpill b{background:var(--accent);color:var(--on-accent);border-radius:99px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;padding:0 5px;margin-left:3px}
+.pills .dpill .dminus{padding:0 10px 0 2px;color:var(--muted);font-size:18px;font-weight:700}
+.drink-pop{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(226px + env(safe-area-inset-bottom));z-index:31;width:min(310px,calc(100vw - 36px));padding:12px 14px 12px;animation:fadeUp .2s var(--ease);box-shadow:var(--shadow-lg)}
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.dp-head b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-head .close-btn{width:30px;height:30px;font-size:13px}
+.dp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dp-cell{position:relative}
+.dp-add{width:100%;height:78px;border-radius:16px;background:var(--surface-2);display:grid;place-items:center;align-content:center;gap:1px;position:relative;transition:transform .12s}
+.dp-add:active{transform:scale(.93)}
+.dp-add span{font-size:24px;line-height:1}
+.dp-add small{font-size:12px;font-weight:800}
+.dp-add i{position:absolute;top:5px;right:8px;font-style:normal;font-weight:800;color:var(--faint);font-size:15px}
+.dp-add b{position:absolute;top:5px;right:6px;background:var(--accent);color:var(--on-accent);border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12.5px;font-weight:800;padding:0 5px}
+.dp-cell.on .dp-add{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dp-minus{position:absolute;left:4px;top:3px;width:26px;height:26px;border-radius:50%;color:var(--muted);font-size:18px;font-weight:800}
+.drink-pop .set-note{margin-top:8px}
+.photo-btns .btn{height:44px;font-size:14px}
 
 /* Límites de gasto por tipo */
 .limits{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
@@ -760,6 +816,7 @@ a.btn{text-decoration:none}
 
     <aside class="side" aria-label="Resumen del mes">
       <section class="card streak" id="streakCard" aria-live="polite"></section>
+      <button type="button" class="card debt-card" id="debtCard" hidden></button>
       <button type="button" class="card pending-card" id="pendingCard" hidden></button>
       <section class="card total-card">
         <div class="eyebrow" id="sLabel">Gastado este mes</div>
@@ -773,11 +830,12 @@ a.btn{text-decoration:none}
           <div class="stat wide">
             <div class="k">Visitas</div>
             <div class="v" id="sVisits">0</div>
-            <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i></div>
-            <div class="split"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span></div>
+            <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><s id="rEvent" style="width:0"></s></div>
+            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sClubs" hidden>💃 0 discotecas</span><span id="sEvents" hidden>🎟️ 0 eventos</span></div>
           </div>
           <div class="stat"><div class="k">Visitas / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
           <div class="stat"><div class="k">Gasto medio</div><div class="v" id="sAvg">—</div><div class="s">por visita</div></div>
+          <div class="stat wide" id="drinksStat" hidden><div class="k">Bebidas este mes</div><div class="v" id="sDrinks"></div><div class="s" id="sDrinksSub"></div></div>
           <div class="stat wide"><div class="k">Sitio favorito</div><div class="v" id="sTop">—</div><div class="s" id="sTopSub">Añade nombres para verlo</div></div>
         </div>
       </section>
@@ -786,7 +844,7 @@ a.btn{text-decoration:none}
     <div class="extra">
       <section class="card sec" aria-label="Evolución del gasto">
         <div class="sec-head"><h3>Evolución</h3>
-          <div class="legend2"><span><i class="sw s-bar"></i>Bares</span><span><i class="sw s-rest"></i>Restaurantes</span></div></div>
+          <div class="legend2"><span><i class="sw s-bar"></i>Bares</span><span><i class="sw s-rest"></i>Restaurantes</span><span><i class="sw s-club"></i>Discotecas</span><span><i class="sw s-event"></i>Eventos</span></div></div>
         <p class="sec-sub" id="evoSub">Gasto de los últimos 12 meses</p>
         <div class="chart" id="evoChart"><div class="chart-tip" id="evoTip" hidden></div><div id="evoSvg"></div></div>
         <button type="button" class="link-btn" id="evoTableBtn">Ver como tabla</button>
@@ -798,7 +856,12 @@ a.btn{text-decoration:none}
           <div class="segmented small" id="placeFilter" role="group" aria-label="Filtro de sitios">
             <button type="button" data-pf="all" aria-pressed="true">Todos</button>
             <button type="button" data-pf="fav" aria-pressed="false">⭐ Favoritos</button>
+            <button type="button" data-pf="want" aria-pressed="false">📌 Quiero ir</button>
           </div></div>
+        <div class="want-add" id="wantAdd" hidden>
+          <input class="input" id="wantInput" type="text" placeholder="📌 Busca un sitio que quieras probar…" autocomplete="off" autocapitalize="words">
+          <div class="msugg" id="wantSugg" hidden></div>
+        </div>
         <div id="placeMapWrap"><div class="pmap" id="placeMap"></div><p class="sec-sub" id="mapNote"></p></div>
         <div class="plist" id="placeList"></div>
       </section>
@@ -813,8 +876,14 @@ a.btn{text-decoration:none}
   </main>
 </div>
 
+<div class="card drink-pop" id="drinkPop" hidden role="dialog" aria-label="Apuntar bebidas de hoy">
+  <div class="dp-head"><b id="dpTitle">Hoy</b><button type="button" class="close-btn" id="dpClose" aria-label="Cerrar">✕</button></div>
+  <div class="dp-grid" id="dpGrid"></div>
+  <p class="set-note" id="dpNote"></p>
+</div>
 <div class="fabs">
   <button class="fab fab-cam" id="fabCam" title="Foto de la cuenta → visita hoy" aria-label="Foto rápida de la cuenta">📷</button>
+  <button class="fab fab-cam" id="fabDrink" title="Apuntar una bebida en la salida de hoy" aria-label="Apuntar una bebida" aria-expanded="false">🍻</button>
   <button class="fab fab-main" id="fabAdd" title="Añadir visita hoy (N)" aria-label="Añadir visita hoy"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
@@ -842,6 +911,8 @@ a.btn{text-decoration:none}
         <div class="seg" role="group" aria-label="Tipo de sitio">
           <button type="button" class="type-btn" data-type="bar" aria-pressed="true"><span>🍺</span>Bar</button>
           <button type="button" class="type-btn" data-type="rest" aria-pressed="false"><span>🍽️</span>Restaurante</button>
+          <button type="button" class="type-btn" data-type="club" aria-pressed="false"><span>💃</span>Discoteca</button>
+          <button type="button" class="type-btn" data-type="event" aria-pressed="false"><span>🎟️</span>Evento</button>
         </div>
         <div class="amount-wrap">
           <input class="amount" id="amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0" aria-label="Importe en euros">
@@ -852,6 +923,13 @@ a.btn{text-decoration:none}
           <button type="button" class="chip" data-amt="20">20 €</button>
           <button type="button" class="chip" data-amt="30">30 €</button>
           <button type="button" class="chip" data-amt="50">50 €</button>
+        </div>
+        <div class="field">
+          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn">📍 Cerca de mí</button></span></div>
+          <div class="chips sugg near" id="nearSugg" hidden></div>
+          <input class="input" id="place" type="text" placeholder="¿Dónde? Escribe el nombre o pega un enlace de Google Maps" maxlength="300" enterkeyhint="done" autocapitalize="words">
+          <div class="msugg" id="mapSugg" hidden></div>
+          <div class="chips sugg" id="placeSugg" style="margin-top:8px"></div>
         </div>
         <div class="split">
           <span class="label">Somos</span>
@@ -866,7 +944,13 @@ a.btn{text-decoration:none}
           </div>
         </div>
         <div class="share-info" id="shareInfo" hidden></div>
+        <div class="debts" id="debtsBox" hidden>
+          <label class="toggle-line"><input type="checkbox" id="paidAll"><span>💳 Pagué yo la cuenta entera</span></label>
+          <div class="debt-list" id="debtList" hidden></div>
+        </div>
+        <button type="button" class="btn soft share-visit" id="shareVisit" hidden>👥 Enviar esta salida a tus amigos</button>
         <div class="timing">
+          <div class="tline"><span class="label">Bebidas</span><div class="pills drinks" id="drinks" role="group" aria-label="Bebidas: toca para sumar una"></div></div>
           <div class="tline"><span class="label">Momento</span>
             <div class="pills" id="moments" role="group" aria-label="Momento del día">
               <button type="button" data-moment="manana" aria-pressed="false">☕ Mañana</button>
@@ -907,13 +991,6 @@ a.btn{text-decoration:none}
         <div class="food">
           <span class="label">Fotos de la comida <span style="font-weight:500">(opcional)</span></span>
           <div class="food-strip" id="foodStrip"></div>
-        </div>
-        <div class="field">
-          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn">📍 Cerca de mí</button></span></div>
-          <div class="chips sugg near" id="nearSugg" hidden></div>
-          <input class="input" id="place" type="text" placeholder="¿Dónde? Escribe el nombre o pega un enlace de Google Maps" maxlength="300" enterkeyhint="done" autocapitalize="words">
-          <div class="msugg" id="mapSugg" hidden></div>
-          <div class="chips sugg" id="placeSugg" style="margin-top:8px"></div>
         </div>
         <div class="field">
           <label for="date">Fecha</label>
@@ -967,6 +1044,15 @@ a.btn{text-decoration:none}
   </div>
 </div>
 
+<!-- Quién me debe -->
+<div class="backdrop" id="debtModal" hidden role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head"><div><h3 id="dmTitle">💳 Quién me debe</h3><p id="dmSub"></p></div><button class="close-btn" data-close aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body" id="dmBody"></div>
+  </div>
+</div>
+
 <!-- Resumen del año: historias a pantalla completa -->
 <div class="wrapped" id="wrapped" hidden role="dialog" aria-modal="true" aria-label="Resumen del año">
   <div class="wr-bars" id="wrBars"></div>
@@ -988,6 +1074,11 @@ a.btn{text-decoration:none}
         <h4>👤 Cuenta</h4>
         <p class="set-note" id="accountInfo"></p>
         <button type="button" class="btn soft" id="logoutBtn" hidden>Cerrar sesión</button>
+      </div>
+      <div class="set-group" id="adminGroup" hidden>
+        <h4>🛠️ Administración</h4>
+        <p class="set-note">Usuarios registrados, espacio usado, último uso, cerrar sesiones o cambiar contraseñas.</p>
+        <a class="btn soft" href="admin.html" target="_blank" rel="noopener">Abrir el panel de administración</a>
       </div>
       <div class="set-group">
         <h4>🎨 Apariencia</h4>
@@ -1013,6 +1104,7 @@ a.btn{text-decoration:none}
           <button type="button" class="btn soft" id="pushToggle">Activar avisos</button>
           <button type="button" class="btn soft" id="pushTest">Probar aviso</button>
         </div>
+        <label class="set-row toggle-row" id="morningRow" hidden><span>☀️ Recordatorio por la mañana<small class="set-note">Si el día anterior no apuntaste nada: "¿Saliste ayer?"</small></span><input type="checkbox" id="morningToggle"></label>
       </div>
       <div class="set-group">
         <h4>📲 Instalar en el móvil</h4>
@@ -1031,6 +1123,8 @@ a.btn{text-decoration:none}
         <div class="set-row"><span><i class="dot" style="background:var(--red)"></i> Rojo</span><span class="set-note">más de 3 visitas/semana</span></div>
         <div class="set-row"><span>🍺 Límite en bares</span><span class="set-note">100 € al mes</span></div>
         <div class="set-row"><span>🍽️ Límite en restaurantes</span><span class="set-note">250 € al mes</span></div>
+        <div class="set-row"><span>💃 Límite en discotecas</span><span class="set-note">100 € al mes</span></div>
+        <div class="set-row"><span>🎟️ Eventos</span><span class="set-note">sin límite (cuentan en el total)</span></div>
       </div>
       <div class="set-group">
         <h4>💾 Copia de seguridad</h4>
@@ -1110,17 +1204,35 @@ a.btn{text-decoration:none}
    ========================================================= */
 // Reglas fijas (no editables)
 const RULES = Object.freeze({ greenMax: 1, redMin: 3 });            // visitas por semana
-const LIMITS = Object.freeze({ bar: 100, rest: 250 });              // € al mes por tipo
+const LIMITS = Object.freeze({ bar: 100, rest: 250, club: 100 });  // € al mes por tipo
 const LOCAL_KEY = 'barometro:v1';
 const SUPA_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
 const CFG = window.BAROMETRO_CONFIG || {};
 const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-let sb = null, userId = null, userEmail = '';
+let sb = null, userId = null, userEmail = '', isAdmin = false;
 const stateKey = () => userId ? `barometro:u:${userId}` : LOCAL_KEY;
 const queueKey = () => `barometro:q:${userId}`;
 const photoPath = id => `${userId}/${id}.jpg`;
-const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' } };
+const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' }, club: { icon: '💃', label: 'Discoteca' }, event: { icon: '🎟️', label: 'Evento' } };
+const TYPE_KEYS = ['bar', 'rest', 'club', 'event'];
+const TYPE_PLURAL = { bar: 'bares', rest: 'restaurantes', club: 'discotecas', event: 'eventos' };
+// Bebidas que se apuntan con un "+" (cerveza en tres medidas y vino tinto o blanco)
+const DRINKS = [
+  { k: 'b25', icon: '🍺', label: '25 cl', name: 'cerveza de 25 cl', cl: 25 },
+  { k: 'b33', icon: '🍺', label: '33 cl', name: 'cerveza de 33 cl', cl: 33 },
+  { k: 'b50', icon: '🍺', label: '½ L', name: 'cerveza de medio litro', cl: 50 },
+  { k: 'tinto', icon: '🍷', label: 'Tinto', name: 'copa de vino tinto' },
+  { k: 'blanco', icon: '🥂', label: 'Blanco', name: 'copa de vino blanco' }
+];
+function cleanDrinks(o) {
+  const out = {};
+  if (o && typeof o === 'object') for (const d of DRINKS) { const n = Math.max(0, Math.min(99, parseInt(o[d.k], 10) || 0)); if (n) out[d.k] = n; }
+  return out;
+}
+const cleanType = x => TYPE_KEYS.includes(x) ? x : 'bar';
+const topType = types => TYPE_KEYS.reduce((a, b) => ((types[b] || 0) > (types[a] || 0) ? b : a), 'bar');
+const osmType = am => /nightclub/.test(am || '') ? 'club' : /restaurant|fast_food|food_court/.test(am || '') ? 'rest' : 'bar';
 const HEAT = [15, 35, 70]; // límites de intensidad del heatmap (€ por día)
 const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1172,13 +1284,15 @@ function withTimeout(p, ms) {
    ========================================================= */
 function sanitizeVisit(v) {
   return {
-    id: String(v.id), date: v.date, type: v.type === 'rest' ? 'rest' : 'bar',
+    id: String(v.id), date: v.date, type: cleanType(v.type),
     amount: round2(Math.max(0, +v.amount || 0)), place: String(v.place || '').trim().slice(0, 60),
     note: String(v.note || '').trim().slice(0, 200), hasPhoto: !!v.hasPhoto, createdAt: +v.createdAt || Date.now(),
     total: v.total != null && isFinite(+v.total) && +v.total > 0 ? round2(+v.total) : null,
     people: Math.max(1, Math.min(50, parseInt(v.people, 10) || 1)),
     split: ['equal', 'items', 'guest'].includes(v.split) ? v.split : null,
     foodPhotos: Array.isArray(v.foodPhotos) ? v.foodPhotos.filter(k => UUID_RE.test(String(k))).slice(0, 12) : [],
+    drinks: cleanDrinks(v.drinks),
+    debts: Array.isArray(v.debts) ? v.debts.filter(d => d && +d.amount > 0).slice(0, 20).map(d => ({ who: String(d.who || '').trim().slice(0, 40) || 'Alguien', amount: round2(+d.amount), paid: !!d.paid })) : [],
     placeId: v.placeId && UUID_RE.test(String(v.placeId)) ? String(v.placeId) : null,
     rating: [1, 2, 3, 4, 5].includes(+v.rating) ? +v.rating : null,
     company: String(v.company || '').trim().slice(0, 80),
@@ -1190,9 +1304,9 @@ function sanitizeVisit(v) {
 }
 function sanitizePlace(p) {
   const num = x => (x === null || x === undefined || x === '' || !isFinite(+x)) ? null : +x;
-  return { id: String(p.id), name: String(p.name || '').trim().slice(0, 60) || 'Sin nombre', type: p.type === 'rest' ? 'rest' : 'bar',
+  return { id: String(p.id), name: String(p.name || '').trim().slice(0, 60) || 'Sin nombre', type: cleanType(p.type),
     lat: num(p.lat), lon: num(p.lon), address: String(p.address || '').slice(0, 120), osmId: p.osmId ? String(p.osmId).slice(0, 40) : null,
-    favorite: !!p.favorite, note: String(p.note || '').trim().slice(0, 200), createdAt: +p.createdAt || Date.now() };
+    favorite: !!p.favorite, want: !!p.want, note: String(p.note || '').trim().slice(0, 200), createdAt: +p.createdAt || Date.now() };
 }
 function sanitizeNotes(o) {
   const out = {};
@@ -1212,7 +1326,7 @@ function loadState() {
     visits: Array.isArray(d?.visits) ? d.visits.filter(validVisit).map(sanitizeVisit) : [],
     places: Array.isArray(d?.places) ? d.places.filter(p => p && p.id).map(sanitizePlace) : [],
     dayNotes: sanitizeNotes(d?.dayNotes),
-    lastType: d?.lastType === 'rest' ? 'rest' : 'bar'
+    lastType: cleanType(d?.lastType)
   };
 }
 let state = loadState();
@@ -1277,7 +1391,31 @@ function loadImage(file) {
   });
 }
 const canvasToBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), type, q));
-async function compressImage(file, maxW = 1200, q = 0.7) {
+// Las fotos se guardan MUY comprimidas (menos de 10 KB) para ocupar lo mínimo en la nube.
+// El ticket se lee (OCR) con la imagen grande ANTES de comprimir, así que la lectura no empeora.
+const PHOTO_TARGET = 9700; // bytes
+let webpOk = null;
+async function canWebp() {
+  if (webpOk === null) { const c = document.createElement('canvas'); c.width = c.height = 2; try { webpOk = (await canvasToBlob(c, 'image/webp', 0.5)).type === 'image/webp'; } catch (e) { webpOk = false; } }
+  return webpOk;
+}
+async function shrinkToTarget(src, target = PHOTO_TARGET) {
+  const type = (await canWebp()) ? 'image/webp' : 'image/jpeg';
+  let best = null;
+  for (const w of [640, 520, 440, 360, 300, 240, 200, 160]) {
+    const s = Math.min(1, w / src.width);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(src.width * s)); c.height = Math.max(1, Math.round(src.height * s));
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
+    for (const q of [0.5, 0.35, 0.22]) {
+      const b = await canvasToBlob(c, type, q);
+      if (b.size <= target) return b;
+      if (!best || b.size < best.size) best = b;
+    }
+  }
+  return best;
+}
+async function compressImage(file, maxW = 1200) {
   const img = await loadImage(file);
   const s = Math.min(1, maxW / img.naturalWidth);
   const c = document.createElement('canvas');
@@ -1285,7 +1423,7 @@ async function compressImage(file, maxW = 1200, q = 0.7) {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
-  return { blob: await canvasToBlob(c, 'image/jpeg', q), canvas: c };
+  return { blob: await shrinkToTarget(c), canvas: c };
 }
 const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
 
@@ -1425,7 +1563,7 @@ function placeStats() {
   for (const v of state.visits) {
     if (!v.place) continue;
     const k = norm(v.place);
-    const e = map.get(k) || { name: v.place, count: 0, last: 0, types: { bar: 0, rest: 0 } };
+    const e = map.get(k) || { name: v.place, count: 0, last: 0, types: { bar: 0, rest: 0, club: 0 } };
     e.count++; e.types[v.type]++;
     if (v.createdAt >= e.last) { e.last = v.createdAt; e.name = v.place; }
     map.set(k, e);
@@ -1439,7 +1577,7 @@ function monthStats(y, m) {
   const isFuture = y > curY || (y === curY && m > curM);
   const vs = monthVisits(y, m);
   const total = sum(vs);
-  const bars = vs.filter(v => v.type === 'bar').length;
+  const bars = vs.filter(v => v.type === 'bar').length, clubs = vs.filter(v => v.type === 'club').length, events = vs.filter(v => v.type === 'event').length;
   const elapsedDays = isFuture ? 0 : isCurrent ? now.getDate() : daysIn(y, m);
   const weeks = Math.max(1, elapsedDays / 7);
   const perWeek = elapsedDays ? vs.length / weeks : 0;
@@ -1450,8 +1588,8 @@ function monthStats(y, m) {
   // Mes anterior (mismo periodo si es el mes en curso)
   const pY = m === 0 ? y - 1 : y, pM = m === 0 ? 11 : m - 1;
   const pv = monthVisits(pY, pM, isCurrent ? now.getDate() : 31);
-  const spend = { bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')) };
-  return { vs, total, spend, count: vs.length, bars, rests: vs.length - bars, perWeek, elapsedDays, weeks, isCurrent, isFuture, top,
+  const spend = { bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), event: sum(vs.filter(v => v.type === 'event')) };
+  return { vs, total, spend, count: vs.length, bars, rests: vs.length - bars - clubs - events, clubs, events, perWeek, elapsedDays, weeks, isCurrent, isFuture, top,
            prev: { total: sum(pv), count: pv.length, month: MONTHS[pM], samePeriod: isCurrent } };
 }
 function verdictFor(st) {
@@ -1534,8 +1672,16 @@ function renderSummary() {
     `<span>vs ${st.prev.month}${st.prev.samePeriod ? ' (mismo periodo)' : ''}</span>`;
 
   $('#sVisits').textContent = st.count;
-  const pb = st.count ? st.bars / st.count * 100 : 0;
-  $('#rBar').style.width = pb + '%'; $('#rRest').style.width = (st.count ? 100 - pb : 0) + '%';
+  const pc = n => st.count ? n / st.count * 100 + '%' : '0';
+  $('#rBar').style.width = pc(st.bars); $('#rRest').style.width = pc(st.rests); $('#rClub').style.width = pc(st.clubs);
+  $('#sClubs').hidden = !st.clubs;
+  $('#sClubs').textContent = `💃 ${st.clubs} ${st.clubs === 1 ? 'discoteca' : 'discotecas'}`;
+  $('#rEvent').style.width = pc(st.events); $('#sEvents').hidden = !st.events;
+  $('#sEvents').textContent = `🎟️ ${st.events} ${st.events === 1 ? 'evento' : 'eventos'}`;
+  const dt = drinkTotals(st.vs);
+  $('#drinksStat').hidden = !(dt.beers || dt.wines);
+  $('#sDrinks').textContent = [dt.beers ? `🍺 ${dt.beers}` : '', dt.wines ? `🍷 ${dt.wines}` : ''].filter(Boolean).join(' · ');
+  $('#sDrinksSub').textContent = [dt.beers ? `${fmtNum(dt.cl / 100, 1)} L de cerveza` : '', dt.tinto ? `${dt.tinto} de tinto` : '', dt.blanco ? `${dt.blanco} de blanco` : ''].filter(Boolean).join(' · ');
   $('#sBars').textContent = `🍺 ${st.bars} ${st.bars === 1 ? 'bar' : 'bares'}`;
   $('#sRests').textContent = `🍽️ ${st.rests} ${st.rests === 1 ? 'restaurante' : 'restaurantes'}`;
   $('#sWeek').textContent = st.isFuture ? '—' : perWk(st.perWeek);
@@ -1551,12 +1697,13 @@ function renderSummary() {
 
   // Límites de gasto por tipo (fijos): bares 100 €, restaurantes 250 €
   const overList = [], warnList = [];
-  $('#sLimits').innerHTML = ['bar', 'rest'].map(t => {
+  const showClub = state.visits.some(v => v.type === 'club');
+  $('#sLimits').innerHTML = TYPE_KEYS.filter(t => LIMITS[t] && (t !== 'club' || showClub)).map(t => {
     const spent = st.spend[t], lim = LIMITS[t], pct = Math.min(100, spent / lim * 100);
     const cls = spent > lim ? 'over' : pct >= 80 ? 'warn' : '';
     if (spent > lim && !st.isFuture) overList.push({ t, spent, lim });
     else if (pct >= 80 && !st.isFuture) warnList.push({ t, spent, lim });
-    return `<div class="lim ${cls}"><div class="lim-head"><span>${TYPES[t].icon} ${t === 'bar' ? 'Bares' : 'Restaurantes'}</span>
+    return `<div class="lim ${cls}"><div class="lim-head"><span>${TYPES[t].icon} ${cap(TYPE_PLURAL[t])}</span>
       <span><b>${eur(spent)}</b> de ${eur(lim)}</span></div><div class="lim-bar"><b style="width:${pct}%"></b></div></div>`;
   }).join('');
   const over = overList.length > 0;
@@ -1568,9 +1715,9 @@ function renderSummary() {
       <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg}</div>
       <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin}`}</div>
     </div></div>
-    ${overList.map(o => `<div class="alert">💸<div>Límite de ${o.t === 'bar' ? 'bares' : 'restaurantes'} superado
+    ${overList.map(o => `<div class="alert">💸<div>Límite de ${TYPE_PLURAL[o.t]} superado
       <span>${eur(o.spent)} este mes, ${eur(o.spent - o.lim)} por encima de los ${eur(o.lim)}.</span></div></div>`).join('')}
-    ${warnList.map(o => `<div class="alert warn">⚠️<div>Llevas ${eur(o.spent)} de ${eur(o.lim)} en ${o.t === 'bar' ? 'bares' : 'restaurantes'}
+    ${warnList.map(o => `<div class="alert warn">⚠️<div>Llevas ${eur(o.spent)} de ${eur(o.lim)} en ${TYPE_PLURAL[o.t]}
       <span>Te quedan ${eur(o.lim - o.spent)} este mes.</span></div></div>`).join('')}`;
 
   // Meta compacta bajo el título del mes (visible arriba en móvil)
@@ -1705,7 +1852,7 @@ function renderSuggestions() {
   const q = norm(placeEl.value);
   const all = placeStats();
   const list = (q ? all.filter(p => norm(p.name).includes(q) && norm(p.name) !== q) : all).slice(0, q ? 5 : 4);
-  $('#placeSugg').innerHTML = list.map(p => `<button type="button" class="chip" data-place="${esc(p.name)}">${p.types.rest > p.types.bar ? '🍽️' : '🍺'} ${esc(p.name)}</button>`).join('');
+  $('#placeSugg').innerHTML = list.map(p => `<button type="button" class="chip" data-place="${esc(p.name)}">${TYPES[topType(p.types)].icon} ${esc(p.name)}</button>`).join('');
   $('#placeSugg').hidden = !list.length;
   renderPlaceFav();
 }
@@ -1749,7 +1896,8 @@ async function saveForm(opts = {}) {
   const dir = Math.sign((d.getFullYear() - view.y) * 12 + d.getMonth() - view.m);
   if (dir) view = { y: d.getFullYear(), m: d.getMonth() };
   render(dir, date);
-  const alerts = pending ? [] : checkLimitAlerts(spendBefore, date);
+  const alerts = [...(pending ? [] : checkLimitAlerts(spendBefore, date)), ...weekAlerts(date, !existing)];
+  if (form.wantDone) alerts.unshift(`🎉 ¡Por fin fuiste a ${form.wantDone}!`);
   const needsDetails = !v.rating && !v.company && !v.note && !(v.tags && v.tags.length);
   const msg = pending ? `📍 Apuntado: estás en ${v.place || TYPES[v.type].label}. Pon el importe al irte.`
     : `${TYPES[v.type].icon} ${existing ? 'Visita actualizada' : 'Visita guardada'} · ${v.split === 'guest' ? '🎁 te invitaron' : eur(amount)}`;
@@ -1803,7 +1951,7 @@ $('#placeSugg').addEventListener('click', e => {
   const b = e.target.closest('[data-place]'); if (!b) return;
   placeEl.value = b.dataset.place; form.touched.place = true;
   const p = placeStats().find(x => x.name === b.dataset.place);
-  if (p && !form.id) setType(p.types.rest > p.types.bar ? 'rest' : 'bar');
+  if (p && !form.id) setType(topType(p.types));
   renderSuggestions(); if (!isTouch) amountEl.focus();
 });
 dateEl.addEventListener('change', updateDayHeader);
@@ -1882,7 +2030,7 @@ async function runOcr(canvas) {
     if (r.place && !form.touched.place && !placeEl.value) {
       const known = placeStats().find(p => norm(p.name) === norm(r.place) || (norm(r.place).length > 4 && norm(p.name).includes(norm(r.place))) || (norm(p.name).length > 4 && norm(r.place).includes(norm(p.name))));
       placeEl.value = known ? known.name : r.place; flash(placeEl); renderSuggestions();
-      if (known) setType(known.types.rest > known.types.bar ? 'rest' : 'bar');
+      if (known) setType(topType(known.types));
       found.push('local');
     }
     if (r.date && !form.id && r.date !== dateEl.value) { dateEl.value = r.date; flash(dateEl); updateDayHeader(); found.push('fecha'); }
@@ -1946,7 +2094,8 @@ function openSettings() {
     $('#accountInfo').textContent = 'Modo local: los datos solo se guardan en este dispositivo. Configura Supabase (config.js) para tener cuentas en la nube.';
     $('#logoutBtn').hidden = true;
   }
-  renderPushUI();
+  renderPushUI(); loadPrefs();
+  $('#adminGroup').hidden = !isAdmin;
   openModal(settingsModal);
 }
 $('#settingsBtn').addEventListener('click', openSettings);
@@ -2038,18 +2187,18 @@ const toRow = v => ({
   id: v.id, user_id: userId, date: v.date, type: v.type, amount: v.amount, place: v.place, note: v.note,
   has_photo: !!v.hasPhoto, created_at: new Date(v.createdAt).toISOString(), updated_at: new Date().toISOString(),
   total: v.total, people: v.people || 1, split_mode: v.split, place_id: v.placeId, rating: v.rating, company: v.company || '',
-  tags: v.tags || [], moment: v.moment, duration_min: v.duration, pending: !!v.pending, food_photos: v.foodPhotos || []
+  tags: v.tags || [], moment: v.moment, duration_min: v.duration, pending: !!v.pending, food_photos: v.foodPhotos || [], debts: v.debts || [], drinks: v.drinks || {}
 });
 const fromRow = r => sanitizeVisit({
   id: r.id, date: r.date, type: r.type, amount: +r.amount, place: r.place, note: r.note,
   hasPhoto: r.has_photo, createdAt: Date.parse(r.created_at) || Date.now(),
   total: r.total == null ? null : +r.total, people: r.people, split: r.split_mode, placeId: r.place_id, rating: r.rating,
-  company: r.company, tags: r.tags, moment: r.moment, duration: r.duration_min, pending: r.pending, foodPhotos: r.food_photos
+  company: r.company, tags: r.tags, moment: r.moment, duration: r.duration_min, pending: r.pending, foodPhotos: r.food_photos, debts: r.debts, drinks: r.drinks
 });
 const placeToRow = p => ({ id: p.id, user_id: userId, name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '',
-  osm_id: p.osmId, favorite: !!p.favorite, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString() });
+  osm_id: p.osmId, favorite: !!p.favorite, want: !!p.want, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString() });
 const fromPlaceRow = r => sanitizePlace({ id: r.id, name: r.name, type: r.type, lat: r.lat, lon: r.lon, address: r.address, osmId: r.osm_id,
-  favorite: r.favorite, note: r.note, createdAt: Date.parse(r.created_at) || Date.now() });
+  favorite: r.favorite, want: r.want, note: r.note, createdAt: Date.parse(r.created_at) || Date.now() });
 async function chk(p) {
   const r = await p;
   if (r && r.error) throw Object.assign(new Error(r.error.message || 'error'), { status: +(r.error.status || r.error.statusCode || r.status || 0) });
@@ -2159,8 +2308,8 @@ async function pull() {
       return rows;
     };
     const [rows, prows, nrows] = await Promise.all([
-      all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos'),
-      all('places', 'id,name,type,lat,lon,address,osm_id,favorite,note,created_at'),
+      all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks'),
+      all('places', 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at'),
       all('day_notes', 'date,note')
     ]);
     if (owner !== userId || ver !== localVersion || sync.queue.length) return;
@@ -2286,7 +2435,7 @@ async function maybeMigrate() {
 
 async function startSession(user, { offline = false } = {}) {
   if (!user || userId === user.id) { hideAuth(); return; }
-  userId = user.id; userEmail = user.email || '';
+  userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin';
   try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
   state = loadState(); sync.load(); linkPlaces();
   hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink();
@@ -2368,7 +2517,7 @@ function placeSummaries() {
     const rated = vs.filter(v => v.rating);
     return { p, count: vs.length, total: sum(vs), avg: rated.length ? rated.reduce((a, v) => a + v.rating, 0) / rated.length : null,
              last: vs.reduce((a, v) => v.date > a ? v.date : a, '') };
-  }).filter(s => s.count || s.p.favorite)
+  }).filter(s => s.count || s.p.favorite || s.p.want)
     .sort((a, b) => (b.p.favorite - a.p.favorite) || b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0));
 }
 function savePlace(p) { persist(); sync.push({ kind: 'placeUpsert', p: { ...p } }); }
@@ -2400,7 +2549,7 @@ async function fetchNearby(lat, lon) {
     const list = (await photonReverse(lat, lon, 0.35, 20)).filter(x => x.dist <= 450);
     if (list.length) { nearbyCache = { lat, lon, t: Date.now(), list }; return list; }
   } catch (e) { /* se prueba con Overpass */ }
-  const q = `[out:json][timeout:12];nwr["amenity"~"^(bar|pub|biergarten|cafe|restaurant|fast_food|food_court|ice_cream)$"]["name"](around:350,${lat.toFixed(6)},${lon.toFixed(6)});out center tags 80;`;
+  const q = `[out:json][timeout:12];nwr["amenity"~"^(bar|pub|biergarten|cafe|restaurant|fast_food|food_court|ice_cream|nightclub)$"]["name"](around:350,${lat.toFixed(6)},${lon.toFixed(6)});out center tags 80;`;
   let data = null, lastErr = null;
   for (const url of OVERPASS) {
     try {
@@ -2413,7 +2562,7 @@ async function fetchNearby(lat, lon) {
   const seen = new Set();
   const list = (data.elements || []).map(e => {
     const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
-    return { osmId: e.type[0] + e.id, name: String(t.name || '').slice(0, 60), type: /restaurant|fast_food|food_court/.test(t.amenity) ? 'rest' : 'bar',
+    return { osmId: e.type[0] + e.id, name: String(t.name || '').slice(0, 60), type: osmType(t.amenity),
              lat: la, lon: lo, address: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ').slice(0, 120), dist: distM(lat, lon, la, lo) };
   }).filter(x => x.name && x.lat != null && !seen.has(norm(x.name)) && seen.add(norm(x.name))).sort((a, b) => a.dist - b.dist);
   nearbyCache = { lat, lon, t: Date.now(), list };
@@ -2454,7 +2603,7 @@ placeEl.addEventListener('input', () => { if (form.nearPick && norm(placeEl.valu
 
 /* ---------- Buscar sitios por nombre en el mapa (Photon / OpenStreetMap) y enlaces de Google Maps ---------- */
 const PHOTON = 'https://photon.komoot.io/api/';
-const FOOD_TAGS = ['restaurant', 'bar', 'pub', 'cafe', 'fast_food', 'biergarten', 'food_court', 'ice_cream'];
+const FOOD_TAGS = ['restaurant', 'bar', 'pub', 'cafe', 'fast_food', 'biergarten', 'food_court', 'ice_cream', 'nightclub'];
 const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 6.1 12.2 6.4 12.5a.8.8 0 0 0 1.2 0C12.9 21.2 19 14.2 19 9a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>';
 let lastPos = (() => { try { return JSON.parse(localStorage.getItem('barometro:lastPos') || 'null'); } catch (e) { return null; } })();
 function rememberPos(p) {
@@ -2464,7 +2613,7 @@ function rememberPos(p) {
 }
 function photonToPlace(f, bias) {
   const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
-  return { name: String(p.name || '').slice(0, 60), type: /restaurant|fast_food|food_court/.test(p.osm_value) ? 'rest' : 'bar', lat, lon,
+  return { name: String(p.name || '').slice(0, 60), type: osmType(p.osm_value), lat, lon,
            osmId: p.osm_type ? String(p.osm_type).toLowerCase()[0] + p.osm_id : null,
            address: [[p.street, p.housenumber].filter(Boolean).join(' '), p.city || p.town || p.village || p.county].filter(Boolean).join(', ').slice(0, 120),
            dist: bias ? distM(bias.lat, bias.lon, lat, lon) : null };
@@ -2537,7 +2686,7 @@ async function warmArea() {
   try {
     let list = [];
     try { list = await photonReverse(pos.lat, pos.lon, 1.5, 50); if (list.length) save(list); } catch (e) {}
-    const q = `[out:json][timeout:20];nwr["amenity"~"^(bar|pub|biergarten|cafe|restaurant|fast_food|food_court|ice_cream)$"]["name"](around:1500,${pos.lat},${pos.lon});out center tags 700;`;
+    const q = `[out:json][timeout:20];nwr["amenity"~"^(bar|pub|biergarten|cafe|restaurant|fast_food|food_court|ice_cream|nightclub)$"]["name"](around:1500,${pos.lat},${pos.lon});out center tags 700;`;
     for (const url of OVERPASS) {
       try {
         const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
@@ -2547,7 +2696,7 @@ async function warmArea() {
         const data = await r.json();
         const more = (data.elements || []).map(e => {
           const g = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
-          return { name: String(g.name || '').slice(0, 60), type: /restaurant|fast_food|food_court/.test(g.amenity) ? 'rest' : 'bar', lat: la, lon: lo,
+          return { name: String(g.name || '').slice(0, 60), type: osmType(g.amenity), lat: la, lon: lo,
                    osmId: e.type[0] + e.id, address: [[g['addr:street'], g['addr:housenumber']].filter(Boolean).join(' '), g['addr:city']].filter(Boolean).join(', ').slice(0, 120) };
         }).filter(x => x.name && x.lat != null);
         if (more.length) save(mergeResults(list, more));
@@ -2696,7 +2845,7 @@ $('#foodStrip').addEventListener('click', e => {
 $('#foodInput').addEventListener('change', async e => {
   const files = [...(e.target.files || [])].slice(0, 8 - form.food.filter(x => !x.removed).length);
   for (const file of files) {
-    try { const r = await compressImage(file, 1400, 0.75); form.food.push({ key: uid(), blob: r.blob, url: URL.createObjectURL(r.blob), isNew: true }); renderFood(); }
+    try { const r = await compressImage(file, 1200); form.food.push({ key: uid(), blob: r.blob, url: URL.createObjectURL(r.blob), isNew: true }); renderFood(); }
     catch (err) { toast('No se pudo leer una de las fotos'); }
   }
 });
@@ -2723,6 +2872,7 @@ function renderShare() {
     info.hidden = false;
     info.innerHTML = `🎁 Te han invitado: <b>0 €</b> para ti${total > 0 ? ` · cuenta de ${eur(total)}` : ''}`;
     $('#itemsBox').hidden = true;
+    renderDebts();
     return;
   }
   const split = form.people > 1 || form.split === 'fixed' || (form.split === 'items' && form.items.some(i => i.on));
@@ -2733,6 +2883,7 @@ function renderShare() {
     info.innerHTML = s.split === 'items' ? `Lo tuyo: <b>${eur(s.amount)}</b> de ${eur(total)}` : `Tu parte: <b>${eur(s.amount)}</b> · ${eur(total)} entre ${form.people}`;
   }
   $('#itemsBox').hidden = form.items.length < 2;
+  renderDebts();
   if (!$('#itemsList').hidden) renderItems();
 }
 function setReceiptItems(items) { form.items = (items || []).map(i => ({ ...i, on: false })); $('#itemsList').hidden = true; renderShare(); }
@@ -2792,15 +2943,17 @@ function renderCompanySugg() {
   $('#companySugg').innerHTML = list.map(x => `<button type="button" class="chip" data-company="${esc(x.name)}">👥 ${esc(x.name)}</button>`).join('');
   $('#companySugg').hidden = !list.length;
 }
-companyEl.addEventListener('input', renderCompanySugg);
+companyEl.addEventListener('input', () => { renderCompanySugg(); if (form.paidAll) renderDebts(); });
 $('#companySugg').addEventListener('click', e => { const b = e.target.closest('[data-company]'); if (b) { companyEl.value = b.dataset.company; renderCompanySugg(); } });
 
 function resetFormExtras() {
   Object.assign(form, { people: 1, split: null, items: [], fixedShare: 0, rating: null, tags: [], nearPick: null, nearList: [],
-                        moment: form.date === todayYmd() ? momentFor() : null, duration: null, autoDuration: null });
+                        moment: form.date === todayYmd() ? momentFor() : null, duration: null, autoDuration: null, drinks: {} });
+  renderFormDrinks();
   renderTiming();
   companyEl.value = '';
   form.fav = null; renderMapSugg(null); setTimeout(warmArea, 300); resetFood();
+  form.debts = []; form.paidAll = false;
   $('#moreBox').open = false; $('#itemsList').hidden = true; $('#nearSugg').hidden = true;
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
   maybeAutoNearby();
@@ -2808,7 +2961,8 @@ function resetFormExtras() {
 function loadFormExtras(v, openDetails) {
   amountEl.value = v.pending ? '' : amountToInput(v.total || v.amount);
   Object.assign(form, { people: v.people || 1, split: v.split === 'items' ? 'fixed' : v.split === 'guest' ? 'guest' : null, fixedShare: v.split === 'items' ? v.amount : 0,
-                        rating: v.rating, tags: [...(v.tags || [])], moment: v.moment, duration: v.duration, autoDuration: null });
+                        rating: v.rating, tags: [...(v.tags || [])], moment: v.moment, duration: v.duration, autoDuration: null, drinks: { ...(v.drinks || {}) } });
+  renderFormDrinks();
   // Visita apuntada al llegar ("Estoy aquí"): al completarla hoy se calcula cuánto tiempo has estado
   if (v.pending && !v.duration && v.date === todayYmd()) {
     const min = Math.round((Date.now() - v.createdAt) / 60000);
@@ -2817,6 +2971,7 @@ function loadFormExtras(v, openDetails) {
   renderTiming();
   companyEl.value = v.company || '';
   form.food = (v.foodPhotos || []).map(key => ({ key })); renderFood();
+  form.debts = (v.debts || []).map(d => ({ ...d })); form.paidAll = form.debts.length > 0;
   $('#moreBox').open = !!(openDetails || v.rating || v.company || v.note || (v.tags && v.tags.length));
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
 }
@@ -2825,18 +2980,22 @@ function formExtras(share, type) {
   const np = form.nearPick && norm(form.nearPick.name) === norm(name) ? form.nearPick : null;
   const placeId = name ? ensurePlace(name, np ? { type: np.type, lat: np.lat, lon: np.lon, address: np.address, osmId: np.osmId } : { type }) : null;
   if (placeId && form.fav != null) { const pl = placeById(placeId); if (pl && pl.favorite !== form.fav) { pl.favorite = form.fav; sync.push({ kind: 'placeUpsert', p: { ...pl } }); } }
+  form.wantDone = null;
+  if (placeId) { const pl = placeById(placeId); if (pl && pl.want) { pl.want = false; sync.push({ kind: 'placeUpsert', p: { ...pl } }); form.wantDone = pl.name; } }
   return { total: share.total, people: share.people, split: share.split, placeId, rating: form.rating,
-           company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration };
+           company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration,
+           debts: share.split === 'guest' ? [] : formDebts(), drinks: cleanDrinks(form.drinks) };
 }
 
 /* ---------- Avisos al 80 % y al 100 % del límite ---------- */
-function spendByType(monthPrefix) { const o = { bar: 0, rest: 0 }; for (const v of state.visits) if (v.date.startsWith(monthPrefix)) o[v.type] += v.amount; return o; }
+function spendByType(monthPrefix) { const o = { bar: 0, rest: 0, club: 0, event: 0 }; for (const v of state.visits) if (v.date.startsWith(monthPrefix)) o[v.type] += v.amount; return o; }
 function checkLimitAlerts(before, date) {
   const mp = date.slice(0, 7);
   if (mp !== todayYmd().slice(0, 7)) return [];
   const after = spendByType(mp), msgs = [];
-  for (const t of ['bar', 'rest']) {
-    const lim = LIMITS[t], b = before[t] / lim, a = after[t] / lim, name = t === 'bar' ? 'bares' : 'restaurantes';
+  for (const t of TYPE_KEYS) {
+    if (!LIMITS[t]) continue;
+    const lim = LIMITS[t], b = before[t] / lim, a = after[t] / lim, name = TYPE_PLURAL[t];
     if (b <= 1 && a > 1) msgs.push(`💸 Te has pasado del límite de ${name}: ${eur(after[t])} de ${eur(lim)}`);
     else if (b < 0.8 && a >= 0.8) msgs.push(`⚠️ Llevas ${eur(after[t])} de ${eur(lim)} en ${name} (${Math.round(a * 100)} %)`);
   }
@@ -2887,7 +3046,10 @@ function renderStreak() {
     big = `💪 Llevas ${s.current} ${s.current === 1 ? 'día' : 'días'} sin salir`;
     sub = s.current >= s.best ? '¡Es tu récord del año! 🏆' : `Tu récord este año: ${s.best} días`;
   }
-  $('#streakCard').innerHTML = `<div class="streak-big">${big}</div><div class="streak-sub">${sub}</div>`;
+  const w = weekStats(), wcls = w.n > RULES.redMin ? 'red' : w.n >= RULES.greenMax ? 'amber' : 'green';
+  $('#streakCard').innerHTML = `<div class="streak-big">${big}</div><div class="streak-sub">${sub}</div>
+    <div class="week-line"><span class="pill ${wcls}">📅 Esta semana: ${w.n} ${w.n === 1 ? 'salida' : 'salidas'}</span><span>${eur(w.spent)} gastados</span></div>`;
+  renderDebtCard();
   const pend = pendingVisits();
   $('#pendingCard').hidden = !pend.length;
   if (pend.length) $('#pendingCard').innerHTML = `🧾 ${pend.length} ${pend.length === 1 ? 'visita' : 'visitas'} sin importe <span>· Completar</span>`;
@@ -2912,7 +3074,7 @@ function evoData() {
     let m = view.m - i, y = view.y;
     while (m < 0) { m += 12; y--; }
     const vs = monthVisits(y, m);
-    out.push({ y, m, bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')) });
+    out.push({ y, m, bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), event: sum(vs.filter(v => v.type === 'event')) });
   }
   return out;
 }
@@ -2930,11 +3092,12 @@ let evoState = { data: [], geom: [] };
 function renderEvo() {
   const host = $('#evoChart'), data = evoData();
   const W = Math.max(220, Math.floor(host.clientWidth || 320)), H = 200, padL = 40, padR = 6, padT = 24, padB = 24;
-  const max = niceMax(Math.max(...data.map(d => d.bar + d.rest)));
+  const tot = d => d.bar + d.rest + d.club + d.event;
+  const max = niceMax(Math.max(...data.map(tot)));
   const plotH = H - padT - padB, cw = (W - padL - padR) / data.length, bw = Math.max(8, Math.min(30, cw * 0.62));
   const yS = v => padT + plotH * (1 - v / max), base = yS(0);
   let maxIdx = -1, maxV = 0;
-  data.forEach((d, i) => { if (d.bar + d.rest > maxV) { maxV = d.bar + d.rest; maxIdx = i; } });
+  data.forEach((d, i) => { if (tot(d) > maxV) { maxV = tot(d); maxIdx = i; } });
   let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto por mes en los últimos 12 meses, bares y restaurantes">`;
   for (const g of [0, 0.5, 1]) {
     const yy = Math.round(yS(max * g)) + .5;
@@ -2942,11 +3105,12 @@ function renderEvo() {
   }
   const geom = [];
   data.forEach((d, i) => {
-    const x = padL + cw * i + (cw - bw) / 2, cur = d.y === view.y && d.m === view.m, total = d.bar + d.rest;
-    const hb = plotH * d.bar / max, hr = plotH * d.rest / max, gap = hb > 0 && hr > 0 ? 2 : 0;
-    if (hb > 0) svg += barPath(x, base - hb, bw, hb, hr > 0 ? 0 : 4, 's-bar');
-    if (hr > 0) svg += barPath(x, base - hb - gap - hr, bw, hr, 4, 's-rest');
-    const top = base - hb - gap - hr;
+    const x = padL + cw * i + (cw - bw) / 2, cur = d.y === view.y && d.m === view.m, total = tot(d);
+    // Apilado: bares abajo, restaurantes en medio, discotecas arriba (2 px de separación entre tramos)
+    const segs = [['bar', 's-bar'], ['rest', 's-rest'], ['club', 's-club'], ['event', 's-event']].map(([k, cls]) => ({ h: plotH * d[k] / max, cls })).filter(s => s.h > 0);
+    let y0 = base;
+    segs.forEach((s, j) => { const last = j === segs.length - 1; svg += barPath(x, y0 - s.h, bw, s.h, last ? 4 : 0, s.cls); y0 -= s.h + (last ? 0 : 2); });
+    const top = y0;
     if (total > 0 && (cur || i === maxIdx)) svg += `<text x="${x + bw / 2}" y="${top - 6}" class="val" text-anchor="middle">${fmtNum(total, 0)} €</text>`;
     svg += `<text x="${x + bw / 2}" y="${H - 7}" class="mx${cur ? ' cur' : ''}" text-anchor="middle">${MONTHS[d.m][0].toUpperCase()}${d.m === 0 ? "'" + String(d.y).slice(2) : ''}</text>`;
     svg += `<rect x="${padL + cw * i}" y="${padT - 10}" width="${cw}" height="${plotH + 10}" class="hit" data-i="${i}" tabindex="0" aria-label="${esc(cap(MONTHS[d.m]) + ' ' + d.y + ': ' + eur(total))}"/>`;
@@ -2962,7 +3126,7 @@ function renderEvo() {
 function showEvoTip(i) {
   const d = evoState.data[i], g = evoState.geom[i]; if (!d) return;
   const tip = $('#evoTip');
-  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>Total <b>${eur(d.bar + d.rest)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
+  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>${d.club ? `<i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br>` : ''}${d.event ? `<i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>` : ''}Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
   tip.hidden = false;
   const W = $('#evoChart').clientWidth, half = tip.offsetWidth / 2;
   tip.style.left = Math.min(W - half - 4, Math.max(half + 4, g.cx)) + 'px';
@@ -2980,8 +3144,8 @@ $('#evoTip').addEventListener('click', e => {
   $('.cal').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 function renderEvoTable() {
-  const rows = evoState.data.slice().reverse().map(d => `<tr><td>${cap(MONTHS[d.m])} ${d.y}</td><td>${eur(d.bar)}</td><td>${eur(d.rest)}</td><td><b>${eur(d.bar + d.rest)}</b></td></tr>`).join('');
-  $('#evoTable').innerHTML = `<table><thead><tr><th>Mes</th><th>Bares</th><th>Restaurantes</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = evoState.data.slice().reverse().map(d => `<tr><td>${cap(MONTHS[d.m])} ${d.y}</td><td>${eur(d.bar)}</td><td>${eur(d.rest)}</td><td>${eur(d.club)}</td><td>${eur(d.event)}</td><td><b>${eur(d.bar + d.rest + d.club + d.event)}</b></td></tr>`).join('');
+  $('#evoTable').innerHTML = `<table><thead><tr><th>Mes</th><th title="Bares">🍺</th><th title="Restaurantes">🍽️</th><th title="Discotecas">💃</th><th title="Eventos">🎟️</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 $('#evoTableBtn').addEventListener('click', () => {
   const t = $('#evoTable'); t.hidden = !t.hidden;
@@ -2996,16 +3160,20 @@ let placeFilterMode = 'all', placesShowAll = false;
 function renderPlaces() {
   $$('#placeFilter [data-pf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pf === placeFilterMode)));
   scheduleMap();
+  $('#wantAdd').hidden = placeFilterMode !== 'want';
   let list = placeSummaries();
   if (placeFilterMode === 'fav') list = list.filter(s => s.p.favorite);
+  else if (placeFilterMode === 'want') list = list.filter(s => s.p.want);
+  else list = list.filter(s => s.count || s.p.favorite);
   if (!list.length) {
-    $('#placeList').innerHTML = `<p class="empty-state">${placeFilterMode === 'fav' ? 'Aún no tienes favoritos. Toca ☆ en un sitio para guardarlo.' : 'Cuando apuntes visitas con el nombre del sitio, aparecerán aquí.'}</p>`;
+    $('#placeList').innerHTML = `<p class="empty-state">${placeFilterMode === 'fav' ? 'Aún no tienes favoritos. Toca ☆ en un sitio para guardarlo.' : placeFilterMode === 'want' ? 'Busca arriba los sitios que quieras probar. Cuando vayas, se quitarán solos de esta lista.' : 'Cuando apuntes visitas con el nombre del sitio, aparecerán aquí.'}</p>`;
     return;
   }
   const shown = placesShowAll ? list : list.slice(0, 6);
   $('#placeList').innerHTML = shown.map(s => `<div class="prow" data-place="${esc(s.p.id)}" role="button" tabindex="0" aria-label="Ver ${esc(s.p.name)}">
       <div class="vi">${TYPES[s.p.type].icon}</div>
-      <div class="vm"><b>${esc(s.p.name)}</b><small>${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ` · ★ ${fmtNum(s.avg, 1)}` : ''}</small></div>
+      <div class="vm"><b>${esc(s.p.name)}</b><small>${s.p.want && !s.count ? '📌 Aún no has ido' + (s.p.address ? ' · ' + esc(s.p.address) : '') : `${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ` · ★ ${fmtNum(s.avg, 1)}` : ''}`}</small></div>
+      ${placeFilterMode === 'want' ? `<button type="button" class="pfav" data-unwant="${esc(s.p.id)}" aria-label="Quitar de Quiero ir" title="Quitar">✕</button>` : ''}
       <button type="button" class="pfav${s.p.favorite ? ' on' : ''}" data-fav="${esc(s.p.id)}" aria-label="${s.p.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}" title="Favorito">${s.p.favorite ? '★' : '☆'}</button>
       <a class="pgo" href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener" aria-label="Abrir en Google Maps" title="Abrir en Google Maps">${PIN_SVG}</a>
     </div>`).join('') +
@@ -3015,6 +3183,7 @@ $('#placeFilter').addEventListener('click', e => { const b = e.target.closest('[
 $('#placeList').addEventListener('click', e => {
   if (e.target.closest('.pgo')) return;
   const fav = e.target.closest('[data-fav]'); if (fav) { toggleFavorite(fav.dataset.fav); return; }
+  const uw = e.target.closest('[data-unwant]'); if (uw) { toggleWant(uw.dataset.unwant); return; }
   if (e.target.closest('#placesMore')) { placesShowAll = !placesShowAll; renderPlaces(); return; }
   const row = e.target.closest('[data-place]'); if (row) openPlace(row.dataset.place);
 });
@@ -3035,6 +3204,8 @@ function renderPlaceModal() {
     <div class="seg small-seg" role="group" aria-label="Tipo">
       <button type="button" class="type-btn" data-ptype="bar" aria-pressed="${p.type === 'bar'}"><span>🍺</span>Bar</button>
       <button type="button" class="type-btn" data-ptype="rest" aria-pressed="${p.type === 'rest'}"><span>🍽️</span>Restaurante</button>
+      <button type="button" class="type-btn" data-ptype="club" aria-pressed="${p.type === 'club'}"><span>💃</span>Discoteca</button>
+      <button type="button" class="type-btn" data-ptype="event" aria-pressed="${p.type === 'event'}"><span>🎟️</span>Evento</button>
     </div>
     <div class="loc-box">
       <div class="loc-status">${p.lat != null ? '📍 Ubicación guardada' + (p.address ? ' · ' + esc(p.address) : '') : '📍 Aún sin ubicación: búscalo o pega su enlace'}</div>
@@ -3045,6 +3216,7 @@ function renderPlaceModal() {
       <input class="input" id="pmLink" type="url" inputmode="url" placeholder="🔗 Pega un enlace de Google Maps" aria-label="Enlace de Google Maps">
       <div class="pm-results" id="pmResults"></div>
     </div>
+    <button type="button" class="btn soft" id="pmWant">${p.want ? '📌 Está en tu lista "Quiero ir" · quitar' : '📌 Añadir a "Quiero ir"'}</button>
     <div class="field"><label for="pmNote">Nota del sitio</label><input class="input" id="pmNote" value="${esc(p.note)}" maxlength="200" placeholder="Pedir la tortilla, reservar los viernes…"></div>
     ${(() => { const ks = vs.flatMap(v => v.foodPhotos || []).slice(0, 12); return ks.length ? `<div class="section-title"><span>Fotos de la comida</span></div><div class="pm-gallery">${ks.map(k => `<img data-gkey="${k}" alt="Foto de la comida">`).join('')}</div>` : ''; })()}
     <div class="section-title"><span>Tus visitas</span></div>
@@ -3074,6 +3246,7 @@ $('#pmBody').addEventListener('click', async e => {
   const tb = e.target.closest('[data-ptype]');
   if (tb) { p.type = tb.dataset.ptype; savePlace(p); renderPlaces(); renderPlaceModal(); return; }
   if (e.target.closest('#pmSearch')) { placeModalSearch(); return; }
+  if (e.target.closest('#pmWant')) { toggleWant(p.id); return; }
   const pr = e.target.closest('[data-pres]');
   if (pr && pmResults[+pr.dataset.pres]) {
     const x = pmResults[+pr.dataset.pres];
@@ -3104,13 +3277,14 @@ if ('IntersectionObserver' in window) {
 } else mapVisible = true;
 function pinIcon(p, count, big) {
   const badge = count > 1 ? `<b class="pin-badge">${count > 99 ? '99+' : count}</b>` : '';
-  return L.divIcon({ className: 'pin' + (p.favorite ? ' fav' : '') + (big ? ' big' : ''), html: `<span>${p.favorite ? '⭐' : TYPES[p.type].icon}</span>${badge}`,
+  return L.divIcon({ className: 'pin' + (p.favorite ? ' fav' : '') + (big ? ' big' : ''), html: `<span>${p.favorite ? '⭐' : p.want && !count ? '📌' : TYPES[p.type].icon}</span>${badge}`,
                      iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
 }
 async function renderMap() {
   mapDirty = false;
   let list = placeSummaries();
   if (placeFilterMode === 'fav') list = list.filter(s => s.p.favorite);
+  else if (placeFilterMode === 'want') list = list.filter(s => s.p.want);
   const withLoc = list.filter(s => s.p.lat != null);
   const noLoc = list.length - withLoc.length;
   $('#mapNote').textContent = withLoc.length
@@ -3177,12 +3351,12 @@ function yearStats(y) {
   for (const d of days) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(`${y}-01-01`, d)); prev = d; }
   longest = Math.max(longest, prev ? daysBetween(prev, end) : elapsed);
   const perWeek = count / Math.max(1, elapsed / 7);
-  const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest');
+  const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), eventsV = vs.filter(v => v.type === 'event');
   const timed = vs.filter(v => v.duration > 0);
   return { y, vs, total, count, daysOut: days.length, months, worst, calm, places, top: places[0] || null, bestRated: rated[0] || null,
            topTag: countOf(vs.flatMap(v => v.tags || [])), topCompany: countOf(vs.map(v => v.company).filter(Boolean)),
            topMoment: countOf(vs.map(v => v.moment).filter(Boolean)), minutes: timed.reduce((a, v) => a + v.duration, 0), timedCount: timed.length,
-           longest, perWeek, avg: count ? total / count : 0, bars: { n: bars.length, total: sum(bars) }, rests: { n: rests.length, total: sum(rests) },
+           longest, perWeek, avg: count ? total / count : 0, bars: { n: bars.length, total: sum(bars) }, rests: { n: rests.length, total: sum(rests) }, clubs: { n: clubsV.length, total: sum(clubsV) }, events: { n: eventsV.length, total: sum(eventsV) }, drinks: drinkTotals(vs),
            verdict: verdictFor({ perWeek, isFuture: false }) };
 }
 
@@ -3236,10 +3410,12 @@ function buildSlides(s) {
     <div class="wr-months wr-in" style="--d:.55s">${s.months.map((m, i) => `<div><b class="${m.m === s.worst.m ? 'top' : ''}" style="height:${Math.max(3, m.total / maxM * 100)}%;animation-delay:${.6 + i * .04}s"></b><small>${MONTHS[m.m][0].toUpperCase()}</small></div>`).join('')}</div>
     <p class="wr-small wr-in" style="--d:1.1s">Y el más tranquilo: ${MONTHS[s.calm.m]}, con ${eur(s.calm.total)} 😇</p>` });
   const pb = s.total ? s.bars.total / s.total * 100 : 50;
-  sl.push({ t: 5, html: `<p class="wr-text wr-in">Bares contra restaurantes</p>
-    <div class="wr-vs wr-in" style="--d:.2s"><div><span>🍺</span><b>${eur(s.bars.total)}</b><small>${pl(s.bars.n, 'visita', 'visitas')}</small></div><div><span>🍽️</span><b>${eur(s.rests.total)}</b><small>${pl(s.rests.n, 'visita', 'visitas')}</small></div></div>
-    <div class="wr-split wr-in" style="--d:.5s"><i style="width:${pb}%"></i></div>
-    <p class="wr-small wr-in" style="--d:.7s">${s.bars.total >= s.rests.total ? 'Eres más de barra 🍻' : 'Eres más de mantel 🍽️'}</p>` });
+  const kinds = [['🍺', s.bars], ['🍽️', s.rests], ...(s.clubs.n ? [['💃', s.clubs]] : []), ...(s.events.n ? [['🎟️', s.events]] : [])];
+  const fav = kinds.reduce((a, b) => (b[1].total > a[1].total ? b : a));
+  sl.push({ t: 5, html: `<p class="wr-text wr-in">${kinds.length > 2 ? '¿Dónde se fue el dinero?' : 'Bares contra restaurantes'}</p>
+    <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length === 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
+    ${kinds.length > 2 ? '' : `<div class="wr-split wr-in" style="--d:.5s"><i style="width:${pb}%"></i></div>`}
+    <p class="wr-small wr-in" style="--d:.7s">${fav[0] === '🎟️' ? 'Lo tuyo son los planazos 🎟️' : fav[0] === '💃' ? 'Lo tuyo es la pista de baile 💃' : fav[0] === '🍺' ? 'Eres más de barra 🍻' : 'Eres más de mantel 🍽️'}</p>` });
   if (s.topMoment || s.minutes) {
     const M = MOMENTS[s.topMoment && s.topMoment[0]];
     sl.push({ t: 0, html: `<p class="wr-text wr-in">Tu momento favorito</p>
@@ -3253,6 +3429,10 @@ function buildSlides(s) {
   if (foodKeys.length >= 2) sl.push({ t: 3, food: foodKeys.slice(-6), html: `<p class="wr-text wr-in">Lo que más te gustó comer</p>
     <div class="wr-name wr-in" style="--d:.15s">${pl(foodKeys.length, 'foto', 'fotos')} de comida</div>
     <div class="wr-food wr-in" style="--d:.35s">${foodKeys.slice(-6).map(k => `<img data-wkey="${k}" alt="">`).join('')}</div>` });
+  const dk = s.drinks;
+  if (dk.beers || dk.wines) sl.push({ t: 1, html: `<p class="wr-text wr-in">Este año brindaste con</p>
+    ${dk.beers ? `<div class="wr-big wr-in" style="--d:.15s">🍺 ${dk.beers}</div><p class="wr-text wr-in" style="--d:.35s">${dk.beers === 1 ? 'cerveza' : 'cervezas'} · ${fmtNum(dk.cl / 100, 1)} litros</p>` : ''}
+    ${dk.wines ? `<div class="wr-name wr-in" style="--d:.5s">🍷 ${dk.wines} ${dk.wines === 1 ? 'copa' : 'copas'} de vino</div><p class="wr-small wr-in" style="--d:.7s">${dk.tinto} de tinto · ${dk.blanco} de blanco</p>` : ''}` });
   const facts = [];
   if (s.topCompany) facts.push(`<li><span>👥</span><div><small>Con quien más saliste</small><b>${esc(s.topCompany[0])}</b></div></li>`);
   if (s.bestRated) facts.push(`<li><span>⭐</span><div><small>Tu mejor valorado</small><b>${esc(s.bestRated.name)} · ★ ${fmtNum(s.bestRated.avg, 1)}</b></div></li>`);
@@ -3399,6 +3579,7 @@ function visitSub(v) {
   if (v.rating) parts.push(`<span class="st">${'★'.repeat(v.rating)}</span>`);
   if (v.moment && MOMENTS[v.moment]) parts.push(MOMENTS[v.moment].icon + ' ' + MOMENTS[v.moment].label);
   if (v.duration) parts.push('⏱️ ' + fmtHours(v.duration));
+  if (drinksShort(v.drinks)) parts.push(drinksShort(v.drinks));
   if (v.split === 'guest') parts.push('🎁 Invitado' + (v.total ? ' · ' + esc(eur(v.total)) : ''));
   if (v.foodPhotos && v.foodPhotos.length) parts.push('📸 ' + v.foodPhotos.length);
   if (v.total && v.split === 'equal') parts.push(esc(`${eur(v.total)} entre ${v.people}`));
@@ -3414,6 +3595,257 @@ function visitSub(v) {
 function renderExtras() {
   renderStreak(); renderTagBar(); renderEvo(); renderPlaces();
   $('#yearCtaTitle').textContent = `Tu ${defaultYear()} en el bar`;
+}
+
+/* =========================================================
+   v4: quién me debe, semana, recordatorio, salidas en grupo y "quiero ir"
+   (el gasto de la app es siempre SOLO lo tuyo: lo que te deben no suma)
+   ========================================================= */
+
+/* ---------- Bebidas: un toque = una más ---------- */
+function drinkTotals(vs) {
+  const o = { beers: 0, cl: 0, wines: 0, tinto: 0, blanco: 0 };
+  for (const v of vs) for (const d of DRINKS) {
+    const n = (v.drinks && v.drinks[d.k]) || 0; if (!n) continue;
+    if (d.cl) { o.beers += n; o.cl += n * d.cl; } else { o.wines += n; o[d.k] += n; }
+  }
+  return o;
+}
+function drinksShort(dr) { const o = drinkTotals([{ drinks: dr || {} }]); return [o.beers ? `🍺×${o.beers}` : '', o.wines ? `🍷×${o.wines}` : ''].filter(Boolean).join(' '); }
+function drinkPills(dr) {
+  return DRINKS.map(d => { const n = dr[d.k] || 0; return `<span class="dpill${n ? ' on' : ''}"><button type="button" data-drink="${d.k}" aria-label="Añadir ${d.name}">${d.icon} ${d.label}${n ? `<b>${n}</b>` : ''}</button>${n ? `<button type="button" class="dminus" data-drink-minus="${d.k}" aria-label="Quitar ${d.name}">−</button>` : ''}</span>`; }).join('');
+}
+function renderFormDrinks() { $('#drinks').innerHTML = drinkPills(form.drinks || {}); }
+$('#drinks').addEventListener('click', e => {
+  const a = e.target.closest('[data-drink]'), m = e.target.closest('[data-drink-minus]');
+  const k = a ? a.dataset.drink : m ? m.dataset.drinkMinus : null; if (!k) return;
+  form.drinks = cleanDrinks({ ...form.drinks, [k]: (form.drinks[k] || 0) + (a ? 1 : -1) });
+  renderFormDrinks();
+});
+// Botón 🍻: suma una bebida a la salida de hoy sin abrir el formulario (si aún no hay salida, la crea sin importe)
+function todayVisit() { const d = todayYmd(); return state.visits.filter(v => v.date === d).sort((a, b) => b.createdAt - a.createdAt)[0] || null; }
+function renderDrinkPop() {
+  const v = todayVisit(), dr = (v && v.drinks) || {};
+  $('#dpTitle').textContent = v ? `Hoy · ${v.place || TYPES[v.type].label}` : 'Hoy · nueva salida';
+  $('#dpGrid').innerHTML = DRINKS.map(d => { const n = dr[d.k] || 0; return `<div class="dp-cell${n ? ' on' : ''}"><button type="button" class="dp-add" data-qd="${d.k}" aria-label="Añadir ${d.name}"><span>${d.icon}</span><small>${d.label}</small>${n ? `<b>${n}</b>` : '<i>+</i>'}</button>${n ? `<button type="button" class="dp-minus" data-qdm="${d.k}" aria-label="Quitar ${d.name}">−</button>` : ''}</div>`; }).join('');
+  $('#dpNote').textContent = !v ? 'Toca una bebida: se crea la salida de hoy y el importe lo pones luego.' : v.pending ? 'Acuérdate de poner el importe al irte.' : '';
+}
+function quickDrink(k, delta) {
+  let v = todayVisit();
+  if (!v) {
+    if (delta < 0) return;
+    v = sanitizeVisit({ id: uid(), date: todayYmd(), type: state.lastType, amount: 0, pending: true, createdAt: Date.now(), moment: momentFor() });
+    state.visits.push(v);
+  }
+  v.drinks = cleanDrinks({ ...v.drinks, [k]: (v.drinks[k] || 0) + delta });
+  persist(); sync.push({ kind: 'upsert', v: { ...v } });
+  render(); renderDrinkPop();
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+}
+function toggleDrinkPop(show) {
+  const p = $('#drinkPop'); const open = show ?? p.hidden;
+  p.hidden = !open; $('#fabDrink').setAttribute('aria-expanded', String(open));
+  if (open) renderDrinkPop();
+}
+$('#fabDrink').addEventListener('click', e => { e.stopPropagation(); toggleDrinkPop(); });
+$('#dpClose').addEventListener('click', () => toggleDrinkPop(false));
+$('#dpGrid').addEventListener('click', e => {
+  const a = e.target.closest('[data-qd]'), m = e.target.closest('[data-qdm]');
+  if (a) quickDrink(a.dataset.qd, 1); else if (m) quickDrink(m.dataset.qdm, -1);
+});
+document.addEventListener('click', e => {
+  // composedPath: el panel se redibuja al sumar una bebida y el botón pulsado ya no está en la página
+  const path = e.composedPath ? e.composedPath() : [];
+  if (!$('#drinkPop').hidden && !path.includes($('#drinkPop')) && !path.includes($('#fabDrink'))) toggleDrinkPop(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drinkPop').hidden) toggleDrinkPop(false); });
+
+/* ---------- Quién me debe ---------- */
+function debtNames() {
+  const raw = companyEl.value || '';
+  return raw.split(/,|\by\b|&|\+/i).map(s => s.trim()).filter(s => s && s.length <= 40 && !/^(amigos|familia|trabajo|compañeros)$/i.test(s));
+}
+function syncDebtRows() {
+  const total = parseAmount(amountEl.value);
+  if (!(total > 0)) { form.debts = []; return; }
+  const s = computeShare(total);
+  const names = debtNames();
+  if (s.split === 'items') {
+    const prev = form.debts[0] || {};
+    form.debts = [{ who: prev.who || names.join(', '), amount: round2(Math.max(0, total - s.amount)), paid: !!prev.paid }];
+  } else {
+    const n = Math.max(0, form.people - 1), each = round2(total / form.people);
+    form.debts = Array.from({ length: n }, (_, i) => ({ who: (form.debts[i] && form.debts[i].who) || names[i] || '', amount: each, paid: !!(form.debts[i] && form.debts[i].paid) }));
+  }
+}
+function renderDebts() {
+  const box = $('#debtsBox');
+  const total = parseAmount(amountEl.value);
+  const show = total > 0 && form.split !== 'guest' && (form.people > 1 || form.split === 'items' || form.split === 'fixed');
+  box.hidden = !show;
+  $('#shareVisit').hidden = !(form.id && CLOUD && userId);
+  if (!show) return;
+  $('#paidAll').checked = !!form.paidAll;
+  const list = $('#debtList');
+  if (!form.paidAll) { list.hidden = true; return; }
+  syncDebtRows();
+  list.hidden = false;
+  const owed = round2(form.debts.reduce((a, d) => a + d.amount, 0));
+  list.innerHTML = form.debts.map((d, i) => `<div class="debt-row"><input class="input" data-dwho="${i}" value="${esc(d.who)}" placeholder="¿Quién? (persona ${i + 2})" maxlength="40" autocapitalize="words"><b>${eur(d.amount)}</b></div>`).join('') +
+    `<p class="set-note">Te deben <b>${eur(owed)}</b>. Tu gasto sigue siendo solo tu parte.</p>`;
+}
+$('#paidAll').addEventListener('change', e => { form.paidAll = e.target.checked; renderDebts(); });
+$('#debtList').addEventListener('input', e => { const i = e.target.dataset.dwho; if (i != null && form.debts[+i]) form.debts[+i].who = e.target.value; });
+function formDebts() {
+  if (!form.paidAll || $('#debtsBox').hidden) return [];
+  syncDebtRows();
+  return form.debts.filter(d => d.amount > 0).map((d, i) => ({ who: (d.who || '').trim().slice(0, 40) || `Persona ${i + 2}`, amount: round2(d.amount), paid: !!d.paid }));
+}
+function allDebts() {
+  const out = [];
+  state.visits.forEach(v => (v.debts || []).forEach((d, j) => out.push({ ...d, v, j })));
+  return out;
+}
+function renderDebtCard() {
+  const pend = allDebts().filter(d => !d.paid);
+  const card = $('#debtCard');
+  card.hidden = !pend.length;
+  if (!pend.length) return;
+  const people = new Set(pend.map(d => norm(d.who))).size;
+  card.innerHTML = `💳 Te deben <b>${eur(pend.reduce((a, d) => a + d.amount, 0))}</b> <span>· ${people} ${people === 1 ? 'persona' : 'personas'} · Ver</span>`;
+}
+function setDebtPaid(vid, j, paid) {
+  const v = state.visits.find(x => x.id === vid); if (!v || !v.debts[j]) return;
+  v.debts[j].paid = paid; persist(); sync.push({ kind: 'upsert', v: { ...v } });
+  renderDebtCard(); renderDebtModal();
+}
+function renderDebtModal() {
+  const all = allDebts(), pend = all.filter(d => !d.paid), paid = all.filter(d => d.paid).slice(-8).reverse();
+  const groups = new Map();
+  pend.forEach(d => { const k = norm(d.who); const g = groups.get(k) || { who: d.who, items: [], total: 0 }; g.items.push(d); g.total += d.amount; groups.set(k, g); });
+  $('#dmSub').textContent = pend.length ? `Te deben ${eur(pend.reduce((a, d) => a + d.amount, 0))} en total` : 'Nadie te debe nada 🎉';
+  $('#dmBody').innerHTML = [...groups.values()].sort((a, b) => b.total - a.total).map(g => `
+    <div class="debt-group">
+      <div class="dg-head"><b>${esc(g.who)}</b><span>${eur(g.total)}</span></div>
+      ${g.items.map(d => `<div class="dg-item"><span>${esc(d.v.place || TYPES[d.v.type].label)} · ${esc(longDate(d.v.date))}</span><b>${eur(d.amount)}</b>
+        <button type="button" class="btn soft sm" data-dpay="${esc(d.v.id)}|${d.j}">✓ Pagado</button></div>`).join('')}
+      <div class="dg-actions"><button type="button" class="btn soft sm" data-dremind="${esc(g.who)}">💬 Recordárselo</button>
+        ${g.items.length > 1 ? `<button type="button" class="btn soft sm" data-dpayall="${esc(g.who)}">✓ Todo pagado</button>` : ''}</div>
+    </div>`).join('') +
+    (paid.length ? `<div class="section-title" style="margin-top:14px"><span>Ya pagado</span></div>` + paid.map(d => `<div class="dg-item paid"><span>${esc(d.who)} · ${esc(d.v.place || TYPES[d.v.type].label)}</span><b>${eur(d.amount)}</b>
+      <button type="button" class="btn soft sm" data-dunpay="${esc(d.v.id)}|${d.j}">Deshacer</button></div>`).join('') : '') ||
+    '<p class="empty-state">Cuando pagues tú la cuenta de varios, marca "💳 Pagué yo la cuenta entera" al apuntarla.</p>';
+}
+const debtModal = $('#debtModal');
+debtModal.addEventListener('mousedown', e => { if (e.target === debtModal) closeModal(debtModal); });
+$('#debtCard').addEventListener('click', () => { renderDebtModal(); openModal(debtModal); });
+$('#dmBody').addEventListener('click', async e => {
+  const p = e.target.closest('[data-dpay]'); if (p) { const [id, j] = p.dataset.dpay.split('|'); setDebtPaid(id, +j, true); toast('✓ Marcado como pagado'); return; }
+  const u = e.target.closest('[data-dunpay]'); if (u) { const [id, j] = u.dataset.dunpay.split('|'); setDebtPaid(id, +j, false); return; }
+  const all = e.target.closest('[data-dpayall]');
+  if (all) { allDebts().filter(d => !d.paid && norm(d.who) === norm(all.dataset.dpayall)).forEach(d => { d.v.debts[d.j].paid = true; sync.push({ kind: 'upsert', v: { ...d.v } }); }); persist(); renderDebtCard(); renderDebtModal(); toast('✓ Todo pagado'); return; }
+  const r = e.target.closest('[data-dremind]');
+  if (r) {
+    const items = allDebts().filter(d => !d.paid && norm(d.who) === norm(r.dataset.dremind));
+    const total = items.reduce((a, d) => a + d.amount, 0);
+    const text = `Hola ${r.dataset.dremind} 👋 Te recuerdo los ${eur(total)} de ${items.map(d => `${d.v.place || TYPES[d.v.type].label} (${longDate(d.v.date).toLowerCase()})`).join(', ')} 🍻`;
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+});
+
+/* ---------- Esta semana ---------- */
+function weekStartYmd(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); }
+function weekStats() {
+  const s = weekStartYmd(), e = todayYmd();
+  const vs = state.visits.filter(v => v.date >= s && v.date <= e);
+  return { n: vs.length, spent: sum(vs) };
+}
+function weekAlerts(date, isNew) {
+  if (!isNew || date < weekStartYmd() || date > todayYmd()) return [];
+  const n = weekStats().n;
+  if (n === 3) return ['⚠️ Esta semana llevas 3 salidas'];
+  if (n > 3) return [`🚨 Esta semana llevas ${n} salidas`];
+  return [];
+}
+
+/* ---------- Recordatorio por la mañana (preferencia guardada en la nube) ---------- */
+async function loadPrefs() {
+  if (!sb || !userId) return;
+  try { const d = await chk(sb.from('user_prefs').select('morning_reminder').maybeSingle()); $('#morningToggle').checked = !!(d && d.morning_reminder); } catch (e) {}
+}
+$('#morningToggle').addEventListener('change', async e => {
+  const on = e.target.checked;
+  try {
+    await chk(sb.from('user_prefs').upsert({ user_id: userId, morning_reminder: on, updated_at: new Date().toISOString() }));
+    toast(on ? '☀️ Te avisaré por la mañana si el día anterior no apuntaste nada' : 'Recordatorio desactivado');
+  } catch (err) { e.target.checked = !on; toast('⚠️ No se pudo guardar (¿sin conexión?)'); }
+});
+
+/* ---------- Salidas en grupo: compartir una visita con amigos ---------- */
+async function shareVisit() {
+  const v = state.visits.find(x => x.id === form.id); if (!v || !sb) return;
+  const p = v.placeId && placeById(v.placeId);
+  const payload = { date: v.date, type: v.type, place: v.place, lat: p ? p.lat : null, lon: p ? p.lon : null, address: p ? p.address : '', osmId: p ? p.osmId : null,
+                    total: v.total || (v.split === 'guest' ? null : v.amount), people: v.people || 1, moment: v.moment, duration: v.duration, from: (userEmail || '').split('@')[0] };
+  const b = $('#shareVisit'); b.disabled = true;
+  try {
+    const row = await chk(sb.from('shared_visits').insert({ owner: userId, payload }).select('id').single());
+    const url = appUrl() + '?unir=' + row.id;
+    const text = `Apunta nuestra salida a ${v.place || TYPES[v.type].label} en Barómetro 🍻`;
+    try { if (navigator.share) { await navigator.share({ title: 'Barómetro', text, url }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Enlace copiado: pégalo en WhatsApp'); } catch (err) { prompt('Copia este enlace:', url); }
+  } catch (err) { toast('⚠️ No se pudo compartir (¿sin conexión?)'); }
+  finally { b.disabled = false; }
+}
+$('#shareVisit').addEventListener('click', shareVisit);
+async function receiveSharedVisit(id) {
+  if (!UUID_RE.test(id)) return;
+  if (!CLOUD) { toast('Para recibir salidas compartidas hace falta la versión con cuenta'); return; }
+  try {
+    const p = await chk(sb.rpc('get_shared_visit', { share_id: id }));
+    if (!p) { toast('Este enlace ha caducado o no existe'); return; }
+    openDay(p.date, { focus: false });
+    setType(cleanType(p.type));
+    if (p.place) { placeEl.value = p.place; form.touched.place = true; if (p.lat != null) form.nearPick = { name: p.place, type: cleanType(p.type), lat: p.lat, lon: p.lon, address: p.address || '', osmId: p.osmId }; }
+    if (p.total > 0) { amountEl.value = amountToInput(+p.total); form.people = Math.max(1, +p.people || 1); }
+    form.moment = p.moment || form.moment; form.duration = p.duration || null;
+    renderTiming(); renderShare(); renderSuggestions();
+    toast(`👥 ${p.from || 'Un amigo'} ha compartido esta salida contigo. Revisa tu parte y guarda.`);
+  } catch (e) { toast('⚠️ No se pudo abrir la salida compartida'); }
+}
+
+/* ---------- Quiero ir ---------- */
+let wantT = null;
+$('#wantInput').addEventListener('input', () => {
+  clearTimeout(wantT);
+  const q = $('#wantInput').value.trim(), box = $('#wantSugg');
+  if (q.length < 3) { box.hidden = true; return; }
+  wantT = setTimeout(async () => {
+    box.hidden = false; box.innerHTML = '<div class="msugg-head">📍 En el mapa <span class="spinner sm"></span></div>';
+    try {
+      const list = mergeResults(await searchPlaces(q), localResults(q)).slice(0, 6);
+      wantResults = list;
+      box.innerHTML = '<div class="msugg-head">📍 En el mapa</div>' + (list.length
+        ? list.map((p, i) => `<button type="button" class="mrow" data-want="${i}"><span class="mi">${TYPES[p.type].icon}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`).join('')
+        : `<button type="button" class="mrow" data-want-name="${esc(q)}"><span class="mi">📌</span><span class="mt"><b>Añadir «${esc(q)}»</b><small>Sin ubicación (podrás ponérsela después)</small></span></button>`);
+    } catch (e) { box.innerHTML = `<button type="button" class="mrow" data-want-name="${esc(q)}"><span class="mi">📌</span><span class="mt"><b>Añadir «${esc(q)}»</b><small>Sin conexión: sin ubicación</small></span></button>`; }
+  }, 300);
+});
+let wantResults = [];
+$('#wantSugg').addEventListener('click', e => {
+  const b = e.target.closest('[data-want]'), n = e.target.closest('[data-want-name]');
+  if (!b && !n) return;
+  const r = b ? wantResults[+b.dataset.want] : { name: n.dataset.wantName, type: 'bar' };
+  const id = ensurePlace(r.name, r.lat != null ? { type: r.type, lat: r.lat, lon: r.lon, address: r.address, osmId: r.osmId } : { type: r.type });
+  const p = placeById(id); p.want = true; savePlace(p);
+  $('#wantInput').value = ''; $('#wantSugg').hidden = true;
+  renderPlaces(); toast(`📌 ${p.name} añadido a "Quiero ir"`);
+});
+function toggleWant(id) {
+  const p = placeById(id); if (!p) return;
+  p.want = !p.want; savePlace(p); renderPlaces(); if (!placeModal.hidden) renderPlaceModal();
+  toast(p.want ? `📌 ${p.name} en "Quiero ir"` : `${p.name} quitado de "Quiero ir"`);
 }
 
 /* =========================================================
@@ -3565,11 +3997,13 @@ let deepLinkDone = false;
 function handleDeepLink() {
   if (deepLinkDone) return;
   const q = new URLSearchParams(location.search);
-  const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto');
-  if (!nueva && !foto) return;
+  const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto'), unir = q.get('unir');
+  if (!nueva && !foto && !unir) return;
+  if (unir && CLOUD && !userId) return; // se abrirá al entrar con la cuenta
   deepLinkDone = true;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   if (!$('#install').hidden) $('#install').hidden = true;
+  if (unir) { receiveSharedVisit(unir); return; }
   openDay(todayYmd(), { focus: true });
   if (foto) { const b = $('#takePhoto'); b.scrollIntoView({ block: 'center' }); flash(b); toast('📷 Toca "Hacer foto" para leer el ticket'); }
 }
@@ -3652,6 +4086,7 @@ async function renderPushUI() {
   t.textContent = on ? 'Desactivar avisos' : iosNeedsInstall ? 'Cómo activarlos' : 'Activar avisos';
   t.disabled = !on && !iosNeedsInstall && (perm === 'denied' || !supported);
   $('#pushTest').hidden = !on;
+  $('#morningRow').hidden = !on;
   info.textContent = on ? 'Activados en este dispositivo. El día 1 de cada mes recibirás tu semáforo del mes anterior.'
     : iosNeedsInstall ? 'En iPhone los avisos solo funcionan con la app añadida a la pantalla de inicio.'
     : perm === 'denied' ? 'Has bloqueado las notificaciones de esta web. Actívalas en los ajustes del teléfono o del navegador.'

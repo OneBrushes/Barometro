@@ -22,3 +22,19 @@ select cron.schedule(
   );
   $job$
 );
+
+-- Aviso diario: "¿Saliste ayer?" (solo a quien lo activa) y, los lunes, recordatorio de lo que te deben.
+-- 08:00 UTC = 9:00/10:00 en España.
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-aviso-diario';
+select cron.schedule(
+  'barometro-aviso-diario',
+  '0 8 * * *',
+  $job$
+  select net.http_post(
+    url := 'https://__PROJECT_REF__.supabase.co/functions/v1/monthly-report',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '__CRON_SECRET__'),
+    body := '{"mode":"daily"}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+  $job$
+);

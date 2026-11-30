@@ -1,7 +1,7 @@
 // Cálculo del informe mensual (lógica pura, sin dependencias: se usa en la
 // Edge Function y se puede probar con Node). Mismas reglas que la app.
 export const RULES = { greenMax: 1, redMin: 3 };      // visitas por semana
-export const LIMITS = { bar: 100, rest: 250 };        // € al mes
+export const LIMITS = { bar: 100, rest: 250, club: 100 }; // € al mes
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const pad = n => String(n).padStart(2, '0');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -39,18 +39,35 @@ export function buildReport(visits, period) {
   const vs = visits.filter(v => +String(v.date).slice(8, 10) <= period.days);
   const count = vs.length;
   const perWeek = count / Math.max(1, period.days / 7);
-  const spend = { bar: 0, rest: 0 };
-  for (const v of vs) spend[v.type === 'rest' ? 'rest' : 'bar'] += +v.amount || 0;
+  const spend = { bar: 0, rest: 0, club: 0, event: 0 };
+  for (const v of vs) spend[['rest', 'club', 'event'].includes(v.type) ? v.type : 'bar'] += +v.amount || 0;
   const color = perWeek < RULES.greenMax ? 'green' : perWeek <= RULES.redMin ? 'amber' : 'red';
   const emoji = { green: '🟢', amber: '🟠', red: '🔴' }[color];
   const verdict = { green: 'muy bien, sigue así 💪', amber: 'ojo, hay que controlarlo ⚠️', red: 'modo adicto activado 🚨' }[color];
   const month = MONTHS[period.m];
   const title = period.partial ? `${emoji} Tu ${month} hasta hoy: ${verdict}` : `${emoji} ${cap(month)}: ${verdict}`;
-  const over = ['bar', 'rest'].filter(t => spend[t] > LIMITS[t]).map(t => t === 'bar' ? 'bares' : 'restaurantes');
+  const NAMES = { bar: 'bares', rest: 'restaurantes', club: 'discotecas' };
+  const over = ['bar', 'rest', 'club'].filter(t => spend[t] > LIMITS[t]).map(t => NAMES[t]);
   const lines = [
     `${perWk(perWeek)} visitas/semana · ${count} ${count === 1 ? 'visita' : 'visitas'} en total`,
-    `🍺 ${eur(spend.bar)} de ${eur(LIMITS.bar)} · 🍽️ ${eur(spend.rest)} de ${eur(LIMITS.rest)}`
+    `🍺 ${eur(spend.bar)} de ${eur(LIMITS.bar)} · 🍽️ ${eur(spend.rest)} de ${eur(LIMITS.rest)}` + (spend.club ? ` · 💃 ${eur(spend.club)} de ${eur(LIMITS.club)}` : '') + (spend.event ? ` · 🎟️ ${eur(spend.event)}` : '')
   ];
-  if (over.length) lines.push(`💸 Te has pasado del límite en ${over.join(' y ')}`);
+  if (over.length) lines.push(`💸 Te has pasado del límite en ${over.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
   return { title, body: lines.join('\n'), color, perWeek, count, spend, over, url: './' };
+}
+
+// Aviso diario: "¿Saliste ayer?" (si lo activó y ayer no apuntó nada) y, los lunes, lo que le deben
+export function yesterdayMadrid(now = new Date()) {
+  const t = madridToday(now), d = new Date(Date.UTC(t.y, t.m, t.d - 1));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+export function isMondayMadrid(now = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short' }).format(now) === 'Mon';
+}
+export function buildDaily({ remind, owed, people }) {
+  const pp = `${people} ${people === 1 ? 'persona' : 'personas'}`;
+  if (remind && owed > 0) return { title: '🍻 ¿Saliste ayer?', body: `Si fuiste a algún sitio, apúntalo en 5 segundos.\n💳 Además, te deben ${eur(owed)} (${pp}).` };
+  if (remind) return { title: '🍻 ¿Saliste ayer?', body: 'Si fuiste a algún bar, restaurante o discoteca, apúntalo en 5 segundos.' };
+  if (owed > 0) return { title: `💳 Te deben ${eur(owed)}`, body: `Recuérdaselo a ${pp} desde Barómetro.` };
+  return null;
 }

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Barómetro · Administración</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAF7F2;--surface:#fff;--surface-2:#F5EFE6;--surface-3:#ECE3D6;--text:#1E1914;--muted:#7C7064;--faint:#B5A998;--border:#EDE5D9;
+  --accent:#F59E0B;--accent-2:#E5780B;--on-accent:#2A1900;--green:#15803D;--green-bg:#E7F5EC;--red:#B91C1C;--red-bg:#FDECEC;--amber:#B45309;--amber-bg:#FEF3DC;
+  --shadow:0 1px 2px rgba(60,40,10,.05),0 10px 30px -12px rgba(60,40,10,.16);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#13100D;--surface:#1C1814;--surface-2:#25201A;--surface-3:#30291F;--text:#F6EFE5;--muted:#AA9D8C;--faint:#6F6457;--border:#2D271F;
+  --accent:#FBBF24;--green:#4ADE80;--green-bg:rgba(74,222,128,.1);--red:#F87171;--red-bg:rgba(248,113,113,.11);--amber:#FBBF24;--amber-bg:rgba(251,191,36,.1);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.6);color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45;min-height:100dvh;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C)}
+h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.sub{font-size:12.5px;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow)}
+.btn{height:42px;padding:0 16px;border-radius:12px;font-weight:700;font-size:14px;background:var(--surface-2);display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap}
+.btn:hover{background:var(--surface-3)}
+.btn.primary{background:linear-gradient(145deg,#FCD34D,#F59E0B 55%,#EA7A0C);color:var(--on-accent);font-weight:800}
+.btn.danger{background:var(--red-bg);color:var(--red)}
+.btn.sm{height:34px;padding:0 11px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.input{width:100%;height:46px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);padding:0 14px;font-size:15px;outline:none}
+.input:focus{border-color:var(--accent)}
+.login{max-width:380px;margin:12vh auto 0;padding:28px 24px;display:grid;gap:12px;text-align:center}
+.login .logo{width:58px;height:58px;font-size:30px;border-radius:18px;margin:0 auto}
+.msg{font-size:13.5px;font-weight:600;min-height:18px}.msg.err{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.stat{padding:16px 18px}
+.stat .k{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stat .v{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.stat .s{font-size:12.5px;color:var(--muted);font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.bar b{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.warn b{background:#F97316}.bar.over b{background:var(--red)}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tools .input{max-width:320px;height:42px}
+.users{display:grid;gap:10px}
+.user{padding:16px 18px;display:grid;gap:10px}
+.uhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uhead b{font-size:15.5px;font-weight:800;overflow-wrap:anywhere}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tag.admin{background:var(--amber-bg);color:var(--amber)}.tag.ban{background:var(--red-bg);color:var(--red)}.tag.on{background:var(--green-bg);color:var(--green)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 14px;font-size:13px}
+.meta div small{display:block;color:var(--muted);font-weight:700;font-size:11.5px}
+.meta div span{font-weight:700}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.secret{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--amber-bg);font-size:13.5px;font-weight:600;flex-wrap:wrap}
+.secret code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;overflow-wrap:anywhere;flex:1;min-width:0}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1E1914;color:#F6EFE5;padding:12px 16px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:var(--shadow);z-index:9;max-width:calc(100vw - 32px)}
+@media (prefers-color-scheme:dark){.toast{background:#F6EFE5;color:#1E1914}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card login" id="login">
+    <div class="logo">🍺</div>
+    <h1>Administración</h1>
+    <p class="sub">Solo para la cuenta administradora de Barómetro</p>
+    <input class="input" id="email" type="email" placeholder="Email" autocomplete="email">
+    <input class="input" id="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <p class="msg" id="loginMsg"></p>
+    <button class="btn primary" id="loginBtn">Entrar</button>
+  </div>
+
+  <div id="app" hidden>
+    <div class="top">
+      <div class="brand"><div class="logo">🍺</div><div><h1>Administración de Barómetro</h1><p class="sub" id="who"></p></div></div>
+      <div class="tools" style="margin:0"><button class="btn" id="reload">↻ Actualizar</button><a class="btn" href="./">Abrir la app</a><button class="btn" id="logout">Salir</button></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tools"><input class="input" id="filter" placeholder="Buscar por email…"><span class="sub" id="count"></span></div>
+    <div class="users" id="users"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+const CFG = window.BAROMETRO_CONFIG || {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'barometro-admin' } });
+const LIMIT_DB = 500e6, LIMIT_FILES = 1e9; // plan gratuito de Supabase
+let data = null, me = null;
+
+const fmtBytes = b => b < 1e3 ? `${b} B` : b < 1e6 ? `${(b / 1e3).toFixed(0)} KB` : b < 1e9 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${(b / 1e9).toFixed(2).replace('.', ',')} GB`;
+const fmtDate = d => d ? new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+function ago(d) {
+  if (!d) return 'nunca';
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 90) return 'ahora mismo';
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  const dd = Math.round(s / 86400);
+  return dd === 1 ? 'ayer' : `hace ${dd} días`;
+}
+const lastUse = u => [u.last_sign_in_at, u.last_refresh, u.last_change].filter(Boolean).sort().pop() || null;
+const banned = u => u.banned_until && new Date(u.banned_until) > new Date();
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+async function call(action, userId) {
+  const { data: d, error } = await sb.functions.invoke('admin', { body: { action, userId, redirectTo: new URL('./', location.href).href } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (e) {} throw new Error(m); }
+  return d;
+}
+async function load() {
+  $('#reload').disabled = true;
+  try { data = await call('overview'); render(); }
+  catch (e) { if (/administrador|Inicia/.test(e.message)) { await sb.auth.signOut(); showLogin(e.message); } else toast('⚠️ ' + e.message); }
+  finally { $('#reload').disabled = false; }
+}
+function bar(v, max) { const p = Math.min(100, v / max * 100); return `<div class="bar ${p > 90 ? 'over' : p > 70 ? 'warn' : ''}"><b style="width:${Math.max(1, p)}%"></b></div>`; }
+function render() {
+  const us = data.users || [];
+  const week = us.filter(u => lastUse(u) && Date.now() - new Date(lastUse(u)) < 7 * 864e5).length;
+  $('#stats').innerHTML = `
+    <div class="card stat"><div class="k">Usuarios</div><div class="v">${us.length}</div><div class="s">${week} activos esta semana</div></div>
+    <div class="card stat"><div class="k">Base de datos</div><div class="v">${fmtBytes(data.db_bytes)}</div><div class="s">de 500 MB del plan gratis</div>${bar(data.db_bytes, LIMIT_DB)}</div>
+    <div class="card stat"><div class="k">Fotos</div><div class="v">${fmtBytes(data.storage_bytes)}</div><div class="s">de 1 GB del plan gratis</div>${bar(data.storage_bytes, LIMIT_FILES)}</div>
+    <div class="card stat"><div class="k">Visitas apuntadas</div><div class="v">${us.reduce((a, u) => a + (+u.visits || 0), 0)}</div><div class="s">${us.reduce((a, u) => a + (+u.places || 0), 0)} sitios guardados</div></div>`;
+  const q = $('#filter').value.trim().toLowerCase();
+  const list = us.filter(u => !q || (u.email || '').toLowerCase().includes(q)).sort((a, b) => String(lastUse(b) || '').localeCompare(String(lastUse(a) || '')));
+  $('#count').textContent = `${list.length} de ${us.length}`;
+  $('#users').innerHTML = list.length ? list.map(u => {
+    const isMe = u.id === me?.id, b = banned(u), lu = lastUse(u), active = lu && Date.now() - new Date(lu) < 7 * 864e5;
+    return `<div class="card user" data-id="${u.id}">
+      <div class="uhead"><b>${esc(u.email)}</b>${u.role === 'admin' ? '<span class="tag admin">Admin</span>' : ''}${b ? '<span class="tag ban">Bloqueado</span>' : active ? '<span class="tag on">Activo</span>' : ''}${isMe ? '<span class="tag">Tú</span>' : ''}</div>
+      <div class="meta">
+        <div><small>Último uso</small><span title="${esc(fmtDate(lu))}">${ago(lu)}</span></div>
+        <div><small>Alta</small><span>${fmtDate(u.created_at)}</span></div>
+        <div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span></div>
+        <div><small>Fotos</small><span>${u.files} · ${fmtBytes(+u.file_bytes)}</span></div>
+        <div><small>Sesiones abiertas</small><span>${u.sessions}</span></div>
+        <div><small>Avisos activados</small><span>${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" data-act="password">🔑 Nueva contraseña</button>
+        <button class="btn sm" data-act="recovery">🔗 Enlace para cambiarla</button>
+        ${isMe ? '' : `<button class="btn sm" data-act="revoke">🚪 Cerrar sesiones</button>
+        <button class="btn sm" data-act="${b ? 'unban' : 'ban'}">${b ? '✅ Desbloquear' : '⛔ Bloquear acceso'}</button>
+        <button class="btn sm danger" data-act="delete">🗑 Borrar cuenta</button>`}
+      </div>
+      <div class="out"></div>
+    </div>`;
+  }).join('') : '<p class="empty">No hay usuarios.</p>';
+}
+$('#users').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const card = b.closest('[data-id]'), id = card.dataset.id, u = data.users.find(x => x.id === id), act = b.dataset.act, out = card.querySelector('.out');
+  const ask = {
+    password: `¿Crear una contraseña nueva para ${u.email}? La antigua dejará de funcionar y se cerrarán sus sesiones.`,
+    revoke: `¿Cerrar todas las sesiones de ${u.email}? Tendrá que volver a entrar en todos sus dispositivos.`,
+    ban: `¿Bloquear el acceso de ${u.email}? No podrá entrar hasta que lo desbloquees. Sus datos se conservan.`
+  }[act];
+  if (ask && !confirm(ask)) return;
+  if (act === 'delete' && prompt(`Esto borra la cuenta de ${u.email} con TODAS sus visitas y fotos, y no se puede deshacer.\nEscribe su email para confirmar:`) !== u.email) return;
+  b.disabled = true;
+  try {
+    const r = await call(act, id);
+    if (act === 'password') out.innerHTML = `<div class="secret">Nueva contraseña: <code>${esc(r.password)}</code><button class="btn sm" data-copy="${esc(r.password)}">Copiar</button></div>`;
+    else if (act === 'recovery') out.innerHTML = `<div class="secret">Enlace (envíaselo; sirve una vez): <code>${esc(r.link)}</code><button class="btn sm" data-copy="${esc(r.link)}">Copiar</button></div>`;
+    else { toast({ revoke: `🚪 ${r.sessions ?? 0} sesiones cerradas`, ban: '⛔ Acceso bloqueado', unban: '✅ Acceso desbloqueado', delete: '🗑 Cuenta borrada' }[act]); await load(); }
+  } catch (err) { toast('⚠️ ' + err.message); }
+  finally { b.disabled = false; }
+});
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (!c) return;
+  try { await navigator.clipboard.writeText(c.dataset.copy); toast('📋 Copiado'); } catch (err) { toast('No se pudo copiar'); }
+});
+$('#filter').addEventListener('input', () => data && render());
+$('#reload').addEventListener('click', load);
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
+function showLogin(msg = '') { $('#app').hidden = true; $('#login').hidden = false; $('#loginMsg').textContent = msg; $('#loginMsg').className = 'msg' + (msg ? ' err' : ''); }
+async function enter(user) {
+  me = user;
+  $('#who').textContent = `Has entrado como ${user.email}`;
+  $('#login').hidden = true; $('#app').hidden = false;
+  await load();
+}
+$('#loginBtn').addEventListener('click', async () => {
+  const btn = $('#loginBtn'); btn.disabled = true; $('#loginMsg').textContent = '';
+  const { data: d, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
+  btn.disabled = false;
+  if (error) { showLogin(/invalid/i.test(error.message) ? 'Email o contraseña incorrectos' : error.message); return; }
+  if (d.user.app_metadata?.role !== 'admin') { await sb.auth.signOut(); showLogin('Esta cuenta no es administradora'); return; }
+  enter(d.user);
+});
+$('#pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user.app_metadata?.role === 'admin') enter(session.user); else showLogin();
+})();
+</script>
+</body>
+</html>
