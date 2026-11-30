@@ -115,7 +115,7 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid var(--accent-ring);outline-offset:2px}
 [hidden]{display:none!important}
-.wrap{max-width:1180px;margin:0 auto;padding:16px 16px calc(150px + env(safe-area-inset-bottom))}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom))}
 
 /* ---------- Cabecera ---------- */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
@@ -136,11 +136,11 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 /* ---------- Calendario ---------- */
 .cal{padding:16px 12px 14px}
 @media (min-width:600px){.cal{padding:22px 22px 18px}}
-.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 14px;flex-wrap:wrap}
-.month{min-width:0;flex:1 1 150px}
-.month h2{font-size:clamp(19px,6.2vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 6px}
+.month{min-width:0;flex:1 1 auto}
+.month h2{font-size:clamp(17px,5.6vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .month h2 span{color:var(--faint);font-weight:700}
-.month-meta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted);font-weight:600;flex-wrap:wrap}
+.month-meta{display:flex;align-items:center;gap:8px;margin:0 4px 14px;font-size:13px;color:var(--muted);font-weight:600;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surface-2)}
 .pill.green{background:var(--green-bg);color:var(--green)}.pill.amber{background:var(--amber-bg);color:var(--amber)}.pill.red{background:var(--red-bg);color:var(--red)}
 .nav{display:flex;align-items:center;gap:6px;flex-shrink:0}
@@ -148,6 +148,8 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .nav button:hover{background:var(--surface-3)}
 .nav button:active{transform:scale(.93)}
 .nav .today-btn{font-size:13.5px;padding:0 14px}
+@media (max-width:480px){.nav button{height:36px;min-width:36px;font-size:17px}.nav .today-btn{padding:0 10px;font-size:13px}.nav{gap:4px}}
+@media (max-width:340px){.nav button{height:32px;min-width:30px}.nav .today-btn{padding:0 7px;font-size:12.5px}.month h2{font-size:16px}}
 .nav .today-btn.is-current{color:var(--faint)}
 .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px}
 .dow span{text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -187,7 +189,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 }
 @media (min-width:600px) and (max-height:820px){.day{min-height:80px}}
 .legend{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:0 4px;font-size:12px;color:var(--muted);font-weight:500;flex-wrap:wrap}
-.scale{display:flex;align-items:center;gap:4px}
+.scale{display:flex;align-items:center;gap:4px;margin-left:auto}
 .scale b{width:14px;height:14px;border-radius:4px;background:var(--surface-2);display:inline-block}
 .scale b:nth-child(3){background:var(--h1)}.scale b:nth-child(4){background:var(--h2)}.scale b:nth-child(5){background:var(--h3)}.scale b:nth-child(6){background:var(--h4)}
 .hint{opacity:.85}
@@ -227,17 +229,21 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .ratio i{display:block;height:100%;background:var(--accent-2);opacity:.45;transition:width .5s var(--ease)}
 .ratio u{display:block;height:100%;background:var(--s-club);transition:width .5s var(--ease)}
 .ratio s{display:block;height:100%;background:var(--s-event);transition:width .5s var(--ease)}
-.split3{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
+.split.split3{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:10px;font-size:13px}
+.split.split3 span{white-space:nowrap}
 
 /* ---------- Botones flotantes ---------- */
-.fabs{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30}
+.fabs{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:row;align-items:center;gap:8px;z-index:30;
+  padding:6px 6px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .fab{border-radius:50%;display:grid;place-items:center;transition:transform .18s var(--ease),box-shadow .18s}
 .fab:active{transform:scale(.9)}
-.fab-main{width:66px;height:66px;font-size:0;line-height:0;color:var(--on-accent);background:var(--grad);
+.fab-main{width:58px;height:58px;font-size:0;line-height:0;color:var(--on-accent);background:var(--grad);
   box-shadow:0 14px 30px -10px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.5)}
 .fab-main:hover{transform:translateY(-2px) scale(1.03)}
-.fab-cam{width:52px;height:52px;font-size:22px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
+.fab-cam{width:46px;height:46px;font-size:21px;background:var(--surface-2)}
 .fab-cam:hover{transform:translateY(-2px)}
 
 /* ---------- Modales ---------- */
@@ -256,6 +262,10 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .grabber{width:40px;height:5px;border-radius:99px;background:var(--surface-3);margin:8px auto 0;flex-shrink:0}
 @media (min-width:700px){.grabber{display:none}}
 .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 20px 10px;flex-shrink:0}
+.day-title{position:relative;display:inline-block;max-width:100%}
+.date-overlay{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;font-size:16px}
+.date-edit{font-size:13px;color:var(--faint);margin-left:6px;vertical-align:2px}
+.day-title:focus-within h3{outline:3px solid var(--accent-ring);outline-offset:3px;border-radius:6px}
 .sheet-head h3{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
 .sheet-head p{font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
 .close-btn{width:36px;height:36px;border-radius:50%;background:var(--surface-2);font-size:16px;display:grid;place-items:center;flex-shrink:0;color:var(--muted)}
@@ -413,7 +423,14 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .segmented.small button{height:30px;padding:0 10px;font-size:12.5px}
 
 /* Racha */
-.streak{padding:16px 20px}
+.status{padding:6px}
+.streak{padding:12px 14px}
+.srow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;text-align:left;padding:11px 14px;border-radius:14px;font-size:13.5px;font-weight:700;color:var(--text);border-top:1px solid var(--border);border-top-left-radius:0;border-top-right-radius:0}
+.srow b{font-weight:800}.srow span{color:var(--muted);font-weight:600}
+.srow::after{content:"›";margin-left:auto;color:var(--faint);font-size:18px;line-height:1}
+.srow.warn{color:var(--amber)}.srow.warn span{color:var(--text)}
+.srow.draft{padding:2px 4px 2px 4px;flex-wrap:nowrap}.srow.draft::after{content:none}
+button.srow:hover{background:var(--surface-2)}
 .streak-big{font-size:17px;font-weight:800;letter-spacing:-.01em}
 .streak-sub{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:2px}
 .pending-card{width:100%;text-align:left;padding:12px 16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:10px;border-color:var(--amber-line);background:var(--amber-bg);color:var(--amber)}
@@ -500,9 +517,10 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .chips.near{margin-bottom:8px}
 .chips.near small{font-weight:600;color:var(--muted);margin-left:2px}
 .more{border-radius:16px;background:var(--surface-2);padding:0 14px}
-.more summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 0;font-weight:800;font-size:14.5px}
+.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;font-weight:800;font-size:14.5px}
+.more-t{display:grid;gap:1px;min-width:0}
 .more summary::-webkit-details-marker{display:none}
-.more summary small{font-size:12px;color:var(--muted);font-weight:600;text-align:right}
+.more summary small{font-size:12px;color:var(--muted);font-weight:600}
 .more summary::after{content:"›";font-size:20px;color:var(--muted);transform:rotate(90deg);transition:transform .2s;line-height:1}
 .more[open] summary::after{transform:rotate(-90deg)}
 .more-body{display:grid;gap:14px;padding:0 0 14px}
@@ -529,8 +547,9 @@ a.btn{text-decoration:none}
 
 /* Momento y tiempo */
 .timing{display:grid;gap:8px}
-.tline{display:flex;align-items:center;gap:10px}
-.tline .label{margin:0;width:66px;flex-shrink:0}
+.tline{display:flex;align-items:flex-start;gap:10px}
+#moments{flex-wrap:wrap;overflow:visible;gap:6px 5px}
+.tline .label{margin:0;width:66px;flex-shrink:0;padding-top:8px}
 .pills{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 .pills::-webkit-scrollbar{display:none}
 .pills button{height:34px;padding:0 11px;border-radius:999px;background:var(--surface-2);font-weight:700;font-size:13px;white-space:nowrap;flex-shrink:0;transition:background .15s}
@@ -700,7 +719,7 @@ a.btn{text-decoration:none}
 .pills .dpill button{background:none;border-radius:999px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:4px}
 .pills .dpill b{background:var(--accent);color:var(--on-accent);border-radius:99px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;padding:0 5px;margin-left:3px}
 .pills .dpill .dminus{padding:0 10px 0 2px;color:var(--muted);font-size:18px;font-weight:700}
-.drink-pop{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(226px + env(safe-area-inset-bottom));z-index:31;width:min(310px,calc(100vw - 36px));padding:12px 14px 12px;animation:fadeUp .2s var(--ease);box-shadow:var(--shadow-lg)}
+.drink-pop{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;width:min(310px,calc(100vw - 28px));padding:12px 14px 12px;animation:fadeUp .2s var(--ease);box-shadow:var(--shadow-lg)}
 .dp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .dp-head b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dp-head .close-btn{width:30px;height:30px;font-size:13px}
@@ -823,7 +842,6 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
       <div class="cal-head">
         <div class="month">
           <h2 id="monthTitle">—</h2>
-          <div class="month-meta" id="monthMeta"></div>
         </div>
         <div class="nav">
           <button id="prevBtn" aria-label="Mes anterior">‹</button>
@@ -831,6 +849,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <button id="nextBtn" aria-label="Mes siguiente">›</button>
         </div>
       </div>
+      <div class="month-meta" id="monthMeta"></div>
       <div class="dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
       <div class="grid-viewport" id="gridViewport"><div class="grid" id="grid"></div></div>
       <div class="legend">
@@ -841,10 +860,12 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
     </section>
 
     <aside class="side" aria-label="Resumen del mes">
-      <section class="card streak" id="streakCard" aria-live="polite"></section>
-      <button type="button" class="card debt-card" id="debtCard" hidden></button>
-      <button type="button" class="card pending-card" id="pendingCard" hidden></button>
-      <div class="card pending-card draft-card" id="draftCard" hidden></div>
+      <section class="card status" aria-label="Tu situación">
+        <div class="streak" id="streakCard" aria-live="polite"></div>
+        <button type="button" class="srow" id="debtCard" hidden></button>
+        <button type="button" class="srow warn" id="pendingCard" hidden></button>
+        <div class="srow draft" id="draftCard" hidden></div>
+      </section>
       <section class="card total-card">
         <div class="eyebrow" id="sLabel">Gastado este mes</div>
         <div class="big" id="sTotal">0,00 €</div>
@@ -924,7 +945,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
   <div class="sheet">
     <div class="grabber"></div>
     <div class="sheet-head">
-      <div><h3 id="dayTitle">—</h3><p id="daySub"></p></div>
+      <div><div class="day-title"><h3 id="dayTitle">—</h3><input id="date" type="date" class="date-overlay" aria-label="Cambiar la fecha" title="Cambiar la fecha"></div><p id="daySub"></p></div>
       <button class="close-btn" data-close aria-label="Cerrar">✕</button>
     </div>
     <form class="sheet-body" id="visitForm" autocomplete="off" novalidate>
@@ -1020,12 +1041,8 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <span class="label">Fotos de la comida <span style="font-weight:500">(opcional)</span></span>
           <div class="food-strip" id="foodStrip"></div>
         </div>
-        <div class="field">
-          <label for="date">Fecha</label>
-          <input class="input" id="date" type="date" required>
-        </div>
         <details class="more" id="moreBox">
-          <summary><span>✨ Más detalles</span><small>opcional · también puedes rellenarlo después</small></summary>
+          <summary><span class="more-t"><b>✨ Más detalles</b><small>Valoración, con quién, reseña y etiquetas · opcional</small></span></summary>
           <div class="more-body">
             <div>
               <span class="label">Valoración</span>
@@ -1667,6 +1684,7 @@ function renderCalendar(dir = 0, popKey = null) {
   const grid = $('#grid');
   grid.innerHTML = html;
   if (dir) { grid.classList.remove('in-left', 'in-right'); void grid.offsetWidth; grid.classList.add(dir > 0 ? 'in-right' : 'in-left'); }
+  $('.legend .hint').hidden = state.visits.length >= 3;
   const isCur = y === new Date().getFullYear() && m === new Date().getMonth();
   $('#todayBtn').classList.toggle('is-current', isCur);
 }
@@ -1740,7 +1758,7 @@ function renderSummary() {
   const el = $('#verdict');
   el.className = 'card verdict ' + v.cls;
   el.innerHTML = `<div class="v-row"><div class="v-emoji">${v.emoji}</div><div>
-      <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg}</div>
+      <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg.replace(/\s*[^\p{L}\s,.]+$/u, '')}</div>
       <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin}`}</div>
     </div></div>
     ${overList.map(o => `<div class="alert">💸<div>Límite de ${TYPE_PLURAL[o.t]} superado
@@ -1816,7 +1834,7 @@ function dayVisits(key) { return state.visits.filter(v => v.date === key).sort((
 function updateDayHeader() {
   const key = dateEl.value || form.date;
   const vs = dayVisits(key);
-  $('#dayTitle').innerHTML = esc(longDate(key)) + (key === todayYmd() ? '<span class="badge">Hoy</span>' : '');
+  $('#dayTitle').innerHTML = esc(longDate(key)) + (key === todayYmd() ? '<span class="badge">Hoy</span>' : '') + '<span class="date-edit" aria-hidden="true">▾</span>';
   $('#daySub').textContent = vs.length ? `${vs.length} ${vs.length === 1 ? 'visita' : 'visitas'} · ${eur(sum(vs))}` : 'Sin visitas todavía';
 }
 function renderDayList() {
@@ -1997,6 +2015,7 @@ $('#placeSugg').addEventListener('click', e => {
   renderSuggestions(); if (!isTouch) amountEl.focus();
 });
 dateEl.addEventListener('change', updateDayHeader);
+dateEl.addEventListener('click', () => { try { if (dateEl.showPicker) dateEl.showPicker(); } catch (e) {} }); // en ordenador, abre el calendario al pulsar el título
 $('#cancelEdit').addEventListener('click', () => { resetForm(form.date); renderDayList(); });
 $('#deleteVisit').addEventListener('click', () => { if (form.id) deleteVisit(form.id); });
 $('#dayList').addEventListener('click', e => {
@@ -2075,7 +2094,7 @@ async function runOcr(canvas) {
       if (known) setType(topType(known.types));
       found.push('local');
     }
-    if (r.date && !form.id && r.date !== dateEl.value) { dateEl.value = r.date; flash(dateEl); updateDayHeader(); found.push('fecha'); }
+    if (r.date && !form.id && r.date !== dateEl.value) { dateEl.value = r.date; updateDayHeader(); flash($('#dayTitle')); found.push('fecha'); }
     setReceiptItems(r.items);
     if (r.amount) setOcr('ok', `✓ Ticket leído: ${found.join(', ')}. Revisa y guarda.`);
     else setOcr('warn', found.length ? `Leído en parte (${found.join(', ')}). Pon el importe.` : 'No he podido leer el total. Rellénalo a mano.');
@@ -3193,9 +3212,15 @@ function renderTagBar() {
 $('#tagBar').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; tagFilter = b.dataset.filter || null; render(); });
 
 /* ---------- Evolución (12 meses) ---------- */
+function evoMonths() {
+  const first = state.visits.reduce((a, v) => (v.date < a ? v.date : a), '9999');
+  if (first === '9999') return 3;
+  const since = (view.y - +first.slice(0, 4)) * 12 + view.m - (+first.slice(5, 7) - 1) + 1;
+  return Math.max(3, Math.min(12, since));
+}
 function evoData() {
   const out = [];
-  for (let i = 11; i >= 0; i--) {
+  for (let i = evoMonths() - 1; i >= 0; i--) {
     let m = view.m - i, y = view.y;
     while (m < 0) { m += 12; y--; }
     const vs = monthVisits(y, m);
@@ -3219,7 +3244,7 @@ function renderEvo() {
   const W = Math.max(220, Math.floor(host.clientWidth || 320)), H = 200, padL = 40, padR = 6, padT = 24, padB = 24;
   const tot = d => d.bar + d.rest + d.club + d.event;
   const max = niceMax(Math.max(...data.map(tot)));
-  const plotH = H - padT - padB, cw = (W - padL - padR) / data.length, bw = Math.max(8, Math.min(30, cw * 0.62));
+  const plotH = H - padT - padB, cw = (W - padL - padR) / data.length, bw = Math.max(8, Math.min(34, cw * 0.62));
   const yS = v => padT + plotH * (1 - v / max), base = yS(0);
   let maxIdx = -1, maxV = 0;
   data.forEach((d, i) => { if (tot(d) > maxV) { maxV = tot(d); maxIdx = i; } });
@@ -3245,7 +3270,7 @@ function renderEvo() {
   $('#evoSvg').innerHTML = svg;
   evoState = { data, geom };
   $('#evoTip').hidden = true;
-  $('#evoSub').textContent = 'Gasto de los últimos 12 meses' + (tagFilter ? ` · etiqueta «${tagFilter}»` : '');
+  $('#evoSub').textContent = `Gasto de los últimos ${data.length} meses` + (tagFilter ? ` · etiqueta «${tagFilter}»` : '');
   if (!$('#evoTable').hidden) renderEvoTable();
 }
 function showEvoTip(i) {
