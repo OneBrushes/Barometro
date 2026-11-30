@@ -490,7 +490,7 @@ function quedarSheet() {
       <button type="button" class="am-row between" data-am="qmulti" style="width:100%;text-align:left"><span><span class="am-t" style="display:block;font-size:14px">Que voten el día y la hora</span><span class="am-s">Si aún no sabéis cuándo: propón varias opciones y votáis</span></span><span class="am-sw" role="switch" aria-checked="${Q.multi}"></span></button>
       <div class="am-chipset">${days.map(dayChip).join('')}<label class="am-c dash">Otro día<input type="date" id="amQDay" min="${t}" value="${days.includes(Q.day) ? '' : Q.day}" aria-label="Otro día" style="width:128px"></label></div>
       <div class="am-chipset">${['13:00', '14:30', '20:00', '21:00', '22:00'].map(timeChip).join('')}<label class="am-c dash">Otra hora<input type="time" id="amQTime" aria-label="Otra hora" value="${['13:00', '14:30', '20:00', '21:00', '22:00'].includes(Q.time) ? '' : Q.time}" style="width:84px"></label></div>
-      ${!days.includes(Q.day) || !['13:00', '14:30', '20:00', '21:00', '22:00'].includes(Q.time) ? `<div class="am-s">Elegido: <b>${fwhen(Q.day, Q.time)}</b></div>` : ''}
+      <div class="am-s" id="amQChosen" ${!days.includes(Q.day) || !['13:00', '14:30', '20:00', '21:00', '22:00'].includes(Q.time) ? '' : 'hidden'}>Elegido: <b>${fwhen(Q.day, Q.time)}</b></div>
       ${Q.multi ? `<div class="am-lbl" style="margin-top:2px">Opciones para votar</div><div class="am-chipset">${Q.opts.map((o, k) => `<span class="am-c" aria-pressed="true">${fday(o.d)} · ${o.t}<button type="button" class="am-x" data-am="qoptdel" data-i="${k}" aria-label="Quitar opción">✕</button></span>`).join('')}<button type="button" class="am-c dash" data-am="qoptadd">+ Añadir ${fday(Q.day)} · ${Q.time}</button></div><div class="am-s">Elige día y hora arriba y añádelos. Mínimo dos opciones.</div>` : ''}</section>
     <section class="am-card"><div class="am-row between"><span class="am-t">¿Cuánto quieres gastar?</span><span class="am-s">opcional</span></div><div class="am-chipset">${[['', 'Sin límite'], ['20', '20 €'], ['30', '30 €'], ['50', '50 €'], ['80', '80 €']].map(([v, l]) => `<button type="button" class="am-c" data-am="qbudget" data-v="${v}" aria-pressed="${Q.budget === v}">${l}</button>`).join('')}</div><div class="am-s">Al día siguiente te dice si te has pasado. Solo lo ves tú.</div></section>
     <section class="am-card"><div class="am-t">¿Con quién?</div>${sel.length ? `<div class="am-chipset">${sel.map(f => `<button type="button" class="am-c" data-am="qwith" data-id="${f.id}" aria-pressed="${!!Q.with[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : `<div class="am-s">Aún no tienes amigos en Barómetro.</div><button type="button" class="am-btn" data-am="add">${ic('usuario')} Añadir amigos</button>`}</section>`,
@@ -532,6 +532,13 @@ function quedarSearch() {
     try { const r = await searchPlaces(q); if (A.q === Q && Q.query.trim() === q) { Q.results = r; Q.searching = false; updQList(); } }
     catch (e) { if (A.q === Q) { Q.searching = false; Q.results = []; updQList(); } }
   }, 420);
+}
+function updQWhen() {
+  const Q = A.q, t = todayYmd(), days = Array.from({ length: 7 }, (_, k) => addDays(t, k)), times = ['13:00', '14:30', '20:00', '21:00', '22:00'];
+  $$('.am-sheet [data-am="qday"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === Q.day)));
+  $$('.am-sheet [data-am="qtime"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === Q.time)));
+  const el = $('#amQChosen'); if (el) { el.hidden = days.includes(Q.day) && times.includes(Q.time); el.innerHTML = `Elegido: <b>${fwhen(Q.day, Q.time)}</b>`; }
+  const add = $('.am-sheet [data-am="qoptadd"]'); if (add) add.textContent = `+ Añadir ${fday(Q.day)} · ${Q.time}`;
 }
 function updQList() { const el = $('#amQList'); if (el) el.innerHTML = whereList(); }
 async function sendPlan() {
@@ -1101,7 +1108,7 @@ function openSheet(fn, opts = {}) {
     sheetEl.addEventListener('mousedown', e => { if (e.target === sheetEl) closeSheet(); });
     sheetEl.addEventListener('input', onInput);
     // Fecha y hora: solo al cerrar el selector; redibujar con él abierto lo cerraba
-    sheetEl.addEventListener('change', e => { const id = e.target.id; if ((id === 'amQDay' || id === 'amQTime') && e.target.value && A.q) { if (id === 'amQDay') A.q.day = e.target.value; else A.q.time = e.target.value; renderSheet(); } });
+    sheetEl.addEventListener('change', e => { if (e.target.id === 'amQDay' || e.target.id === 'amQTime') onInput(e); });
   }
   A.sheet = { fn, el: sheetEl, live: opts.live !== false };
   renderSheet(true);
@@ -1125,8 +1132,9 @@ function openAfter(id) { const p = planById(id); if (!p) return; A.after = null;
 function onInput(e) {
   const t = e.target, id = t.id;
   if (id === 'amQSearch') { A.q.query = t.value; quedarSearch(); }
-  else if (id === 'amQDay' && t.value) A.q.day = t.value;     // se pinta al terminar de elegir (change), no mientras gira la rueda
-  else if (id === 'amQTime' && t.value) A.q.time = t.value;
+  // Fecha y hora: nunca se vuelve a dibujar el campo (en iPhone eso cierra el calendario); solo los textos de alrededor
+  else if (id === 'amQDay' && t.value) { A.q.day = t.value; updQWhen(); }
+  else if (id === 'amQTime' && t.value) { A.q.time = t.value; updQWhen(); }
   else if (id === 'amPickQ') { A.pick.q = t.value; A.pick.res = null; $('#amPickList').innerHTML = pickList(); userSearch(t.value, res => { if (A.pick && A.pick.q === t.value) { A.pick.res = res; $('#amPickList').innerHTML = pickList(); } }); }
   else if (id === 'amAddQ') { A.add.q = t.value; A.add.res = null; $('#amAddList').innerHTML = addList(); userSearch(t.value, res => { if (A.add && A.add.q === t.value) { A.add.res = res; $('#amAddList').innerHTML = addList(); } }); }
   else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
@@ -1416,15 +1424,18 @@ function runTour(name) {
       const pad = 8, top = Math.max(8, r.top - pad), bot = Math.min(innerHeight - 8, r.bottom + pad);
       Object.assign(spot.style, { left: r.left - pad + 'px', top: top + 'px', width: r.width + pad * 2 + 'px', height: bot - top + 'px', borderRadius: getComputedStyle(el).borderRadius === '50%' || r.width < 90 ? '999px' : '22px' });
       const below = innerHeight - bot, ch = card.offsetHeight || 220;
-      if (below > ch + 24) { card.style.top = bot + 14 + 'px'; card.style.bottom = 'auto'; }
-      else if (top > ch + 24) { card.style.top = 'auto'; card.style.bottom = innerHeight - top + 14 + 'px'; }
-      else { card.style.top = 'auto'; card.style.bottom = '24px'; }
+      // La tarjeta siempre entera en pantalla: debajo, encima o, si no cabe, abajo del todo
+      if (below > ch + 24) card.style.top = Math.min(bot + 14, innerHeight - ch - 12) + 'px';
+      else if (top > ch + 24) card.style.top = Math.max(12, top - 14 - ch) + 'px';
+      else card.style.top = Math.max(12, innerHeight - ch - 24) + 'px';
+      card.style.bottom = 'auto';
     };
     const show = () => {
       const st = steps[i];
       if (st.tab && document.body.dataset.tab !== st.tab) setTab(st.tab);
       const el = st.el && document.querySelector(st.el);
-      if (el && getComputedStyle(el).position !== 'fixed' && !el.closest('.tabs,.fabs,.top')) { const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 260) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 90), behavior: 'auto' }); }
+      // Lo que señala tiene que verse: si está fuera (arriba o abajo), se desplaza la página hasta él
+      if (el && !el.closest('.tabs,.fabs')) { const r = el.getBoundingClientRect(); if (r.top < 8 || r.top < 70 && r.height < innerHeight - 300 || r.bottom > innerHeight - 260) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 90), behavior: 'auto' }); }
       card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
       card.innerHTML = `${st.tag ? `<span class="tour-tag">${st.tag}</span>` : ''}<span class="tour-ic">${ic(st.ic)}</span><h4>${st.t}</h4><p>${st.p}</p>
         <div class="tour-foot"><div class="tour-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>${st.end ? '' : '<button type="button" class="tour-skip" data-t="skip">Saltar</button>'}<button type="button" class="tour-next" data-t="next">${st.end ? (name === 'inicio' ? 'Empezar' : 'Entendido') : i === 0 ? 'Vamos' : 'Siguiente'}</button></div>`;
