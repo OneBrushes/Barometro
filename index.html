@@ -235,23 +235,32 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .split.split3 span{white-space:nowrap}
 
 /* ---------- Botones flotantes ---------- */
-.fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:30;pointer-events:none}
-.fab-opt{display:flex;align-items:center;gap:10px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-.fab-label{padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);font-size:14.5px;font-weight:700;white-space:nowrap}
-.fabs:not(.open) .fab-opt.sec,.fabs:not(.open) .fab-label{display:none}
-.fabs.open .fab-opt{animation:fabIn .22s var(--ease) both}
-.fabs.open .fab-opt.sec:nth-child(2){animation-delay:.03s}.fabs.open .fab-opt.sec:nth-child(1){animation-delay:.06s}
-@keyframes fabIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
-.fabs.open #fabAdd{animation:none}
+.fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30;pointer-events:none}
+.fab-opt{position:relative;width:62px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.fab-label{position:absolute;right:calc(100% + 12px);top:50%;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);font-size:14.5px;font-weight:700;white-space:nowrap;
+  opacity:0;visibility:hidden;transform:translate(12px,-50%);transition:opacity .12s,transform .18s var(--ease),visibility 0s .18s}
+.fabs.open .fab-label{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .2s .16s,transform .32s var(--ease) .16s,visibility 0s}
+/* Las opciones nacen dentro del "+" y vuelven a él: --fab-dy es la distancia de cada una hasta el centro del "+" */
+.fab-opt.fsec{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(var(--fab-dy)) scale(.25);transition:transform .26s cubic-bezier(.6,0,.9,.45),opacity .14s .12s,visibility 0s .3s}
+#fabCam{--fab-dy:69px;transition-delay:.05s,.17s,.35s}
+#fabDrink{--fab-dy:133px}
+.fabs.open .fab-opt.fsec{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform .48s cubic-bezier(.3,1.55,.5,1),opacity .16s,visibility 0s}
+.fabs.open #fabCam{transition-delay:0s}
+.fabs.open #fabDrink{transition-delay:.07s}
+.fab-main svg{transition:transform .5s cubic-bezier(.3,1.55,.5,1)}
+.fabs.open .fab-main svg{transform:rotate(90deg)}
+.fabs.closing .fab-main{animation:fabGulp .42s .18s var(--ease)}
+@keyframes fabGulp{0%{transform:scale(1)}45%{transform:scale(1.15)}100%{transform:scale(1)}}
 .fab-opt:active .fab{transform:scale(.9)}
-.fab-backdrop{position:fixed;inset:0;z-index:29;background:rgba(22,14,4,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadeIn .18s}
+.fab-backdrop{position:fixed;inset:0;z-index:29;background:rgba(22,14,4,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .28s}
+.fab-backdrop.show{opacity:1;pointer-events:auto;transition:opacity .2s}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .fab{border-radius:50%;display:grid;place-items:center;transition:transform .18s var(--ease),box-shadow .18s}
 .fab:active{transform:scale(.9)}
 .fab-main{width:62px;height:62px;font-size:0;line-height:0;color:var(--on-accent);background:var(--grad);
   box-shadow:0 14px 30px -10px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.5)}
 .fab-opt:hover .fab-main{transform:translateY(-2px) scale(1.03)}
-.fab-cam{width:52px;height:52px;font-size:23px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);margin-right:5px}
+.fab-cam{width:52px;height:52px;font-size:23px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);line-height:1}
 .fab-opt:hover .fab-cam{transform:translateY(-2px)}
 
 /* ---------- Modales ---------- */
@@ -939,8 +948,8 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 </div>
 <div class="fab-backdrop" id="fabBackdrop" hidden></div>
 <div class="fabs" id="fabs">
-  <button type="button" class="fab-opt sec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true">🍻</span></button>
-  <button type="button" class="fab-opt sec" id="fabCam" aria-label="Foto de la cuenta: crea la visita de hoy"><span class="fab-label">Foto de la cuenta</span><span class="fab fab-cam" aria-hidden="true">📷</span></button>
+  <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true">🍻</span></button>
+  <button type="button" class="fab-opt fsec" id="fabCam" aria-label="Foto de la cuenta: crea la visita de hoy"><span class="fab-label">Foto de la cuenta</span><span class="fab fab-cam" aria-hidden="true">📷</span></button>
   <button type="button" class="fab-opt" id="fabAdd" title="Añadir (N: nueva visita)" aria-label="Añadir" aria-expanded="false"><span class="fab-label">Nueva visita</span><span class="fab fab-main" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
 </div>
 
@@ -4423,8 +4432,14 @@ $('#prevBtn').addEventListener('click', () => changeMonth(-1));
 $('#nextBtn').addEventListener('click', () => changeMonth(1));
 $('#todayBtn').addEventListener('click', goToday);
 // El "+": primer toque despliega las opciones; "Nueva visita" queda sobre el propio "+", así que dos toques seguidos abren el formulario
+let fabTimer = 0;
 function setFabMenu(open) {
-  $('#fabs').classList.toggle('open', open); $('#fabBackdrop').hidden = !open;
+  const fabs = $('#fabs'), bd = $('#fabBackdrop'), was = fabs.classList.contains('open');
+  clearTimeout(fabTimer);
+  if (open) { bd.hidden = false; void bd.offsetWidth; } // para que el fondo aparezca fundiéndose
+  fabs.classList.toggle('open', open); bd.classList.toggle('show', open);
+  fabs.classList.toggle('closing', was && !open);
+  if (!open) fabTimer = setTimeout(() => { bd.hidden = true; fabs.classList.remove('closing'); }, 640);
   $('#fabAdd').setAttribute('aria-expanded', String(open));
   $('#fabAdd').setAttribute('aria-label', open ? 'Nueva visita' : 'Añadir');
 }
