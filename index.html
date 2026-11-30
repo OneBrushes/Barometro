@@ -2448,7 +2448,7 @@ async function endSession() {
   // Se borra la copia local de este usuario (por privacidad en dispositivos compartidos)
   for (const v of state.visits) if (v.hasPhoto) await photos.del(v.id).catch(() => {});
   localStorage.removeItem(stateKey()); localStorage.removeItem(queueKey()); localStorage.removeItem('barometro:lastUser');
-  userId = null; userEmail = ''; sync.queue = []; clearTimeout(sync.timer);
+  userId = null; userEmail = ''; isAdmin = false; $('#adminGroup').hidden = true; sync.queue = []; clearTimeout(sync.timer);
   state = emptyState();
   [...openStack].forEach(m => m === viewer ? closeViewer() : closeModal(m));
   render(); syncUI(); renderPushUI(); showAuth('login');
