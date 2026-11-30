@@ -50,7 +50,8 @@ export function buildReport(visits, period) {
   const over = ['bar', 'rest', 'club'].filter(t => spend[t] > LIMITS[t]).map(t => NAMES[t]);
   const lines = [
     `${perWk(perWeek)} visitas/semana · ${count} ${count === 1 ? 'visita' : 'visitas'} en total`,
-    `🍺 ${eur(spend.bar)} de ${eur(LIMITS.bar)} · 🍽️ ${eur(spend.rest)} de ${eur(LIMITS.rest)}` + (spend.club ? ` · 💃 ${eur(spend.club)} de ${eur(LIMITS.club)}` : '') + (spend.event ? ` · 🎟️ ${eur(spend.event)}` : '')
+    `🍺 ${eur(spend.bar)} de ${eur(LIMITS.bar)} · 🍽️ ${eur(spend.rest)} de ${eur(LIMITS.rest)}`,
+    `💃 ${eur(spend.club)} de ${eur(LIMITS.club)} · 🎟️ ${eur(spend.event)} en eventos`
   ];
   if (over.length) lines.push(`💸 Te has pasado del límite en ${over.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
   return { title, body: lines.join('\n'), color, perWeek, count, spend, over, url: './' };
@@ -67,7 +68,7 @@ export function isMondayMadrid(now = new Date()) {
 export function buildDaily({ remind, owed, people }) {
   const pp = `${people} ${people === 1 ? 'persona' : 'personas'}`;
   if (remind && owed > 0) return { title: '🍻 ¿Saliste ayer?', body: `Si fuiste a algún sitio, apúntalo en 5 segundos.\n💳 Además, te deben ${eur(owed)} (${pp}).` };
-  if (remind) return { title: '🍻 ¿Saliste ayer?', body: 'Si fuiste a algún bar, restaurante o discoteca, apúntalo en 5 segundos.' };
+  if (remind) return { title: '🍻 ¿Saliste ayer?', body: 'Si fuiste a algún bar, restaurante, discoteca o evento, apúntalo en 5 segundos.' };
   if (owed > 0) return { title: `💳 Te deben ${eur(owed)}`, body: `Recuérdaselo a ${pp} desde Barómetro.` };
   return null;
 }

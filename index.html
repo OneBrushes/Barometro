@@ -8,14 +8,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barómetro">
-<meta name="description" content="Apunta tus visitas a bares y restaurantes en 5 segundos, lee el ticket con una foto y mira tu semáforo del mes.">
+<meta name="description" content="Apunta tus salidas a bares, restaurantes, discotecas y eventos en 5 segundos, lee el ticket con una foto y mira tu semáforo del mes.">
 <title>Barómetro · ¿Cuánto sales de bares?</title>
 <!-- Vista previa al compartir el enlace (WhatsApp, Telegram, iMessage, redes) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Barómetro">
 <meta property="og:locale" content="es_ES">
 <meta property="og:title" content="Barómetro · ¿Cuánto sales de bares?">
-<meta property="og:description" content="Apunta tus visitas a bares y restaurantes en 5 segundos, lee el ticket con una foto y mira tu semáforo del mes. Gratis.">
+<meta property="og:description" content="Apunta tus salidas a bares, restaurantes, discotecas y eventos en 5 segundos, lee el ticket con una foto y mira tu semáforo del mes. Gratis.">
 <meta property="og:url" content="https://mibarometro.com/">
 <meta property="og:image" content="https://mibarometro.com/og-image.jpg">
 <meta property="og:image:secure_url" content="https://mibarometro.com/og-image.jpg">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Barómetro: calendario de visitas a bares con el gasto del mes">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Barómetro · ¿Cuánto sales de bares?">
-<meta name="twitter:description" content="Apunta tus visitas a bares y restaurantes en 5 segundos y mira tu semáforo del mes.">
+<meta name="twitter:description" content="Apunta tus salidas a bares, restaurantes, discotecas y eventos en 5 segundos y mira tu semáforo del mes.">
 <meta name="twitter:image" content="https://mibarometro.com/og-image.jpg">
 <link rel="canonical" href="https://mibarometro.com/">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -225,7 +225,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .ratio i{display:block;height:100%;background:var(--accent-2);opacity:.45;transition:width .5s var(--ease)}
 .ratio u{display:block;height:100%;background:var(--s-club);transition:width .5s var(--ease)}
 .ratio s{display:block;height:100%;background:var(--s-event);transition:width .5s var(--ease)}
-.split3{gap:8px;flex-wrap:wrap}
+.split3{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 
 /* ---------- Botones flotantes ---------- */
@@ -590,6 +590,10 @@ a.btn{text-decoration:none}
 .wr-vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .wr-vs.three{grid-template-columns:repeat(3,1fr);gap:10px}
 .wr-vs.three b{font-size:clamp(22px,6.5vw,34px)}
+.wr-types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.wr-types span{display:grid;gap:1px;font-size:20px}
+.wr-card .wr-types b{font-size:16px;letter-spacing:-.02em}
+.wr-vs.four small{font-size:14px}
 .wr-vs.four{grid-template-columns:1fr 1fr;gap:12px 14px}.wr-vs.four span{font-size:34px}.wr-vs.four b{font-size:clamp(26px,7.5vw,38px)}
 .wr-vs div{display:grid;gap:2px}
 .wr-vs span{font-size:44px}
@@ -624,6 +628,7 @@ a.btn{text-decoration:none}
 .msugg .set-note{padding:4px 8px 6px}
 .mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border-radius:10px;transition:background .15s}
 .mrow:hover,.mrow:focus-visible{background:var(--surface)}
+.mrow.more b{color:var(--accent-2)}
 .mrow .mi{font-size:18px;width:32px;height:32px;border-radius:9px;background:var(--surface);display:grid;place-items:center;flex-shrink:0}
 .mrow .mt{min-width:0;flex:1}
 .mrow b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -710,6 +715,23 @@ a.btn{text-decoration:none}
 .drink-pop .set-note{margin-top:8px}
 .photo-btns .btn{height:44px;font-size:14px}
 
+/* Móvil: el formulario solo se mueve en vertical y nada hace zoom sin querer */
+html{touch-action:manipulation}                                   /* sin zoom por doble toque (p. ej. al sumar bebidas rápido) */
+.sheet-body{overflow-x:hidden;touch-action:pan-y}
+.sheet-body .pills,.sheet-body .food-strip,.sheet-body .people{touch-action:pan-x pan-y}
+.sheet,.sheet-body,.form{max-width:100%}
+input[type="date"].input{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block}
+input[type="date"].input::-webkit-date-and-time-value{text-align:left}
+@media (pointer:coarse){.input{font-size:16px!important}}          /* iOS amplía la página si un campo tiene letra menor de 16 px */
+.wrapped,.wrapped *{touch-action:none}                             /* resumen del año: sin pellizco ni doble toque */
+
+/* Borrador */
+.draft-card{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-color:var(--border);background:var(--surface);color:var(--text)}
+.draft-open{flex:1;min-width:0;text-align:left;padding:9px 10px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.draft-open b{font-weight:800}.draft-open span{color:var(--accent-2);font-weight:700}
+.draft-x{width:32px;height:32px;border-radius:50%;color:var(--muted);flex-shrink:0}
+.draft-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);font-size:13.5px;font-weight:700}
+
 /* Límites de gasto por tipo */
 .limits{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .lim-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;gap:8px}
@@ -719,6 +741,7 @@ a.btn{text-decoration:none}
 .lim-bar b{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .6s var(--ease),background .3s}
 .lim.warn .lim-bar b{background:#F97316}
 .lim.over .lim-bar b{background:var(--red)}
+.lim.nolimit .lim-head span:last-child{color:var(--muted)}
 .lim.over .lim-head span:last-child{color:var(--red)}
 .lim.over .lim-head span:last-child b{color:var(--red)}
 
@@ -778,7 +801,7 @@ a.btn{text-decoration:none}
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">🍺</div>
-      <div><h1>Barómetro</h1><p>Tus bares y restaurantes, bajo control</p></div>
+      <div><h1>Barómetro</h1><p>Tus salidas, bajo control</p></div>
     </div>
     <div class="top-right">
       <span class="sync" id="syncPill" hidden></span>
@@ -819,6 +842,7 @@ a.btn{text-decoration:none}
       <section class="card streak" id="streakCard" aria-live="polite"></section>
       <button type="button" class="card debt-card" id="debtCard" hidden></button>
       <button type="button" class="card pending-card" id="pendingCard" hidden></button>
+      <div class="card pending-card draft-card" id="draftCard" hidden></div>
       <section class="card total-card">
         <div class="eyebrow" id="sLabel">Gastado este mes</div>
         <div class="big" id="sTotal">0,00 €</div>
@@ -832,7 +856,7 @@ a.btn{text-decoration:none}
             <div class="k">Visitas</div>
             <div class="v" id="sVisits">0</div>
             <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><s id="rEvent" style="width:0"></s></div>
-            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sClubs" hidden>💃 0 discotecas</span><span id="sEvents" hidden>🎟️ 0 eventos</span></div>
+            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
           </div>
           <div class="stat"><div class="k">Visitas / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
           <div class="stat"><div class="k">Gasto medio</div><div class="v" id="sAvg">—</div><div class="s">por visita</div></div>
@@ -860,7 +884,7 @@ a.btn{text-decoration:none}
             <button type="button" data-pf="want" aria-pressed="false">📌 Quiero ir</button>
           </div></div>
         <div class="want-add" id="wantAdd" hidden>
-          <input class="input" id="wantInput" type="text" placeholder="📌 Busca un sitio que quieras probar…" autocomplete="off" autocapitalize="words">
+          <input class="input" id="wantInput" type="text" placeholder="📌 Busca un sitio o pega su enlace de Google Maps" autocomplete="off" autocapitalize="words">
           <div class="msugg" id="wantSugg" hidden></div>
         </div>
         <div id="placeMapWrap"><div class="pmap" id="placeMap"></div><p class="sec-sub" id="mapNote"></p></div>
@@ -909,6 +933,7 @@ a.btn{text-decoration:none}
         <div class="section-title"><span id="formTitle">Añadir otra visita</span><button type="button" id="cancelEdit" hidden>Cancelar edición</button></div>
       </div>
       <div class="form">
+        <div class="draft-banner" id="draftBanner" hidden><span>📝 Borrador recuperado</span><button type="button" class="link-btn" id="draftDiscard">Descartar</button></div>
         <div class="seg" role="group" aria-label="Tipo de sitio">
           <button type="button" class="type-btn" data-type="bar" aria-pressed="true"><span>🍺</span>Bar</button>
           <button type="button" class="type-btn" data-type="rest" aria-pressed="false"><span>🍽️</span>Restaurante</button>
@@ -1166,7 +1191,7 @@ a.btn{text-decoration:none}
     <form id="authForm" class="form" novalidate hidden>
       <div class="logo" aria-hidden="true">🍺</div>
       <h2 id="authTitle">Barómetro</h2>
-      <p class="sub" id="authSub">Tus bares y restaurantes, bajo control</p>
+      <p class="sub" id="authSub">Tus salidas, bajo control</p>
       <input class="input" id="authEmail" type="email" placeholder="Tu email" autocomplete="email" inputmode="email" autocapitalize="off" required>
       <input class="input" id="authPass" type="password" placeholder="Contraseña" autocomplete="current-password" minlength="6" required>
       <p class="auth-msg" id="authMsg"></p>
@@ -1675,9 +1700,8 @@ function renderSummary() {
   $('#sVisits').textContent = st.count;
   const pc = n => st.count ? n / st.count * 100 + '%' : '0';
   $('#rBar').style.width = pc(st.bars); $('#rRest').style.width = pc(st.rests); $('#rClub').style.width = pc(st.clubs);
-  $('#sClubs').hidden = !st.clubs;
   $('#sClubs').textContent = `💃 ${st.clubs} ${st.clubs === 1 ? 'discoteca' : 'discotecas'}`;
-  $('#rEvent').style.width = pc(st.events); $('#sEvents').hidden = !st.events;
+  $('#rEvent').style.width = pc(st.events);
   $('#sEvents').textContent = `🎟️ ${st.events} ${st.events === 1 ? 'evento' : 'eventos'}`;
   const dt = drinkTotals(st.vs);
   $('#drinksStat').hidden = !(dt.beers || dt.wines);
@@ -1698,8 +1722,9 @@ function renderSummary() {
 
   // Límites de gasto por tipo (fijos): bares 100 €, restaurantes 250 €
   const overList = [], warnList = [];
-  const showClub = state.visits.some(v => v.type === 'club');
-  $('#sLimits').innerHTML = TYPE_KEYS.filter(t => LIMITS[t] && (t !== 'club' || showClub)).map(t => {
+  $('#sLimits').innerHTML = TYPE_KEYS.map(t => {
+    if (!LIMITS[t]) return `<div class="lim nolimit"><div class="lim-head"><span>${TYPES[t].icon} ${cap(TYPE_PLURAL[t])}</span>
+      <span><b>${eur(st.spend[t])}</b> · sin límite</span></div></div>`;
     const spent = st.spend[t], lim = LIMITS[t], pct = Math.min(100, spent / lim * 100);
     const cls = spent > lim ? 'over' : pct >= 80 ? 'warn' : '';
     if (spent > lim && !st.isFuture) overList.push({ t, spent, lim });
@@ -1754,6 +1779,7 @@ function closeModal(el) {
   if (!openStack.length) document.body.classList.remove('locked');
   setTimeout(() => { if (!el.classList.contains('open')) el.hidden = true; }, 260);
   if (el === dayModal) {
+    maybeSaveDraft();
     form.ocrToken++; releaseFormPhoto();
     const dn = $('#dayNote'); if (dn.value.trim() !== (state.dayNotes[form.date] || '')) setDayNote(form.date, dn.value);
   }
@@ -1776,6 +1802,12 @@ function openDay(key, { focus = true } = {}) {
   renderDayList();
   openModal(dayModal);
   $('#visitForm').scrollTop = 0;
+  // Si dejaste una visita a medias en este día, se recupera
+  const d = getDraft();
+  if (d && d.date === key) {
+    if (d.id && state.visits.some(v => v.id === d.id)) editVisit(d.id);
+    if (!d.id || form.id === d.id) restoreDraft(d);
+  }
   if (focus) amountEl.focus({ preventScroll: true });
 }
 function dayVisits(key) { return state.visits.filter(v => v.date === key).sort((a, b) => a.createdAt - b.createdAt); }
@@ -1819,6 +1851,9 @@ function resetForm(key) {
   $('#saveBtn').textContent = 'Guardar';
   renderSuggestions(); updatePhotoUI(); setOcr('');
   resetFormExtras();
+  form.draftTok = (form.draftTok || 0) + 1; form.saved = false;
+  $('#draftBanner').hidden = true;
+  form.baseline = JSON.stringify(formSnapshot());
 }
 function editVisit(id, opts = {}) {
   const v = state.visits.find(x => x.id === id); if (!v) return;
@@ -1834,6 +1869,7 @@ function editVisit(id, opts = {}) {
   renderSuggestions(); updatePhotoUI(); renderDayList();
   if (!isTouch) { amountEl.focus(); amountEl.select(); }
   (opts.details ? $('#moreBox') : $('.form')).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  form.baseline = JSON.stringify(formSnapshot());
 }
 async function updatePhotoUI() {
   const has = !!form.photo || (form.hadPhoto && !form.removePhoto);
@@ -1892,6 +1928,8 @@ async function saveForm(opts = {}) {
   state.lastType = form.type;
   if (!persist()) return;
   sync.push({ kind: 'upsert', v: { ...v } });
+  form.saved = true;
+  { const dr = getDraft(); if (dr && (dr.id || null) === (existing ? v.id : null) && (dr.id || dr.date === form.date)) clearDraft(); }
   closeModal(dayModal);
   const d = parseYmd(date);
   const dir = Math.sign((d.getFullYear() - view.y) * 12 + d.getMonth() - view.m);
@@ -1922,6 +1960,7 @@ async function deleteVisit(id) {
   sync.push({ kind: 'delete', id });
   undoData = { v, blob, food };
   const key = form.date;
+  { const dr = getDraft(); if (dr && dr.id === id) clearDraft(); }
   if (form.id === id) resetForm(key);
   if (!dayModal.hidden) { renderDayList(); renderSuggestions(); }
   render();
@@ -2348,7 +2387,7 @@ function showAuth(mode = 'login', msg = '', kind = '') {
   $('#authForm').hidden = mode === 'loading';
   if (mode === 'loading') return;
   const T = {
-    login:   ['Entra en tu cuenta', 'Tus bares y restaurantes, bajo control', 'Entrar', 'Crear cuenta nueva'],
+    login:   ['Entra en tu cuenta', 'Tus salidas, bajo control', 'Entrar', 'Crear cuenta nueva'],
     signup:  ['Crea tu cuenta', 'Solo email y contraseña. Cada persona ve solo sus visitas.', 'Crear cuenta', 'Ya tengo cuenta, entrar'],
     reset:   ['Recuperar contraseña', 'Te enviaremos un email para elegir una nueva.', 'Enviar email', 'Volver'],
     newpass: ['Nueva contraseña', 'Escribe tu nueva contraseña.', 'Guardar contraseña', '']
@@ -2445,6 +2484,7 @@ async function startSession(user, { offline = false } = {}) {
   await syncNow();
 }
 async function endSession() {
+  clearDraft(); form.baseline = null; // el borrador no pasa de una cuenta a otra
   // Se borra la copia local de este usuario (por privacidad en dispositivos compartidos)
   for (const v of state.visits) if (v.hasPhoto) await photos.del(v.id).catch(() => {});
   localStorage.removeItem(stateKey()); localStorage.removeItem(queueKey()); localStorage.removeItem('barometro:lastUser');
@@ -2605,6 +2645,20 @@ placeEl.addEventListener('input', () => { if (form.nearPick && norm(placeEl.valu
 /* ---------- Buscar sitios por nombre en el mapa (Photon / OpenStreetMap) y enlaces de Google Maps ---------- */
 const PHOTON = 'https://photon.komoot.io/api/';
 const FOOD_TAGS = ['restaurant', 'bar', 'pub', 'cafe', 'fast_food', 'biergarten', 'food_court', 'ice_cream', 'nightclub'];
+// Además de bares y restaurantes: salas, teatros, cines, estadios, hoteles, bodegas, clubes… (para eventos y sitios que no son "bar" en el mapa)
+const EXTRA_TAGS = ['amenity:theatre', 'amenity:cinema', 'amenity:arts_centre', 'amenity:events_venue', 'amenity:music_venue', 'amenity:concert_hall', 'amenity:conference_centre',
+  'amenity:casino', 'amenity:community_centre', 'amenity:social_club', 'leisure', 'tourism', 'craft', 'club', 'shop:wine', 'shop:alcohol', 'shop:bakery', 'shop:pastry', 'shop:coffee', 'shop:deli'];
+const NOISE_KINDS = /^(information|artwork|viewpoint|picnic_site|playground|pitch|garden|park|swimming_pool|track|fitness_station|bench|picnic_table|slipway|nature_reserve|camp_pitch)$/;
+const EVENT_KINDS = /^(theatre|cinema|arts_centre|events_venue|music_venue|concert_hall|conference_centre|exhibition_centre|stadium|sports_centre|sports_hall|theme_park|museum|attraction|gallery|casino|bowling_alley|amusement_arcade|escape_game|water_park|zoo|aquarium|community_centre)$/;
+function poiType(value) {
+  value = value || '';
+  if (/^(nightclub|stripclub)$/.test(value)) return 'club';
+  if (/^(restaurant|fast_food|food_court)$/.test(value)) return 'rest';
+  if (/^(bar|pub|biergarten|cafe|ice_cream|wine|alcohol|brewery|winery|distillery)$/.test(value)) return 'bar';
+  if (EVENT_KINDS.test(value)) return 'event';
+  return null; // se queda con el tipo que tengas elegido
+}
+const typeIcon = x => (TYPES[x] || { icon: '📍' }).icon;
 const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 6.1 12.2 6.4 12.5a.8.8 0 0 0 1.2 0C12.9 21.2 19 14.2 19 9a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>';
 let lastPos = (() => { try { return JSON.parse(localStorage.getItem('barometro:lastPos') || 'null'); } catch (e) { return null; } })();
 function rememberPos(p) {
@@ -2614,7 +2668,7 @@ function rememberPos(p) {
 }
 function photonToPlace(f, bias) {
   const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
-  return { name: String(p.name || '').slice(0, 60), type: osmType(p.osm_value), lat, lon,
+  return { name: String(p.name || '').slice(0, 60), type: poiType(p.osm_value), kind: p.osm_value || '', isPoi: ['amenity', 'tourism', 'leisure', 'shop', 'craft', 'club'].includes(p.osm_key), lat, lon,
            osmId: p.osm_type ? String(p.osm_type).toLowerCase()[0] + p.osm_id : null,
            address: [[p.street, p.housenumber].filter(Boolean).join(' '), p.city || p.town || p.village || p.county].filter(Boolean).join(', ').slice(0, 120),
            dist: bias ? distM(bias.lat, bias.lon, lat, lon) : null };
@@ -2626,47 +2680,90 @@ async function photonReverse(lat, lon, radiusKm, limit) {
   const d = await r.json(), seen = new Set();
   return (d.features || []).map(f => photonToPlace(f, { lat, lon })).filter(x => x.name && !seen.has(norm(x.name)) && seen.add(norm(x.name))).sort((a, b) => a.dist - b.dist);
 }
-// Busca bares/restaurantes por nombre en todo el mapa, priorizando los cercanos a "bias"
-async function searchPlaces(q, bias) {
-  bias = bias || lastPos || state.places.find(p => p.lat != null) || null;
-  const params = new URLSearchParams({ q, limit: '12', lang: 'default' });
+const searchBias = () => lastPos || state.places.find(p => p.lat != null) || null;
+async function photonSearch(q, bias, tags, limit) {
+  const params = new URLSearchParams({ q, limit: String(limit), lang: 'default' });
   if (bias) { params.set('lat', String(bias.lat)); params.set('lon', String(bias.lon)); }
-  const r = await withTimeout(fetch(PHOTON + '?' + params + FOOD_TAGS.map(t => '&osm_tag=amenity:' + t).join('')), 10000);
+  const r = await withTimeout(fetch(PHOTON + '?' + params + tags.map(x => '&osm_tag=' + x).join('')), 10000);
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json();
-  const all = (d.features || []).map(f => photonToPlace(f, bias)).filter(x => x.name);
-  // Si hay resultados razonablemente cerca, se descartan los de otros países
-  const near = list => list.filter(x => x.dist == null || x.dist < 300000);
-  return near(all).length ? near(all) : all;
+  return ((await r.json()).features || []).map(f => photonToPlace(f, bias)).filter(x => x.name || !tags.length);
 }
-const isMapsUrl = s => /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(String(s || '').trim());
+const FOOD_Q = FOOD_TAGS.map(x => 'amenity:' + x);
+// Si hay resultados razonablemente cerca, se descartan los de otros países
+function nearOnly(list) { const n = list.filter(x => x.dist == null || x.dist < 300000); return n.length ? n : list; }
+// Orden: primero lo que coincide con el nombre escrito y está cerca (menos de 50 km); se respeta el orden del buscador dentro de cada grupo
+function rankResults(list, q) {
+  const score = x => (matchName(x.name, q) ? 0 : 2) + (x.dist == null || x.dist < 50000 ? 0 : 1);
+  return list.map((x, i) => [x, i]).sort((a, b) => score(a[0]) - score(b[0]) || a[1] - b[1]).map(p => p[0]);
+}
+// Busca por nombre en todo el mapa (bares y restaurantes primero, después el resto de sitios), priorizando los cercanos a "bias"
+async function searchPlaces(q, bias) {
+  bias = bias || searchBias();
+  const [food, other] = await Promise.all([photonSearch(q, bias, FOOD_Q, 15), photonSearch(q, bias, EXTRA_TAGS, 8).catch(() => [])]);
+  return rankResults(nearOnly(mergeResults(food, other.filter(x => !NOISE_KINDS.test(x.kind)))), q);
+}
+// Búsqueda a fondo (cuando el sitio no sale): cualquier cosa del mapa, también direcciones
+async function searchAnything(q, bias) {
+  bias = bias || searchBias();
+  const list = await photonSearch(q, bias, [], 15);
+  return nearOnly(list.filter(x => x.name).sort((a, b) => (b.isPoi ? 1 : 0) - (a.isPoi ? 1 : 0)));
+}
+// Coordenadas de una dirección ("Carrer de Mandri 56, Barcelona")
+async function geocodeAddress(addr) {
+  const r = await withTimeout(fetch(PHOTON + '?' + new URLSearchParams({ q: addr, limit: '1', lang: 'default' })), 10000);
+  if (!r.ok) return null;
+  const ft = ((await r.json()).features || [])[0];
+  return ft ? { lat: ft.geometry.coordinates[1], lon: ft.geometry.coordinates[0] } : null;
+}
+
+// Enlaces de mapas: se reconocen aunque vengan dentro de un texto ("Nombre, dirección https://maps.app.goo.gl/…")
+const MAPS_URL_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google|(?:www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.apple\.com|maps\.apple)\S*/i;
+const extractMapsUrl = s => { const m = String(s || '').match(MAPS_URL_RE); return m ? m[0].replace(/[)\].,;]+$/, '') : null; };
+const isMapsUrl = s => !!extractMapsUrl(s);
 function parseMapsUrl(u) {
   let s = String(u); try { s = decodeURIComponent(s); } catch (e) {}
-  const m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
-    || s.match(/[?&](?:q|query|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
-    || s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-  const n = s.match(/\/maps\/place\/([^/@?]+)/) || s.match(/[?&]q=([^&]+)/);
-  let name = n ? n[1].replace(/\+/g, ' ').trim() : null;
-  if (name && /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(name)) name = null;
-  return { lat: m ? +m[1] : null, lon: m ? +m[2] : null, name };
+  let m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+    || s.match(/[?&](?:q|query|ll|sll|destination|daddr|center|coordinate)=(?:loc:)?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) { // "@lat,lon" es el centro del mapa: solo vale si el zoom es cercano
+    const at = s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(\d+(?:\.\d+)?)(z|m)/);
+    if (at && ((at[4] === 'z' && +at[3] >= 15) || (at[4] === 'm' && +at[3] <= 2500))) m = at;
+  }
+  const n = s.match(/\/maps\/place\/([^/@?]+)/) || s.match(/\/maps\/search\/([^/@?]+)/) || s.match(/[?&](?:q|query|daddr|destination)=([^&]+)/);
+  let text = n ? n[1].replace(/\+/g, ' ').trim() : null;
+  if (text && /^(loc:)?-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(text)) text = null;
+  return { lat: m ? +m[1] : null, lon: m ? +m[2] : null, text };
 }
-async function resolveMapsLink(url) {
-  url = String(url).trim();
-  if (!/google\.[a-z.]+\/maps|maps\.google\./i.test(url)) {
+async function resolveMapsLink(input) {
+  let url = extractMapsUrl(input);
+  if (!url) throw new Error('No veo ningún enlace de mapas');
+  const raw = String(input);
+  const before = raw.slice(0, raw.indexOf(url)).replace(/\s+/g, ' ').trim(); // texto que acompaña al enlace (suele ser el nombre)
+  const isFull = /(google\.[a-z.]+\/maps|maps\.google\.|maps\.apple\.com)/i.test(url);
+  if (!isFull) {
     if (!CLOUD) throw new Error('Para leer enlaces cortos hace falta la versión con cuenta');
     const r = await withTimeout(fetch(`${CFG.supabaseUrl}/functions/v1/resolve-maps`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ url }) }), 12000);
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ url }) }), 15000);
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.url) throw new Error(d.error || 'No se pudo leer el enlace');
     url = d.url;
   }
   const g = parseMapsUrl(url);
-  if (g.lat == null) throw new Error('El enlace no trae la ubicación del sitio');
-  // Completa tipo y dirección con OpenStreetMap si hay un sitio con ese nombre justo ahí
+  let lat = g.lat, lon = g.lon;
+  const parts = (g.text || before || '').split(',').map(x => x.trim()).filter(Boolean);
+  const name = (parts[0] || '').slice(0, 60), addr = parts.slice(1).join(', ');
+  // Sin coordenadas en el enlace: se localiza por la dirección y, si no, por el nombre
+  if (lat == null && addr) { const a = await geocodeAddress(addr).catch(() => null); if (a) { lat = a.lat; lon = a.lon; } }
   let best = null;
-  if (g.name) { try { best = (await searchPlaces(g.name, { lat: g.lat, lon: g.lon })).find(x => distM(g.lat, g.lon, x.lat, x.lon) < 150) || null; } catch (e) {} }
-  return { name: (best && best.name) || g.name || 'Sitio', type: best ? best.type : null, lat: g.lat, lon: g.lon,
-           address: best ? best.address : '', osmId: best ? best.osmId : null };
+  if (name) {
+    try {
+      const c = await searchPlaces(name, lat != null ? { lat, lon } : undefined);
+      best = lat != null ? (c.find(x => distM(lat, lon, x.lat, x.lon) < 250) || null) : (c[0] || null);
+    } catch (e) {}
+  }
+  if (lat == null && best) { lat = best.lat; lon = best.lon; }
+  if (lat == null) throw new Error('No he podido sacar la ubicación de ese enlace. Escribe el nombre y elígelo de la lista.');
+  return { name: name || (best && best.name) || 'Sitio', type: best ? best.type : null, lat, lon,
+           address: (best && best.address) || addr.slice(0, 120), osmId: best ? best.osmId : null };
 }
 
 // En el formulario: resultados del mapa mientras escribes el nombre.
@@ -2724,17 +2821,21 @@ function mergeResults(a, b) {
   for (const x of [...a, ...b]) { const key = (x.osmId || norm(x.name) + (x.lat != null ? x.lat.toFixed(3) : '')); if (!seen.has(key)) { seen.add(key); out.push(x); } }
   return out;
 }
+const deepCache = new Map();   // resultados de "buscar más a fondo" por texto buscado
 function renderMapSugg(list, q, searching) {
   const box = $('#mapSugg');
   const wasHidden = box.hidden;
   form.mapList = Array.isArray(list) ? list : [];
   if (!list) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
+  const key = norm(q || ''), deep = deepCache.get(key);
+  const row = (p, i) => `<button type="button" class="mrow" data-mpick="${i}"><span class="mi">${typeIcon(p.type)}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`;
   const head = `<div class="msugg-head">📍 En el mapa${searching ? ' <span class="spinner sm"></span>' : ''}</div>`;
-  box.innerHTML = head + (form.mapList.length
-    ? form.mapList.slice(0, 6).map((p, i) => `<button type="button" class="mrow" data-mpick="${i}"><span class="mi">${TYPES[p.type].icon}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`).join('')
-    : searching ? '<p class="set-note">Buscando…</p>'
-    : `<p class="set-note">No lo encuentro en el mapa. Puedes guardarlo igualmente como «${esc(q)}» o pegar su enlace de Google Maps.</p>`);
+  const more = searching || (q || '').length < 3 || navigator.onLine === false ? ''
+    : deep === 'loading' ? '<p class="set-note"><span class="spinner sm" style="display:inline-block;vertical-align:-2px"></span> Buscando más a fondo…</p>'
+    : deep ? `<p class="set-note">${form.mapList.length ? '¿Sigue sin salir?' : 'No lo encuentro en el mapa.'} Puedes guardarlo igualmente como «${esc(q)}» o pegar aquí su enlace de Google Maps.</p>`
+    : '<button type="button" class="mrow more" data-deep><span class="mi">🔎</span><span class="mt"><b>¿No sale? Buscar más a fondo</b><small>Busca cualquier sitio o dirección</small></span></button>';
+  box.innerHTML = head + (form.mapList.length ? form.mapList.slice(0, deep && deep !== 'loading' ? 14 : 8).map(row).join('') : searching ? '<p class="set-note">Buscando…</p>' : '') + more;
   if (wasHidden) requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 }
 function pickPlace(p) {
@@ -2748,6 +2849,7 @@ async function handleMapsLink(url, target) {
   try {
     const p = await resolveMapsLink(url);
     if (target === 'form') { pickPlace(p); toast(`📍 ${p.name}: sitio y ubicación listos`); }
+    else if (target === 'want') { const id = ensurePlace(p.name, { type: p.type || 'bar', lat: p.lat, lon: p.lon, address: p.address, osmId: p.osmId }); const pl = placeById(id); pl.want = true; savePlace(pl); renderPlaces(); toast(`📌 ${pl.name} añadido a "Quiero ir"`); }
     else {
       const pl = placeById(pmId); if (!pl) return;
       Object.assign(pl, { lat: p.lat, lon: p.lon, address: p.address || pl.address, osmId: p.osmId || pl.osmId });
@@ -2763,21 +2865,30 @@ function refreshMapSugg() {
   const q = placeEl.value.trim(), key = norm(q);
   const known = findPlaceByName(q);
   if (q.length < 2 || isMapsUrl(q) || (form.nearPick && norm(form.nearPick.name) === key) || (known && known.lat != null)) { renderMapSugg(null); return; }
-  const local = localResults(q);
-  if (searchCache.has(key)) { renderMapSugg(mergeResults(searchCache.get(key), local), q); return; }
-  const searching = q.length >= 3 && navigator.onLine !== false;
-  if (local.length || searching) renderMapSugg(local, q, searching); else renderMapSugg(null);
+  const local = localResults(q), cached = searchCache.get(key), deep = deepCache.get(key);
+  const canSearch = q.length >= 3 && navigator.onLine !== false;
+  const searching = canSearch && (!cached || !cached.wide);
+  const list = rankResults(mergeResults(mergeResults(cached || [], local), Array.isArray(deep) ? deep : []), q);
+  if (list.length || canSearch) renderMapSugg(list, q, searching); else renderMapSugg(null);
 }
-async function runSearch(q) {
-  const key = norm(q);
-  if (q.length < 3 || searchCache.has(key) || searchPending.has(key) || navigator.onLine === false) return;
-  searchPending.add(key); lastSearchAt = Date.now();
+async function runSearch(q, wide) {
+  const key = norm(q), cur = searchCache.get(key);
+  if (q.length < 3 || navigator.onLine === false || (cur && (cur.wide || !wide))) return;
+  const pk = key + (wide ? '|w' : '');
+  if (searchPending.has(pk)) return;
+  searchPending.add(pk); lastSearchAt = Date.now();
   try {
-    const list = await searchPlaces(q);
+    const bias = searchBias();
+    const [food, other] = await Promise.all([cur ? Promise.resolve(cur) : photonSearch(q, bias, FOOD_Q, 15), wide ? photonSearch(q, bias, EXTRA_TAGS, 8).catch(() => []) : Promise.resolve([])]);
+    const prev = searchCache.get(key);
+    const list = nearOnly(mergeResults(mergeResults(prev || [], food), other.filter(x => !NOISE_KINDS.test(x.kind))));
+    list.wide = !!wide || !!(prev && prev.wide);
     searchCache.set(key, list);
     if (searchCache.size > 80) searchCache.delete(searchCache.keys().next().value);
-  } catch (e) { searchCache.set(key, []); setTimeout(() => searchCache.delete(key), 15000); }
-  finally { searchPending.delete(key); refreshMapSugg(); }
+  } catch (e) {
+    if (!searchCache.has(key)) { const empty = []; empty.wide = true; empty.failed = true; searchCache.set(key, empty); setTimeout(() => { const c = searchCache.get(key); if (c && c.failed) searchCache.delete(key); }, 15000); }
+  }
+  finally { searchPending.delete(pk); refreshMapSugg(); }
 }
 placeEl.addEventListener('input', () => {
   const q = placeEl.value.trim();
@@ -2786,9 +2897,18 @@ placeEl.addEventListener('input', () => {
   // Busca ya mientras escribes (como mucho cada 300 ms) y una última vez al parar
   clearTimeout(mapSearchT);
   if (Date.now() - lastSearchAt > 300) runSearch(q);
-  mapSearchT = setTimeout(() => runSearch(placeEl.value.trim()), 250);
+  mapSearchT = setTimeout(() => runSearch(placeEl.value.trim(), true), 250);
 });
-$('#mapSugg').addEventListener('click', e => { const b = e.target.closest('[data-mpick]'); if (b && form.mapList[+b.dataset.mpick]) pickPlace(form.mapList[+b.dataset.mpick]); });
+$('#mapSugg').addEventListener('click', async e => {
+  if (e.target.closest('[data-deep]')) {
+    const q = placeEl.value.trim(), key = norm(q);
+    deepCache.set(key, 'loading'); refreshMapSugg();
+    let list = []; try { list = await searchAnything(q); } catch (err) {}
+    deepCache.set(key, list); if (deepCache.size > 40) deepCache.delete(deepCache.keys().next().value);
+    refreshMapSugg(); return;
+  }
+  const b = e.target.closest('[data-mpick]'); if (b && form.mapList[+b.dataset.mpick]) pickPlace(form.mapList[+b.dataset.mpick]);
+});
 
 // Favorito desde el formulario (estrella junto al nombre del sitio)
 function renderPlaceFav() {
@@ -2813,10 +2933,10 @@ async function placeModalSearch() {
   const box = $('#pmResults');
   box.innerHTML = '<p class="set-note"><span class="spinner sm" style="display:inline-block;vertical-align:-2px"></span> Buscando…</p>';
   try {
-    const list = await searchPlaces(q);
-    pmResults = list.slice(0, 6);
+    const [a, b] = await Promise.all([searchPlaces(q), searchAnything(q).catch(() => [])]);
+    pmResults = mergeResults(a, b).slice(0, 10);
     box.innerHTML = pmResults.length
-      ? pmResults.map((x, i) => `<button type="button" class="mrow" data-pres="${i}"><span class="mi">${TYPES[x.type].icon}</span><span class="mt"><b>${esc(x.name)}</b><small>${esc(x.address || 'Sin dirección')}${x.dist != null ? ' · ' + fmtDist(x.dist) : ''}</small></span></button>`).join('')
+      ? pmResults.map((x, i) => `<button type="button" class="mrow" data-pres="${i}"><span class="mi">${typeIcon(x.type)}</span><span class="mt"><b>${esc(x.name)}</b><small>${esc(x.address || 'Sin dirección')}${x.dist != null ? ' · ' + fmtDist(x.dist) : ''}</small></span></button>`).join('')
       : `<p class="set-note">No encuentro «${esc(q)}». Prueba a pegar su enlace de Google Maps.</p>`;
   } catch (e) { box.innerHTML = '<p class="set-note">No se pudo buscar ahora (¿sin conexión?).</p>'; }
 }
@@ -2979,7 +3099,7 @@ function loadFormExtras(v, openDetails) {
 function formExtras(share, type) {
   const name = placeEl.value.trim().slice(0, 60);
   const np = form.nearPick && norm(form.nearPick.name) === norm(name) ? form.nearPick : null;
-  const placeId = name ? ensurePlace(name, np ? { type: np.type, lat: np.lat, lon: np.lon, address: np.address, osmId: np.osmId } : { type }) : null;
+  const placeId = name ? ensurePlace(name, np ? { type: np.type || type, lat: np.lat, lon: np.lon, address: np.address, osmId: np.osmId } : { type }) : null;
   if (placeId && form.fav != null) { const pl = placeById(placeId); if (pl && pl.favorite !== form.fav) { pl.favorite = form.fav; sync.push({ kind: 'placeUpsert', p: { ...pl } }); } }
   form.wantDone = null;
   if (placeId) { const pl = placeById(placeId); if (pl && pl.want) { pl.want = false; sync.push({ kind: 'placeUpsert', p: { ...pl } }); form.wantDone = pl.name; } }
@@ -3052,6 +3172,7 @@ function renderStreak() {
     <div class="week-line"><span class="pill ${wcls}">📅 Esta semana: ${w.n} ${w.n === 1 ? 'salida' : 'salidas'}</span><span>${eur(w.spent)} gastados</span></div>`;
   renderDebtCard();
   const pend = pendingVisits();
+  renderDraftCard();
   $('#pendingCard').hidden = !pend.length;
   if (pend.length) $('#pendingCard').innerHTML = `🧾 ${pend.length} ${pend.length === 1 ? 'visita' : 'visitas'} sin importe <span>· Completar</span>`;
 }
@@ -3099,7 +3220,7 @@ function renderEvo() {
   const yS = v => padT + plotH * (1 - v / max), base = yS(0);
   let maxIdx = -1, maxV = 0;
   data.forEach((d, i) => { if (tot(d) > maxV) { maxV = tot(d); maxIdx = i; } });
-  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto por mes en los últimos 12 meses, bares y restaurantes">`;
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto por mes en los últimos 12 meses por tipo de salida">`;
   for (const g of [0, 0.5, 1]) {
     const yy = Math.round(yS(max * g)) + .5;
     svg += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" class="grid${g === 0 ? ' base' : ''}"/><text x="${padL - 7}" y="${yy + 3.5}" class="ax" text-anchor="end">${fmtNum(max * g, 0)} €</text>`;
@@ -3127,7 +3248,7 @@ function renderEvo() {
 function showEvoTip(i) {
   const d = evoState.data[i], g = evoState.geom[i]; if (!d) return;
   const tip = $('#evoTip');
-  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>${d.club ? `<i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br>` : ''}${d.event ? `<i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>` : ''}Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
+  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br><i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br><i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
   tip.hidden = false;
   const W = $('#evoChart').clientWidth, half = tip.offsetWidth / 2;
   tip.style.left = Math.min(W - half - 4, Math.max(half + 4, g.cx)) + 'px';
@@ -3252,7 +3373,7 @@ $('#pmBody').addEventListener('click', async e => {
   if (pr && pmResults[+pr.dataset.pres]) {
     const x = pmResults[+pr.dataset.pres];
     Object.assign(p, { lat: x.lat, lon: x.lon, address: x.address || p.address, osmId: x.osmId || p.osmId });
-    if (p.type !== x.type && !state.visits.some(v => v.placeId === p.id)) p.type = x.type;
+    if (x.type && p.type !== x.type && !state.visits.some(v => v.placeId === p.id)) p.type = x.type;
     savePlace(p); renderPlaceModal(); renderPlaces(); toast('📍 Ubicación guardada'); return;
   }
   if (e.target.closest('#pmLoc')) {
@@ -3387,7 +3508,7 @@ function buildSlides(s) {
   }
   sl.push({ t: 1, html: `<p class="wr-text wr-in">Este año has gastado</p>
     <div class="wr-big wr-in" style="--d:.2s" data-count="${s.total}">${eur(0)}</div>
-    <p class="wr-text wr-in" style="--d:.6s">en bares y restaurantes. Eso son ${eur(s.total / Math.max(1, s.months.filter(m => !m.future).length))} al mes.</p>` });
+    <p class="wr-text wr-in" style="--d:.6s">en bares, restaurantes, discotecas y eventos. Eso son ${eur(s.total / Math.max(1, s.months.filter(m => !m.future).length))} al mes.</p>` });
   sl.push({ t: 2, html: `<p class="wr-text wr-in">Saliste</p>
     <div class="wr-big wr-in" style="--d:.2s">${pl(s.daysOut, 'día', 'días')}</div>
     <p class="wr-text wr-in" style="--d:.5s">${pl(s.count, 'visita', 'visitas')} · ${eur(s.avg)} de media cada vez${s.minutes ? ` · ${fmtHours(s.minutes)} en total` : ''}</p>` });
@@ -3411,17 +3532,17 @@ function buildSlides(s) {
     <div class="wr-months wr-in" style="--d:.55s">${s.months.map((m, i) => `<div><b class="${m.m === s.worst.m ? 'top' : ''}" style="height:${Math.max(3, m.total / maxM * 100)}%;animation-delay:${.6 + i * .04}s"></b><small>${MONTHS[m.m][0].toUpperCase()}</small></div>`).join('')}</div>
     <p class="wr-small wr-in" style="--d:1.1s">Y el más tranquilo: ${MONTHS[s.calm.m]}, con ${eur(s.calm.total)} 😇</p>` });
   const pb = s.total ? s.bars.total / s.total * 100 : 50;
-  const kinds = [['🍺', s.bars], ['🍽️', s.rests], ...(s.clubs.n ? [['💃', s.clubs]] : []), ...(s.events.n ? [['🎟️', s.events]] : [])];
+  const kinds = [['🍺', s.bars, 'Bares'], ['🍽️', s.rests, 'Restaurantes'], ['💃', s.clubs, 'Discotecas'], ['🎟️', s.events, 'Eventos']];
   const fav = kinds.reduce((a, b) => (b[1].total > a[1].total ? b : a));
   sl.push({ t: 5, html: `<p class="wr-text wr-in">${kinds.length > 2 ? '¿Dónde se fue el dinero?' : 'Bares contra restaurantes'}</p>
-    <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length === 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
+    <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length === 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k, name]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${name} · ${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
     ${kinds.length > 2 ? '' : `<div class="wr-split wr-in" style="--d:.5s"><i style="width:${pb}%"></i></div>`}
     <p class="wr-small wr-in" style="--d:.7s">${fav[0] === '🎟️' ? 'Lo tuyo son los planazos 🎟️' : fav[0] === '💃' ? 'Lo tuyo es la pista de baile 💃' : fav[0] === '🍺' ? 'Eres más de barra 🍻' : 'Eres más de mantel 🍽️'}</p>` });
   if (s.topMoment || s.minutes) {
     const M = MOMENTS[s.topMoment && s.topMoment[0]];
     sl.push({ t: 0, html: `<p class="wr-text wr-in">Tu momento favorito</p>
       ${M ? `<div class="wr-emoji wr-in" style="--d:.15s">${M.icon}</div><div class="wr-name wr-in" style="--d:.25s">${M.label}</div>` : ''}
-      ${s.minutes ? `<p class="wr-text wr-in" style="--d:.5s">Has pasado <b class="wr-hl">${fmtHours(s.minutes)}</b> en bares y restaurantes${s.timedCount < s.count ? ` (en ${pl(s.timedCount, 'visita', 'visitas')} con tiempo apuntado)` : ''}.</p>` : ''}` });
+      ${s.minutes ? `<p class="wr-text wr-in" style="--d:.5s">Has pasado <b class="wr-hl">${fmtHours(s.minutes)}</b> en tus salidas${s.timedCount < s.count ? ` (en ${pl(s.timedCount, 'visita', 'visitas')} con tiempo apuntado)` : ''}.</p>` : ''}` });
   }
   sl.push({ t: 2, html: `<p class="wr-text wr-in">Tu racha más larga sin salir</p>
     <div class="wr-big wr-in" style="--d:.2s">${pl(s.longest, 'día', 'días')}</div>
@@ -3448,6 +3569,7 @@ function buildSlides(s) {
   sl.push({ t: 0, last: true, html: `<p class="wr-kicker wr-in">Mi ${s.y} en el bar</p>
     <div class="wr-card wr-in" style="--d:.15s">
       <div class="wide"><small>He gastado</small><b>${eur(s.total)}</b></div>
+      <div class="wide"><small>Por tipo</small><div class="wr-types">${[['🍺', s.bars], ['🍽️', s.rests], ['💃', s.clubs], ['🎟️', s.events]].map(([ic, k]) => `<span>${ic}<b>${eurShort(k.total)}</b></span>`).join('')}</div></div>
       <div><small>Visitas</small><b>${s.count}</b></div>
       <div><small>Días de salida</small><b>${s.daysOut}</b></div>
       ${s.top ? `<div class="wide"><small>Mi sitio</small><b>${esc(s.top.name)}</b></div>` : ''}
@@ -3493,6 +3615,8 @@ async function drawWrappedMap(pins) {
   const pts = pins.map(x => { L.marker([x.p.lat, x.p.lon], { icon: pinIcon(x.p, x.n, true), interactive: false }).addTo(wrMap); return [x.p.lat, x.p.lon]; });
   setTimeout(() => { wrMap.invalidateSize(); if (pts.length > 1) wrMap.fitBounds(pts, { padding: [28, 28], maxZoom: 15 }); else wrMap.setView(pts[0], 15); }, 80);
 }
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => { if (!$('#wrapped').hidden) e.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', e => { if (!$('#wrapped').hidden && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 $('#yearBtn').addEventListener('click', () => openWrapped());
 $('#wrClose').addEventListener('click', () => closeModal($('#wrapped')));
 ['wrPrev', 'wrNext'].forEach(id => {
@@ -3531,7 +3655,8 @@ async function shareYear() {
   x.font = `700 44px ${font}`; x.fillText('He gastado', 90, 680);
   x.fillStyle = th.ac; x.font = `800 170px ${font}`; x.fillText(eur(s.total), 80, 850);
   const rows = [
-    ['Visitas', String(s.count)], ['Días de salida', String(s.daysOut)],
+    ['Visitas · días de salida', `${s.count} · ${s.daysOut}`],
+    ['Por tipo', `🍺 ${eurShort(s.bars.total)}   🍽️ ${eurShort(s.rests.total)}   💃 ${eurShort(s.clubs.total)}   🎟️ ${eurShort(s.events.total)}`],
     s.top && ['Mi sitio', s.top.name], ['Mes más caro', cap(MONTHS[s.worst.m])],
     ['Racha sin salir', `${s.longest} días`], [`Veredicto ${s.verdict.emoji}`, `${perWk(s.perWeek)} visitas/semana`]
   ].filter(Boolean);
@@ -3602,6 +3727,71 @@ function renderExtras() {
    v4: quién me debe, semana, recordatorio, salidas en grupo y "quiero ir"
    (el gasto de la app es siempre SOLO lo tuyo: lo que te deben no suma)
    ========================================================= */
+
+/* ---------- Borrador de la visita a medias ---------- */
+const draftKey = () => 'barometro:draft:' + (userId || 'local');
+function getDraft() {
+  try { const d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); return d && d.date && Date.now() - d.ts < 14 * 864e5 ? d : null; } catch (e) { return null; }
+}
+function formSnapshot() {
+  return { id: form.id, date: form.date, dateValue: dateEl.value, type: form.type, amount: amountEl.value, place: placeEl.value.trim(), nearPick: form.nearPick || null,
+    people: form.people, split: form.split, fixedShare: form.fixedShare, paidAll: !!form.paidAll, debts: form.paidAll ? form.debts : [], drinks: form.drinks || {},
+    moment: form.moment, duration: form.duration, rating: form.rating, company: companyEl.value.trim(), note: noteEl.value.trim(), tags: form.tags, fav: form.fav ?? null,
+    items: form.items || [], photo: form.photo ? 1 : 0, removePhoto: !!form.removePhoto, food: (form.food || []).map(x => ({ key: x.key, isNew: !!x.isNew, removed: !!x.removed })) };
+}
+function clearDraft() {
+  const d = getDraft();
+  try { localStorage.removeItem(draftKey()); } catch (e) {}
+  photos.del('draft-ticket').catch(() => {});
+  if (d) (d.food || []).filter(x => x.isNew).forEach(x => photos.del('draft-food-' + x.key).catch(() => {}));
+  renderDraftCard();
+}
+// Se llama al cerrar el formulario: guarda lo escrito solo si has cambiado algo y no lo has guardado
+function maybeSaveDraft() {
+  if (form.saved) { form.saved = false; return; }
+  if (!form.baseline) return;
+  const snap = formSnapshot();
+  if (JSON.stringify(snap) === form.baseline) return;
+  const d = { ...snap, ts: Date.now(), ticket: !!form.photo };
+  // Las fotos nuevas se guardan aparte (antes de que el formulario las suelte)
+  if (form.photo) photos.put('draft-ticket', form.photo.blob).catch(() => {});
+  (form.food || []).filter(x => x.isNew && !x.removed).forEach(x => photos.put('draft-food-' + x.key, x.blob).catch(() => {}));
+  try { localStorage.setItem(draftKey(), JSON.stringify(d)); } catch (e) { return; }
+  form.baseline = null;
+  renderDraftCard();
+  toast('📝 Guardado como borrador', 'Descartar', clearDraft);
+}
+async function restoreDraft(d) {
+  const tok = form.draftTok;
+  setType(cleanType(d.type));
+  amountEl.value = d.amount || ''; placeEl.value = d.place || ''; companyEl.value = d.company || ''; noteEl.value = d.note || '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d.dateValue || '')) dateEl.value = d.dateValue;
+  Object.assign(form, { nearPick: d.nearPick || null, touched: { amount: !!d.amount, place: !!d.place }, people: d.people || 1, split: d.split || null, fixedShare: d.fixedShare || 0,
+    paidAll: !!d.paidAll, debts: d.debts || [], drinks: cleanDrinks(d.drinks), moment: d.moment || null, duration: d.duration || null, rating: d.rating || null,
+    tags: [...(d.tags || [])], fav: d.fav ?? null, items: d.items || [], removePhoto: !!d.removePhoto });
+  form.food = (d.food || []).filter(x => !x.isNew).map(x => ({ key: x.key, removed: x.removed }));
+  $('#moreBox').open = !!(d.rating || d.company || d.note || (d.tags && d.tags.length));
+  $('#draftBanner').hidden = false;
+  renderStars(); renderTagChips(); renderCompanySugg(); renderShare(); renderTiming(); renderFormDrinks(); renderFood(); renderSuggestions(); updatePhotoUI(); updateDayHeader();
+  // Fotos del borrador
+  if (d.ticket) { const b = await photos.get('draft-ticket').catch(() => null); if (b && form.draftTok === tok && !form.photo) { form.photo = { blob: b, url: URL.createObjectURL(b) }; updatePhotoUI(); } }
+  for (const x of (d.food || []).filter(x => x.isNew && !x.removed)) {
+    const b = await photos.get('draft-food-' + x.key).catch(() => null);
+    if (b && form.draftTok === tok && !form.food.some(q => q.key === x.key)) { form.food.push({ key: x.key, blob: b, url: URL.createObjectURL(b), isNew: true }); renderFood(); }
+  }
+}
+function renderDraftCard() {
+  const d = getDraft(), card = $('#draftCard');
+  card.hidden = !d;
+  if (!d) return;
+  const what = d.place || (d.amount ? d.amount + ' €' : TYPES[cleanType(d.type)].label);
+  card.innerHTML = `<button type="button" class="draft-open" id="draftOpen">📝 Tienes una visita a medias: <b>${esc(what)}</b> <span>· Continuar</span></button><button type="button" class="draft-x" id="draftDrop" aria-label="Descartar borrador">✕</button>`;
+}
+$('#draftCard').addEventListener('click', e => {
+  if (e.target.closest('#draftDrop')) { clearDraft(); toast('Borrador descartado'); return; }
+  const d = getDraft(); if (d && e.target.closest('#draftOpen')) openDay(d.date, { focus: false });
+});
+$('#draftDiscard').addEventListener('click', () => { clearDraft(); resetForm(form.date); renderDayList(); toast('Borrador descartado'); });
 
 /* ---------- Bebidas: un toque = una más ---------- */
 function drinkTotals(vs) {
@@ -3821,6 +4011,7 @@ let wantT = null;
 $('#wantInput').addEventListener('input', () => {
   clearTimeout(wantT);
   const q = $('#wantInput').value.trim(), box = $('#wantSugg');
+  if (isMapsUrl(q)) { $('#wantInput').value = ''; box.hidden = true; handleMapsLink(q, 'want'); return; }
   if (q.length < 3) { box.hidden = true; return; }
   wantT = setTimeout(async () => {
     box.hidden = false; box.innerHTML = '<div class="msugg-head">📍 En el mapa <span class="spinner sm"></span></div>';
@@ -3828,7 +4019,7 @@ $('#wantInput').addEventListener('input', () => {
       const list = mergeResults(await searchPlaces(q), localResults(q)).slice(0, 6);
       wantResults = list;
       box.innerHTML = '<div class="msugg-head">📍 En el mapa</div>' + (list.length
-        ? list.map((p, i) => `<button type="button" class="mrow" data-want="${i}"><span class="mi">${TYPES[p.type].icon}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`).join('')
+        ? list.map((p, i) => `<button type="button" class="mrow" data-want="${i}"><span class="mi">${typeIcon(p.type)}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`).join('')
         : `<button type="button" class="mrow" data-want-name="${esc(q)}"><span class="mi">📌</span><span class="mt"><b>Añadir «${esc(q)}»</b><small>Sin ubicación (podrás ponérsela después)</small></span></button>`);
     } catch (e) { box.innerHTML = `<button type="button" class="mrow" data-want-name="${esc(q)}"><span class="mi">📌</span><span class="mt"><b>Añadir «${esc(q)}»</b><small>Sin conexión: sin ubicación</small></span></button>`; }
   }, 300);
