@@ -889,6 +889,12 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 .auth-msg{font-size:13.5px;font-weight:600;text-align:center;line-height:1.4}
 .auth-msg:empty{display:none}
 .auth-msg.err{color:var(--red)}.auth-msg.ok{color:var(--green)}
+.auth-user{display:grid;gap:6px}
+.auth-at{position:relative}
+.auth-at span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted)}
+.auth-at .input{padding-left:32px;font-weight:700}
+.auth-ustate{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 2px;line-height:1.35}
+.auth-ustate.ok{color:var(--green)}.auth-ustate.bad{color:var(--red)}
 .auth-loading{display:grid;place-items:center;gap:14px;color:var(--muted);font-weight:600;font-size:14px}
 .auth-loading .spinner{width:28px;height:28px;border-width:3px}
 /* ---------- Barra de pestañas (Inicio, Mapa, Amigos) con el + aparte ---------- */
@@ -896,9 +902,9 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 .tabbar{position:relative;display:flex;align-items:center;height:62px;border-radius:31px;padding:0 5px;pointer-events:auto;
   background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
   box-shadow:0 10px 30px -10px rgba(0,0,0,.32),inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent);
-  transition:opacity .26s var(--ease) .16s,transform .36s var(--ease) .16s}
+  transition:opacity .5s cubic-bezier(.22,1,.36,1) .24s,transform .7s cubic-bezier(.22,1,.36,1) .24s,filter .5s ease .24s}
 @media (min-width:700px){.tabs{left:50%;right:auto;width:360px;transform:translateX(-50%)}}
-.fabs.open ~ .tabs .tabbar{opacity:0;transform:translateY(18px) scale(.94);pointer-events:none;transition:opacity .18s,transform .3s var(--ease)}
+.fabs.open ~ .tabs .tabbar{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px);pointer-events:none;transition:opacity .2s,transform .32s var(--ease),filter .2s}
 .tabind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px) / 3);border-radius:26px;background:var(--surface-2);transition:transform .55s cubic-bezier(.3,1.18,.5,1);pointer-events:none}
 .tabind.near{animation:tabsq .5s var(--ease)}
 .tabind.far{animation:tabsqfar .62s var(--ease)}
@@ -1245,6 +1251,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div id="amBoardBody" hidden style="display:grid;gap:8px">
             <div class="stars" id="amBoardStars" role="group" aria-label="Estrellas para el tablón"><button type="button" data-bstar="1" aria-label="1 estrella">★</button><button type="button" data-bstar="2" aria-label="2 estrellas">★</button><button type="button" data-bstar="3" aria-label="3 estrellas">★</button><button type="button" data-bstar="4" aria-label="4 estrellas">★</button><button type="button" data-bstar="5" aria-label="5 estrellas">★</button></div>
             <textarea class="input" id="amBoardNote" maxlength="140" placeholder="Qué pedir, cuándo ir…"></textarea>
+            <label class="toggle-line"><input type="checkbox" id="amBoardSpend"><span id="amBoardSpendT">Enseñar lo que he gastado</span></label>
           </div>
         </div>
         <div class="kbd-hint">Enter guarda · Esc cierra</div>
@@ -1416,6 +1423,10 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
       <div class="logo" aria-hidden="true">🍺</div>
       <h2 id="authTitle">Barómetro</h2>
       <p class="sub" id="authSub">Tus salidas, bajo control</p>
+      <div class="auth-user" id="authUserBox" hidden>
+        <div class="auth-at"><span>@</span><input class="input" id="authUser" type="text" placeholder="tu_usuario" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20"></div>
+        <p class="auth-ustate" id="authUState" aria-live="polite">Así te encontrarán tus amigos. Minúsculas, números, punto y guion bajo.</p>
+      </div>
       <input class="input" id="authEmail" type="email" placeholder="Tu email" autocomplete="email" inputmode="email" autocapitalize="off" required>
       <input class="input" id="authPass" type="password" placeholder="Contraseña" autocomplete="current-password" minlength="6" required>
       <p class="auth-msg" id="authMsg"></p>
@@ -2761,7 +2772,7 @@ function showAuth(mode = 'login', msg = '', kind = '') {
   if (mode === 'loading') return;
   const T = {
     login:   ['Entra en tu cuenta', 'Tus salidas, bajo control', 'Entrar', 'Crear cuenta nueva'],
-    signup:  ['Crea tu cuenta', 'Solo email y contraseña. Cada persona ve solo sus visitas.', 'Crear cuenta', 'Ya tengo cuenta, entrar'],
+    signup:  ['Crea tu cuenta', 'Elige tu usuario, tu email y una contraseña. Cada persona ve solo sus visitas.', 'Crear cuenta', 'Ya tengo cuenta, entrar'],
     reset:   ['Recuperar contraseña', 'Te enviaremos un email para elegir una nueva.', 'Enviar email', 'Volver'],
     newpass: ['Nueva contraseña', 'Escribe tu nueva contraseña.', 'Guardar contraseña', '']
   }[mode];
@@ -2771,32 +2782,74 @@ function showAuth(mode = 'login', msg = '', kind = '') {
   $('#oauthBox').hidden = !$('#oauthBox').dataset.any || !['login', 'signup'].includes(mode);
   loadProviders();
   $('#authEmail').hidden = mode === 'newpass';
+  $('#authUserBox').hidden = mode !== 'signup';
+  const em = $('#authEmail');
+  if (mode === 'login') { em.type = 'text'; em.placeholder = 'Email o usuario'; em.autocomplete = 'username'; em.removeAttribute('inputmode'); }
+  else { em.type = 'email'; em.placeholder = 'Tu email'; em.autocomplete = 'email'; em.inputMode = 'email'; }
   $('#authPass').hidden = mode === 'reset';
   $('#authPass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   $('#authPass').placeholder = mode === 'login' ? 'Contraseña' : 'Contraseña (mínimo 6 caracteres)';
   setAuthMsg(msg, kind);
-  if (!isTouch) setTimeout(() => ($('#authEmail').hidden ? $('#authPass') : $('#authEmail')).focus(), 50);
+  if (!isTouch) setTimeout(() => (mode === 'signup' ? $('#authUser') : $('#authEmail').hidden ? $('#authPass') : $('#authEmail')).focus(), 50);
 }
 function hideAuth() { $('#auth').hidden = true; if (!openStack.length) document.body.classList.remove('locked'); }
 $('#authSwitch').addEventListener('click', () => showAuth(authMode === 'login' ? 'signup' : 'login'));
+function usernameProblem(v) {
+  if (!v) return 'Elige tu usuario.';
+  if (v.length < 3) return 'El usuario necesita mínimo 3 caracteres.';
+  if (!/^[a-z0-9._]{3,20}$/.test(v)) return 'Usuario: solo minúsculas, números, punto y guion bajo.';
+  if (/^[._]|[._]$|[._][._]/.test(v)) return 'El usuario no puede empezar ni acabar en punto o guion bajo.';
+  return '';
+}
+let authUT = null;
+$('#authUser').addEventListener('input', e => {
+  const el = $('#authUState'), v = e.target.value.toLowerCase().replace(/\s+/g, '');
+  if (v !== e.target.value) e.target.value = v;
+  clearTimeout(authUT);
+  if (!v) { el.className = 'auth-ustate'; el.textContent = 'Así te encontrarán tus amigos. Minúsculas, números, punto y guion bajo.'; return; }
+  const bad = usernameProblem(v);
+  if (bad) { el.className = 'auth-ustate bad'; el.textContent = bad; return; }
+  el.className = 'auth-ustate'; el.textContent = 'Comprobando…';
+  authUT = setTimeout(async () => {
+    try { if (!sb) await initClient(); const { data } = await sb.rpc('username_free', { u: v }); if (e.target.value !== v) return;
+      el.className = 'auth-ustate ' + (data ? 'ok' : 'bad'); el.textContent = data ? `@${v} está libre` : `@${v} ya está cogido`; }
+    catch (err) { el.className = 'auth-ustate'; el.textContent = ''; }
+  }, 350);
+});
 $('#authForgot').addEventListener('click', () => showAuth('reset'));
 $('#authForm').addEventListener('submit', async e => {
   e.preventDefault();
   const email = $('#authEmail').value.trim(), password = $('#authPass').value;
-  if (authMode !== 'newpass' && !/^\S+@\S+\.\S+$/.test(email)) { setAuthMsg('Escribe un email válido.', 'err'); return; }
+  const byUser = authMode === 'login' && email.length > 0 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), uname = $('#authUser').value.trim().toLowerCase();
+  if (authMode === 'signup') { const bad = usernameProblem(uname); if (bad) { setAuthMsg(bad, 'err'); $('#authUser').focus(); return; } }
+  if (byUser && usernameProblem(email.toLowerCase().replace(/^@/, ''))) { setAuthMsg('Escribe tu email o tu usuario.', 'err'); return; }
+  if (authMode !== 'newpass' && !byUser && !/^\S+@\S+\.\S+$/.test(email.replace(/^@/, 'x'))) { setAuthMsg(authMode === 'login' ? 'Escribe tu email o tu usuario.' : 'Escribe un email válido.', 'err'); return; }
   if (authMode !== 'reset' && password.length < 6) { setAuthMsg('La contraseña debe tener al menos 6 caracteres.', 'err'); return; }
   const btn = $('#authSubmit'); btn.disabled = true; setAuthMsg('');
   try {
     if (!sb) await initClient();
-    if (authMode === 'login') {
+    if (authMode === 'login' && byUser) {
+      const r = await withTimeout(fetch(`${CFG.supabaseUrl}/functions/v1/login-user`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey },
+        body: JSON.stringify({ username: email.toLowerCase().replace(/^@/, ''), password }) }), 15000);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.access_token) { setAuthMsg(d.error || 'Usuario o contraseña incorrectos', 'err'); return; }
+      const { data, error } = await sb.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
+      if (error) throw error;
+      await startSession(data.user);
+    } else if (authMode === 'login') {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       await startSession(data.user);
     } else if (authMode === 'signup') {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } });
+      if (!(await sb.rpc('username_free', { u: uname })).data) { setAuthMsg(`@${uname} ya está cogido. Prueba con otro.`, 'err'); $('#authUser').focus(); return; }
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), data: { username: uname } } });
       if (error) throw error;
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('already registered');
-      if (data.session) await startSession(data.user);
+      if (data.session) {
+        let r = null; try { r = await sb.rpc('profile_set', { u: uname }); } catch (err) {}
+        if (r && r.data === 'taken') toast(`@${uname} lo acaban de coger: elige otro en Amigos`);
+        await startSession(data.user);
+      }
       else showAuth('login', '📧 Te hemos enviado un email de confirmación. Ábrelo y después entra aquí con tu contraseña.', 'ok');
     } else if (authMode === 'reset') {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });

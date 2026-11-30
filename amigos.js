@@ -240,7 +240,7 @@ function afterState() {
   if (document.body.dataset.tab === 'amigos') renderView();
   if (A.sheet && A.sheet.live && !A.sheet.el.contains(document.activeElement)) renderSheet();
   formSync();
-  autoAccept(); retryOutings(); updateChallengeColor(); maybeAskUsername(); handleUrl();
+  autoAccept(); retryOutings(); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
   if (A.mapOn() && typeof scheduleMap === 'function') scheduleMap();
 }
 
@@ -547,27 +547,42 @@ function tablon() {
     return `<article class="am-card" style="--i:${Math.min(i, 8)}"><div class="am-row">${mine ? meAv() : av(p.u)}<div class="am-grow"><div class="am-t">${mine ? 'Tú' : '@' + esc(p.u)} <span class="am-s">${mine ? 'recomiendas' : 'recomienda'}</span></div><div class="am-s">${ago(p.at)}</div></div></div>
       <div class="am-row"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.place)}</div><div class="am-s am-ell">${esc(p.address || TYPES[p.type].label)}${p.stars ? ` · <span class="am-stars">${stars(p.stars)}</span>` : ''}</div></div></div>
       ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
-      <div class="am-row" style="flex-wrap:wrap">${mine ? `<span class="am-s am-grow">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</span><button type="button" class="am-btn sm red" data-am="postdel" data-id="${p.id}">Quitar</button>`
+      ${p.amount != null ? `<div class="am-row"><span class="am-pill">${ic('dinero')} ${mine ? 'Gastaste' : 'Gastó'} ${eur(+p.amount)}${p.day ? ' · ' + fday(p.day) : ''}</span></div>` : ''}
+      <div class="am-row" style="flex-wrap:wrap">${mine ? `<span class="am-s am-grow">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</span><button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`
         : `<button type="button" class="am-btn sm${saved ? '' : ' pri'}" data-am="want" data-id="${p.id}">${saved ? ic('visto') + ' En Quiero ir' : 'Guardar en Quiero ir'}</button>`}
         ${p.lat != null ? `<button type="button" class="am-btn sm" data-am="seemap" data-id="${p.id}">${ic('pin')} Mapa</button>` : ''}${!mine && p.saves ? `<span class="am-s" style="margin-left:auto">${p.saves} lo ${p.saves === 1 ? 'guardó' : 'guardaron'}</span>` : ''}</div></article>`;
   }).join('');
 }
-function newRec(pre) { A.rec = { place: pre || null, stars: 5, note: '', aud: 'todos', who: {}, query: '', results: null }; }
+function newRec(pre, extra) { A.rec = { place: pre || null, stars: 5, note: '', aud: 'todos', who: {}, query: '', results: null, spend: false, amount: '', day: '', editId: null, ...(extra || {}) }; }
 function recSheet() {
   const R = A.rec, mine = placeStats().slice(0, 6).map(s => { const p = state.places.find(x => norm(x.name) === norm(s.name)) || {}; return { name: s.name, type: p.type || topType(s.types), lat: p.lat, lon: p.lon, address: p.address || '' }; });
   const row = p => `<button type="button" class="am-li" data-am="recplace" data-p="${esc(JSON.stringify(p))}" aria-pressed="${!!(R.place && norm(R.place.name) === norm(p.name))}"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.name)}</div><div class="am-s am-ell">${esc(p.address || TYPES[p.type || 'bar'].label)}</div></div><span class="am-radio"></span></button>`;
   const list = R.query.trim() ? (R.results || []).slice(0, 6) : mine;
   if (R.place && !list.some(p => norm(p.name) === norm(R.place.name))) list.unshift(R.place);
+  const ed = !!R.editId, vis = visitsAt(R.place && R.place.name);
+  const spendCard = `<section class="am-card"><button type="button" class="am-row between" data-am="recspend" style="width:100%;text-align:left"><span><span class="am-t" style="display:block;font-size:14px">Enseñar lo que gastaste</span><span class="am-s">Opcional · enlazado al día que fuiste</span></span><span class="am-sw" role="switch" aria-checked="${R.spend}"></span></button>
+      ${R.spend ? `${vis.length ? `<div class="am-chipset">${vis.map(v => `<button type="button" class="am-c" data-am="recvisit" data-v="${v.date}" data-a="${v.amount}" aria-pressed="${R.day === v.date && parseAmount(R.amount) === v.amount}">${fday(v.date)} · ${eur(v.amount)}</button>`).join('')}</div>` : ''}
+      <div class="am-input-row"><input class="input am-amt" id="amRAmt" inputmode="decimal" placeholder="0" value="${esc(R.amount)}" aria-label="Lo que gastaste" style="flex:1"><span class="am-t" style="align-self:center">€</span><input class="input" type="date" id="amRDay" value="${esc(R.day)}" max="${todayYmd()}" aria-label="Día" style="width:150px"></div>` : ''}</section>`;
+  if (ed) return sheetWrap('Editar recomendación', esc(R.place ? R.place.name : ''),
+    `<section class="am-card"><div class="am-t">Tu nota</div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-am="recstar" data-v="${n}" aria-label="${n} estrellas" class="${n <= R.stars ? 'on' : ''}">★</button>`).join('')}</div><textarea class="input" id="amRNote" maxlength="140" rows="3" placeholder="Qué pedir, cuándo ir…">${esc(R.note)}</textarea></section>
+    ${spendCard}
+    <section class="am-card"><div class="am-t">¿Quién lo ve?</div><div class="am-chipset"><button type="button" class="am-c" data-am="recaud" data-v="todos" aria-pressed="${R.aud === 'todos'}">Todos tus amigos</button><button type="button" class="am-c" data-am="recaud" data-v="elegir" aria-pressed="${R.aud === 'elegir'}">Elegir…</button></div>
+      ${R.aud === 'elegir' ? `<div class="am-chipset">${sortFriends(friends()).map(f => `<button type="button" class="am-c" data-am="recwho" data-id="${f.id}" aria-pressed="${!!R.who[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : ''}</section>`,
+    `<button type="button" class="btn danger" data-am="postdel" data-id="${R.editId}" style="flex:0 0 auto">Quitar</button><button type="button" class="btn primary" data-am="publish">Guardar cambios</button>`);
   return sheetWrap('Recomendar un sitio', 'Saldrá en el tablón de tus amigos',
     `<section class="am-card"><div class="am-t">¿Qué sitio?</div><div class="am-search">${ic('buscar')}<input class="input" id="amRSearch" type="text" autocomplete="off" placeholder="Busca otro sitio" value="${esc(R.query)}"></div><div class="am-list" id="amRList">${list.map(row).join('') || '<p class="am-s">Escribe para buscar.</p>'}</div></section>
     <section class="am-card"><div class="am-t">Tu nota</div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-am="recstar" data-v="${n}" aria-label="${n} estrellas" class="${n <= R.stars ? 'on' : ''}">★</button>`).join('')}</div><textarea class="input" id="amRNote" maxlength="140" rows="3" placeholder="Qué pedir, cuándo ir…">${esc(R.note)}</textarea></section>
+    ${spendCard}
     <section class="am-card"><div class="am-t">¿Quién lo ve?</div><div class="am-chipset"><button type="button" class="am-c" data-am="recaud" data-v="todos" aria-pressed="${R.aud === 'todos'}">Todos tus amigos</button><button type="button" class="am-c" data-am="recaud" data-v="elegir" aria-pressed="${R.aud === 'elegir'}">Elegir…</button></div>
       ${R.aud === 'elegir' ? `<div class="am-chipset">${sortFriends(friends()).map(f => `<button type="button" class="am-c" data-am="recwho" data-id="${f.id}" aria-pressed="${!!R.who[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : ''}</section>`,
     `<button type="button" class="btn primary" data-am="publish" ${R.place ? '' : 'disabled'}>Publicar en el tablón</button>`);
 }
-async function publishPost(p, stars, note, audience) {
-  return rpc('post_create', { p: { place: p.name.slice(0, 60), type: p.type || 'bar', address: p.address || '', lat: p.lat, lon: p.lon, stars: stars || null, note: (note || '').slice(0, 140), audience: audience || null } });
+async function publishPost(p, stars, note, audience, spend) {
+  return rpc('post_create', { p: { place: p.name.slice(0, 60), type: p.type || 'bar', address: p.address || '', lat: p.lat, lon: p.lon, stars: stars || null, note: (note || '').slice(0, 140), audience: audience || null,
+    amount: spend ? spend.amount : null, visit_date: spend ? spend.day : null } });
 }
+// Tus visitas en ese sitio, para enlazar lo que gastaste a un día
+function visitsAt(name) { return name ? state.visits.filter(v => !v.pending && norm(v.place) === norm(name)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6) : []; }
 
 /* ---------- Retos ---------- */
 const SEMC = { verde: ['var(--i-go,#22C55E)', 'Verde', 0], ambar: ['var(--i-wait,#F5A524)', 'Ámbar', 1], rojo: ['var(--i-stop,#EF4444)', 'Rojo', 2] };
@@ -718,6 +733,8 @@ function formSync() {
   }
   const B = form.board || (form.board = { on: false, stars: form.rating || 4, note: '' });
   $('#amBoardOn').checked = B.on; $('#amBoardBody').hidden = !B.on;
+  $('#amBoardSpend').checked = !!B.spend;
+  { const t = parseAmount(amountEl.value), s = t > 0 ? computeShare(t).amount : 0; $('#amBoardSpendT').textContent = s > 0 ? `Enseñar lo que he gastado (${eur(s)})` : 'Enseñar lo que he gastado'; }
   $$('#amBoardStars [data-bstar]').forEach(b => b.classList.toggle('on', +b.dataset.bstar <= B.stars));
   if (document.activeElement !== $('#amBoardNote')) $('#amBoardNote').value = B.note;
 }
@@ -740,6 +757,7 @@ function bindForm() {
   $('#amBoardOn').addEventListener('change', e => { form.board.on = e.target.checked; formSync(); });
   $('#amBoardStars').addEventListener('click', e => { const b = e.target.closest('[data-bstar]'); if (b) { form.board.stars = +b.dataset.bstar; formSync(); } });
   $('#amBoardNote').addEventListener('input', e => { form.board.note = e.target.value; });
+  $('#amBoardSpend').addEventListener('change', e => { form.board.spend = e.target.checked; });
   $('#amChips').addEventListener('click', e => { const b = e.target.closest('[data-am="unfr"]'); if (!b) return; form.friends = form.friends.filter(f => f.id !== b.dataset.id); renderShare(); });
 }
 // Ticket de quien apunta: marca lo suyo y, si no se leyó la foto, añade líneas a mano
@@ -760,7 +778,7 @@ function afterSave(v, ctx) {
   const B = form.board;
   if (B && B.on) {
     const pl = v.placeId && placeById(v.placeId);
-    publishPost({ name: v.place || TYPES[v.type].label, type: v.type, address: pl ? pl.address : '', lat: pl ? pl.lat : null, lon: pl ? pl.lon : null }, B.stars, B.note)
+    publishPost({ name: v.place || TYPES[v.type].label, type: v.type, address: pl ? pl.address : '', lat: pl ? pl.lat : null, lon: pl ? pl.lon : null }, B.stars, B.note, null, B.spend && v.amount > 0 ? { amount: v.amount, day: v.date } : null)
       .then(() => { refreshSoon(); setTimeout(() => toast(`${IC.favorito} Compartido en el tablón de tus amigos`), 2800); }).catch(netErr);
   }
   if (!ctx.isNew || v.outingId || !v.friends || !v.friends.length) return;
@@ -926,11 +944,15 @@ async function saveUser(root) {
 }
 function userSheet() { return sheetWrap(ME() ? 'Cambiar usuario' : 'Elige tu usuario', ME() ? `Ahora eres @${esc(ME().u)}` : 'Para usar Amigos', userForm(!!ME()), ''); }
 function maybeAskUsername() {
-  if (!ready() || !A.st || ME() || A.asked) return;
-  if (Date.now() - +lsGet(ck('later'), 0) < 3 * 864e5) return;
-  if (openStack.length || !$('#lock').hidden) return;
+  if (!ready() || !A.st || ME() || A.asked || A.tourPending || A.touring) return;
   A.asked = true;
-  setTimeout(() => { if (!openStack.length && !ME()) { openSheet(userSheet, { live: false }); bindUserForm(A.sheet.el); } }, 1200);
+  sb.auth.getSession().then(async ({ data }) => {
+    // Si eligió usuario al crear la cuenta y no se llegó a guardar, se guarda ahora
+    const meta = data && data.session && data.session.user && data.session.user.user_metadata, u = meta && meta.username;
+    if (u) { try { if (await rpc('profile_set', { u }) === 'ok') { refresh(true); return; } } catch (e) {} }
+    if (Date.now() - +lsGet(ck('later'), 0) < 3 * 864e5) return;
+    setTimeout(() => { if (!openStack.length && !ME() && $('#lock').hidden) { openSheet(userSheet, { live: false }); bindUserForm(A.sheet.el); } }, 1200);
+  }).catch(() => {});
 }
 
 /* ---------- Ajustes ---------- */
@@ -1095,6 +1117,8 @@ function onInput(e) {
   else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
   else if (id === 'amRSearch') { A.rec.query = t.value; clearTimeout(A.searchT); const q = t.value.trim(); if (!q) { renderRecList(); return; } A.searchT = setTimeout(async () => { try { const r = await searchPlaces(q); if (A.rec && A.rec.query.trim() === q) { A.rec.results = r.map(x => ({ name: x.name, type: x.type, lat: x.lat, lon: x.lon, address: x.address })); renderRecList(); } } catch (err) {} }, 420); }
   else if (id === 'amRNote') A.rec.note = t.value;
+  else if (id === 'amRAmt') A.rec.amount = t.value;
+  else if (id === 'amRDay') A.rec.day = t.value;
   else if (id === 'amRetoT') A.reto.title = t.value;
   else if (id === 'amNPlace') A.night.place = t.value;
   else if (id === 'amNDate' && t.value) A.night.date = t.value;
@@ -1165,13 +1189,30 @@ document.addEventListener('click', async e => {
     case 'qsend': sendPlan(); break;
     // Tablón
     case 'recommend': newRec(); openSheet(recSheet, { live: false }); break;
-    case 'board': { const x = state.visits.find(z => z.id === id), pl = x && x.placeId && placeById(x.placeId); newRec(x ? { name: x.place || TYPES[x.type].label, type: x.type, lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, address: pl ? pl.address : '' } : null); if (x && x.rating) A.rec.stars = x.rating; closeSheet(); setTimeout(() => openSheet(recSheet, { live: false }), 260); break; }
-    case 'recplace': try { A.rec.place = JSON.parse(b.dataset.p); } catch (err) {} renderSheet(); break;
+    case 'board': { const x = state.visits.find(z => z.id === id), pl = x && x.placeId && placeById(x.placeId); newRec(x ? { name: x.place || TYPES[x.type].label, type: x.type, lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, address: pl ? pl.address : '' } : null, x ? { amount: amountToInput(x.amount), day: x.date } : null); if (x && x.rating) A.rec.stars = x.rating; closeSheet(); setTimeout(() => openSheet(recSheet, { live: false }), 260); break; }
+    case 'recplace': try { A.rec.place = JSON.parse(b.dataset.p); } catch (err) {} if (A.rec.spend) { const vv = visitsAt(A.rec.place.name)[0]; A.rec.amount = vv ? amountToInput(vv.amount) : ''; A.rec.day = vv ? vv.date : ''; } renderSheet(); break;
     case 'recstar': A.rec.stars = +v; renderSheet(); break;
     case 'recaud': A.rec.aud = v; renderSheet(); break;
     case 'recwho': A.rec.who[id] = !A.rec.who[id]; renderSheet(); break;
-    case 'publish': { const R = A.rec; const aud = R.aud === 'elegir' ? Object.keys(R.who).filter(k => R.who[k]) : null; if (aud && !aud.length) { toast('Elige al menos a un amigo'); break; } b.disabled = true; try { await publishPost(R.place, R.stars, R.note, aud); closeSheet(); toast(`${IC.favorito} Publicado en el tablón`); A.sub = 'tablon'; await refresh(true); } catch (err) { b.disabled = false; netErr(err); } break; }
-    case 'postdel': try { await rpc('post_delete', { pid: id }); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
+    case 'publish': {
+      const R = A.rec; const aud = R.aud === 'elegir' ? Object.keys(R.who).filter(k => R.who[k]) : null; if (aud && !aud.length) { toast('Elige al menos a un amigo'); break; }
+      let spend = null;
+      if (R.spend) { const a = parseAmount(R.amount); if (!(a >= 0) || !String(R.amount).trim()) { toast('Pon lo que gastaste o quita esa opción'); break; } spend = { amount: round2(a), day: R.day || null }; }
+      b.disabled = true;
+      try {
+        if (R.editId) { await rpc('post_update', { pid: R.editId, p: { stars: R.stars || null, note: (R.note || '').slice(0, 140), audience: aud, amount: spend ? spend.amount : null, visit_date: spend ? spend.day : null } }); closeSheet(); toast('✓ Recomendación actualizada'); }
+        else { await publishPost(R.place, R.stars, R.note, aud, spend); closeSheet(); toast(`${IC.favorito} Publicado en el tablón`); }
+        A.sub = 'tablon'; await refresh(true);
+      } catch (err) { b.disabled = false; netErr(err); }
+      break;
+    }
+    case 'postedit': { const post = A.st.posts.find(x => x.id === id); if (!post) break;
+      newRec({ name: post.place, type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }, { editId: id, stars: post.stars || 0, note: post.note || '', aud: post.audience ? 'elegir' : 'todos', who: Object.fromEntries((post.audience || []).map(x => [x, true])),
+        spend: post.amount != null, amount: post.amount != null ? amountToInput(+post.amount) : '', day: post.day || '' });
+      openSheet(recSheet, { live: false }); break; }
+    case 'recspend': { const R = A.rec; R.spend = !R.spend; if (R.spend && !String(R.amount).trim()) { const v = visitsAt(R.place && R.place.name)[0]; if (v) { R.amount = amountToInput(v.amount); R.day = v.date; } } renderSheet(); break; }
+    case 'recvisit': A.rec.day = v; A.rec.amount = amountToInput(+b.dataset.a); renderSheet(); break;
+    case 'postdel': if (A.sheet && A.delAsk !== id) { A.delAsk = id; b.textContent = '¿Seguro?'; break; } A.delAsk = null; try { await rpc('post_delete', { pid: id }); closeSheet(); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
     case 'want': { const post = A.st.posts.find(x => x.id === id); if (!post) break; let pl = state.places.find(x => norm(x.name) === norm(post.place)); if (!pl) { const pid = ensurePlace(post.place, { type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }); pl = placeById(pid); } if (pl && !pl.want) { pl.want = true; savePlace(pl); renderPlaces(); scheduleMap(); } post.saved = true; renderView(); toast(`${IC.quiero} Guardado en «Quiero ir»`); rpc('post_save', { pid: id, p_on: true }).catch(() => {}); break; }
     case 'seemap': { const post = A.st.posts.find(x => x.id === id); lsSet('barometro:amigos:mapfr', true); setTab('mapa'); setTimeout(() => { if (typeof lmap !== 'undefined' && lmap && post) lmap.setView([post.lat, post.lon], 16); }, 700); break; }
     // Retos
@@ -1254,12 +1295,149 @@ function openQuedar(pre) {
   newQuedar(pre); openSheet(quedarSheet, { live: false });
 }
 
+/* ---------- Tutoriales: primera vez y novedades ---------- */
+const TOUR_CSS = `
+.tour{position:fixed;inset:0;z-index:90;pointer-events:auto}
+.tour-spot{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(10,6,2,.66);transition:all .5s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.tour-spot.none{left:50%!important;top:46%!important;width:0!important;height:0!important}
+.tour-spot::after{content:"";position:absolute;inset:-5px;border-radius:inherit;border:2px solid var(--accent);opacity:.9;animation:tourPulse 1.6s ease-in-out infinite}
+.tour-spot.none::after{display:none}
+@keyframes tourPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.04);opacity:.35}}
+.tour-card{position:fixed;left:16px;right:16px;margin:0 auto;max-width:400px;background:var(--surface);border-radius:22px;padding:18px 18px 14px;box-shadow:0 20px 50px -12px rgba(0,0,0,.5);display:grid;gap:8px;transition:top .5s cubic-bezier(.22,1,.36,1),bottom .5s cubic-bezier(.22,1,.36,1)}
+.tour-card.in{animation:tourIn .42s cubic-bezier(.22,1,.36,1)}
+@keyframes tourIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.tour-card .tour-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--accent-soft);color:var(--accent-2)}
+.tour-card h4{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.tour-card p{font-size:14.5px;line-height:1.45;color:var(--muted);font-weight:600}
+.tour-card p b{color:var(--text)}
+.tour-foot{display:flex;align-items:center;gap:10px;margin-top:6px}
+.tour-dots{display:flex;gap:5px;flex:1}
+.tour-dots i{width:6px;height:6px;border-radius:3px;background:var(--surface-3);transition:all .3s}
+.tour-dots i.on{width:18px;background:var(--accent)}
+.tour-skip{font-weight:700;font-size:14px;color:var(--muted);padding:10px 6px}
+.tour-next{height:44px;padding:0 18px;border-radius:14px;font-weight:800;background:var(--grad);color:var(--on-accent)}
+.tour-tag{justify-self:start;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:3px 9px}
+`;
+const TOURS = {
+  inicio: [
+    { ic: 'bar', t: 'Bienvenido a Barómetro', p: 'Apunta tus salidas y controla lo que gastas en bares, restaurantes, discotecas y eventos. Te lo enseño en un momento.' },
+    { el: '.cal', tab: 'inicio', ic: 'calendario', t: 'Tu calendario', p: 'Cada día se colorea según lo que gastaste. <b>Toca un día</b> para ver sus visitas o apuntar una.' },
+    { el: '#fabAdd .fab', ic: 'anadir', t: 'El +', p: 'Toca el <b>+</b> y salen los atajos: lo de siempre, quedar con amigos, apuntar una bebida o la foto de la cuenta. <b>Tócalo otra vez</b> para una visita nueva.' },
+    { el: '.total-card', tab: 'inicio', ic: 'semaforo', t: 'Lo que llevas gastado', p: 'El gasto del mes, la comparación con el anterior, la previsión y tus límites. Debajo, el <b>semáforo</b>: verde, ámbar o rojo según cuánto sales.' },
+    { el: '#tabs .tab[data-tab="mapa"]', ic: 'mapa', t: 'Mapa', p: 'Tus sitios en el mapa, con favoritos y la lista de <b>Quiero ir</b>.' },
+    { el: '#tabs .tab[data-tab="amigos"]', ic: 'grupo', t: 'Amigos', p: 'Comparte salidas y repartid la cuenta, quedad para otro día y recomendaos sitios en el <b>tablón</b>.' },
+    { el: '#settingsBtn', ic: 'ajustes', t: 'Ajustes', p: 'Tema y color, un <b>icono discreto</b>, código de bloqueo, avisos y copia de seguridad.' },
+    { ic: 'destello', t: '¡Listo!', p: 'Empieza apuntando tu última salida. Cuanto más apuntes, mejor te conocerá la app.', end: true }
+  ],
+  'novedades-amigos': [
+    { ic: 'grupo', tag: 'Novedad', t: 'Barómetro, ahora con amigos', p: 'Te enseño lo nuevo en un momento.' },
+    { el: '#tabs .tabbar', ic: 'casa', t: 'Nueva barra abajo', p: '<b>Inicio</b>, <b>Mapa</b> y <b>Amigos</b>. Tus sitios y el mapa tienen ahora su propia pestaña.' },
+    { el: '#tabs .tab[data-tab="amigos"]', ic: 'grupo', t: 'Amigos', p: 'Añade amigos por su <b>@usuario</b>. Aquí verás lo que te comparten, las invitaciones, el <b>tablón</b> de sitios recomendados y los <b>retos</b>.' },
+    { el: '#fabAdd .fab', ic: 'calendario', t: 'Quedar con amigos', p: 'En el <b>+</b> tienes «Quedar con amigos»: mandas una invitación con día y hora, o una votación si aún no sabéis cuándo.' },
+    { ic: 'dividir', t: 'Repartir la cuenta', p: 'Al apuntar una visita elige <b>con qué amigos fuiste</b>: a cada uno le llega su parte para guardarla, y si pagaste tú, sale en «Quién me debe».' },
+    { ic: 'ticket', t: 'Ticket y cuentas de la noche', p: 'Cada uno puede <b>marcar lo que tomó</b> en el ticket, y si pagáis varios, la app os dice <b>quién paga a quién</b>.' },
+    { ic: 'usuario', t: 'Entra con tu usuario', p: 'Ahora puedes entrar con tu <b>email o tu @usuario</b>. Lo cambias cuando quieras en Ajustes.', end: true }
+  ]
+};
+const TOUR_CUTOFF = '2026-11-30T21:00:00Z'; // cuentas creadas antes de esto ya conocían la app
+let tourEl = null;
+function tourKey() { return userId ? 'barometro:tours:' + userId : 'barometro:tours:local'; }
+async function toursSeen() {
+  let seen = lsGet(tourKey(), null);
+  if (ready()) {
+    let ok = false;
+    for (let k = 0; k < 3 && !ok; k++) {
+      try { const d = await chk(sb.from('user_prefs').select('tours').maybeSingle()); seen = d && Array.isArray(d.tours) ? d.tours : (seen || []); ok = true; }
+      catch (e) { console.warn('tours', e); await new Promise(r => setTimeout(r, 1500)); }
+    }
+    if (!ok) return null; // sin conexión: mejor no enseñar nada que enseñar el que no toca
+  }
+  return seen || [];
+}
+async function saveSeen(list) {
+  lsSet(tourKey(), list);
+  if (ready()) try { await chk(sb.from('user_prefs').upsert({ user_id: userId, tours: list, updated_at: new Date().toISOString() })); } catch (e) {}
+}
+async function maybeTour() {
+  if (A.tourChecked === (userId || 'local')) return;
+  if (CLOUD && !ready()) return;                 // se decide cuando la cuenta está lista
+  if (navigator.webdriver && !localStorage.getItem('barometro:tourtest')) return; // pruebas automáticas
+  A.tourChecked = userId || 'local';
+  A.tourPending = true;
+  const seen = await toursSeen(); A.tourPending = false;
+  if (!seen) { maybeAskUsername(); return; }
+  let queue = [];
+  if (seen.includes('forzar-todo')) queue = ['inicio', 'novedades-amigos'];
+  else if (!seen.includes('inicio') && !seen.includes('novedades-amigos')) {
+    let created = null;
+    if (ready()) try { const { data } = await sb.auth.getSession(); created = data && data.session && data.session.user.created_at; } catch (e) {}
+    const isNew = ready() ? !!created && Date.parse(created) > Date.parse(TOUR_CUTOFF) : !state.visits.length;
+    queue = isNew ? ['inicio'] : ['novedades-amigos'];
+  } else if (!seen.includes('novedades-amigos')) queue = ['novedades-amigos'];
+  if (!queue.length) { maybeAskUsername(); return; }
+  A.touring = true;
+  const wait = () => new Promise(r => { const t = setInterval(() => { if (!openStack.length && $('#lock').hidden && $('#auth').hidden && !$('#fabs').classList.contains('open')) { clearInterval(t); r(); } }, 400); });
+  await wait();
+  for (const k of queue) { const done = await runTour(k); if (done === 'skip') break; }
+  await saveSeen(['inicio', 'novedades-amigos']);
+  A.touring = false; A.asked = false;
+  setTab('inicio'); maybeAskUsername();
+}
+function runTour(name) {
+  return new Promise(resolve => {
+    const steps = TOURS[name];
+    if (!tourEl) { const s = document.createElement('style'); s.textContent = TOUR_CSS; document.head.appendChild(s); }
+    tourEl = document.createElement('div'); tourEl.className = 'tour'; tourEl.setAttribute('role', 'dialog'); tourEl.setAttribute('aria-modal', 'true');
+    tourEl.innerHTML = '<div class="tour-spot none"></div><div class="tour-card" aria-live="polite"></div>';
+    document.body.appendChild(tourEl); document.body.classList.add('locked');
+    const spot = tourEl.querySelector('.tour-spot'), card = tourEl.querySelector('.tour-card');
+    let i = 0;
+    const end = how => { window.removeEventListener('resize', place); tourEl.remove(); tourEl = null; if (!openStack.length) document.body.classList.remove('locked'); resolve(how); };
+    const place = () => {
+      const st = steps[i], el = st.el && document.querySelector(st.el);
+      const r = el && el.getBoundingClientRect();
+      if (!r || !r.width) { spot.classList.add('none'); card.style.top = 'auto'; card.style.bottom = 'max(40px, calc(50% - 130px))'; return; }
+      spot.classList.remove('none');
+      const pad = 8, top = Math.max(8, r.top - pad), bot = Math.min(innerHeight - 8, r.bottom + pad);
+      Object.assign(spot.style, { left: r.left - pad + 'px', top: top + 'px', width: r.width + pad * 2 + 'px', height: bot - top + 'px', borderRadius: getComputedStyle(el).borderRadius === '50%' || r.width < 90 ? '999px' : '22px' });
+      const below = innerHeight - bot, ch = card.offsetHeight || 220;
+      if (below > ch + 24) { card.style.top = bot + 14 + 'px'; card.style.bottom = 'auto'; }
+      else if (top > ch + 24) { card.style.top = 'auto'; card.style.bottom = innerHeight - top + 14 + 'px'; }
+      else { card.style.top = 'auto'; card.style.bottom = '24px'; }
+    };
+    const show = () => {
+      const st = steps[i];
+      if (st.tab && document.body.dataset.tab !== st.tab) setTab(st.tab);
+      const el = st.el && document.querySelector(st.el);
+      if (el && getComputedStyle(el).position !== 'fixed' && !el.closest('.tabs,.fabs,.top')) { const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 260) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 90), behavior: 'auto' }); }
+      card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+      card.innerHTML = `${st.tag ? `<span class="tour-tag">${st.tag}</span>` : ''}<span class="tour-ic">${ic(st.ic)}</span><h4>${st.t}</h4><p>${st.p}</p>
+        <div class="tour-foot"><div class="tour-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>${st.end ? '' : '<button type="button" class="tour-skip" data-t="skip">Saltar</button>'}<button type="button" class="tour-next" data-t="next">${st.end ? (name === 'inicio' ? 'Empezar' : 'Entendido') : i === 0 ? 'Vamos' : 'Siguiente'}</button></div>`;
+      requestAnimationFrame(place);
+      setTimeout(() => { const b = card.querySelector('.tour-next'); if (b && !isTouch) b.focus(); }, 60);
+    };
+    tourEl.addEventListener('click', e => {
+      const b = e.target.closest('[data-t]');
+      if (!b) { if (e.target === tourEl || e.target.classList.contains('tour-spot')) return; return; }
+      if (b.dataset.t === 'skip') { end('skip'); return; }
+      if (i >= steps.length - 1) { end('done'); return; }
+      i++; show();
+    });
+    tourEl.addEventListener('keydown', e => { if (e.key === 'Escape') end('skip'); });
+    window.addEventListener('resize', place);
+    show();
+  });
+}
+
 /* ---------- Arranque ---------- */
 bindForm();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 setInterval(() => { if (!document.hidden && document.body.dataset.tab === 'amigos') refresh(); }, 60000);
 let lastUid = userId;
-setInterval(() => { if (userId !== lastUid) { lastUid = userId; resetIfUserChanged(); afterState(); refresh(true); } }, 1500);
+setInterval(() => {
+  if (userId !== lastUid) { lastUid = userId; resetIfUserChanged(); afterState(); refresh(true); }
+  else if (ready() && !A.t && !A.p) refresh(true);   // la cuenta acaba de estar lista (arranque rápido)
+}, 700);
 
 window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
@@ -1270,6 +1448,7 @@ window.Amigos = {
 };
 resetIfUserChanged();
 if (A.st) afterState();
+if (!CLOUD) maybeTour();
 refresh(true);
 // Tras elegir usuario desde un enlace de invitación, se envía la solicitud
 setInterval(() => { const u = ME() && lsGet(ck('pendingFriend'), ''); if (u) { lsSet(ck('pendingFriend'), ''); addUser(u); } }, 3000);

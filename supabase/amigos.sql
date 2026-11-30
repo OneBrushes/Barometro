@@ -508,6 +508,7 @@ begin
     'posts', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
         select jsonb_build_object('id', p.id, 'owner', p.owner, 'u', pr.username, 'place', p.place, 'type', p.type, 'address', p.address,
           'lat', p.lat, 'lon', p.lon, 'stars', p.stars, 'note', p.note, 'at', p.created_at, 'audience', p.audience,
+          'amount', p.amount, 'day', p.visit_date,
           'saves', (select count(*) from public.post_saves s where s.post_id = p.id),
           'saved', exists (select 1 from public.post_saves s where s.post_id = p.id and s.user_id = me)) as x
           from public.posts p join public.profiles pr on pr.user_id = p.owner
@@ -544,3 +545,79 @@ begin
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;
+
+-- Para comprobar si un usuario está libre al crear la cuenta (antes de tener sesión)
+grant execute on function public.username_free(text) to anon;
+
+-- v9 · Tablón: lo que gastaste (opcional, enlazado a un día) y editar tus publicaciones
+alter table public.posts add column if not exists amount numeric(10,2) check (amount is null or (amount >= 0 and amount < 100000));
+alter table public.posts add column if not exists visit_date date;
+
+create or replace function public.post_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pid uuid;
+begin
+  if (select count(*) from public.posts where owner = me and created_at > now() - interval '1 day') >= 30 then raise exception 'límite'; end if;
+  insert into public.posts (owner, place, type, address, lat, lon, stars, note, audience, amount, visit_date)
+  values (me, left(p->>'place', 60), coalesce(p->>'type', 'bar'), left(coalesce(p->>'address', ''), 120), (p->>'lat')::float8, (p->>'lon')::float8,
+          nullif(p->>'stars', '')::smallint, left(coalesce(p->>'note', ''), 140),
+          case when jsonb_typeof(p->'audience') = 'array' then (select array_agg((x #>> '{}')::uuid) from jsonb_array_elements(p->'audience') x) end,
+          nullif(p->>'amount', '')::numeric, nullif(p->>'visit_date', '')::date)
+  returning id into pid;
+  return pid;
+end $$;
+
+create or replace function public.post_update(pid uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.posts set
+    stars = nullif(p->>'stars', '')::smallint,
+    note = left(coalesce(p->>'note', ''), 140),
+    audience = case when jsonb_typeof(p->'audience') = 'array' then (select array_agg((x #>> '{}')::uuid) from jsonb_array_elements(p->'audience') x) end,
+    amount = nullif(p->>'amount', '')::numeric,
+    visit_date = nullif(p->>'visit_date', '')::date
+  where id = pid and owner = _me();
+end $$;
+revoke all on function public.post_update(uuid, jsonb) from public, anon;
+grant execute on function public.post_update(uuid, jsonb) to authenticated;
+
+-- v10 · Tutoriales vistos por cada cuenta ('inicio' = primera vez, 'novedades-amigos' = lo nuevo).
+-- 'forzar-todo' hace que vuelva a ver los dos (primero el de primera vez y después las novedades).
+alter table public.user_prefs add column if not exists tours text[] not null default '{}';
+
+-- v11 · Panel de administración: usuario y actividad de Amigos de cada persona
+create or replace function public.admin_overview() returns jsonb
+  language sql security definer set search_path = public, auth, storage stable as $$
+  select jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'storage_bytes', (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o),
+    'friendships', (select count(*) from public.friendships where status = 'accepted'),
+    'plans_total', (select count(*) from public.plans),
+    'outings_total', (select count(*) from public.outings),
+    'users', (select coalesce(jsonb_agg(u order by u.created_at desc), '[]'::jsonb) from (
+      select au.id, au.email, au.created_at, au.last_sign_in_at, au.banned_until,
+             coalesce(au.raw_app_meta_data->>'role', '') as role,
+             (select max(rt.updated_at) from auth.refresh_tokens rt where rt.user_id = au.id::text) as last_refresh,
+             (select max(v.updated_at) from public.visits v where v.user_id = au.id) as last_change,
+             (select count(*) from public.visits v where v.user_id = au.id) as visits,
+             (select count(*) from public.places p where p.user_id = au.id) as places,
+             (select count(*) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as files,
+             (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as file_bytes,
+             (select count(*) from auth.sessions s where s.user_id = au.id) as sessions,
+             (select count(*) from public.push_subscriptions ps where ps.user_id = au.id) as devices,
+             coalesce(up.installed, false) as installed, up.installed_platform, up.installed_seen_at, up.last_seen_at,
+             coalesce(up.morning_reminder, false) as morning_reminder,
+             coalesce(up.friend_push, true) as friend_push, coalesce(up.tours, '{}') as tours,
+             pr.username, coalesce(pr.searchable, true) as searchable,
+             (select count(*) from public.friendships f where f.status = 'accepted' and (f.a = au.id or f.b = au.id)) as friends,
+             (select count(*) from public.friendships f where f.status = 'pending' and f.b = au.id) as requests_in,
+             (select count(*) from public.outings o where o.owner = au.id) as outings,
+             (select count(*) from public.plans pl where pl.owner = au.id) as plans,
+             (select count(*) from public.posts po where po.owner = au.id) as posts,
+             (select count(*) from public.challenge_members cm where cm.user_id = au.id) as challenges,
+             (select coalesce(sum(v.amount), 0) from public.visits v where v.user_id = au.id and v.date >= date_trunc('month', current_date)) as month_spent,
+             (select count(*) from public.visits v where v.user_id = au.id and v.date >= date_trunc('month', current_date)) as month_visits,
+             (select max(v.date) from public.visits v where v.user_id = au.id) as last_visit
+      from auth.users au left join public.user_prefs up on up.user_id = au.id left join public.profiles pr on pr.user_id = au.id) u)
+  )
+$$;
+revoke all on function public.admin_overview() from public, anon, authenticated;
+grant execute on function public.admin_overview() to service_role;

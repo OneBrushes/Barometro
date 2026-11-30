@@ -91,7 +91,7 @@ h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
       <div class="tools" style="margin:0"><button class="btn" id="reload">↻ Actualizar</button><a class="btn" href="./">Abrir la app</a><button class="btn" id="logout">Salir</button></div>
     </div>
     <div class="stats" id="stats"></div>
-    <div class="tools"><input class="input" id="filter" placeholder="Buscar por email…"><span class="sub" id="count"></span></div>
+    <div class="tools"><input class="input" id="filter" placeholder="Buscar por email o @usuario…"><span class="sub" id="count"></span></div>
     <div class="users" id="users"></div>
   </div>
 </div>
@@ -274,6 +274,9 @@ async function load() {
   finally { $('#reload').disabled = false; }
 }
 function bar(v, max) { const p = Math.min(100, v / max * 100); return `<div class="bar ${p > 90 ? 'over' : p > 70 ? 'warn' : ''}"><b style="width:${Math.max(1, p)}%"></b></div>`; }
+const eurA = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
+const pl = (n, a, b) => `${n} ${+n === 1 ? a : b}`;
+const dayA = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 function render() {
   const us = data.users || [];
   const week = us.filter(u => lastUse(u) && Date.now() - new Date(lastUse(u)) < 7 * 864e5).length;
@@ -282,22 +285,27 @@ function render() {
     <div class="card stat"><div class="k">App instalada · avisos</div><div class="v">📲 ${us.filter(u => u.installed).length} · 🔔 ${us.filter(u => +u.devices > 0).length}</div><div class="s">de ${us.length} usuarios</div></div>
     <div class="card stat"><div class="k">Base de datos</div><div class="v">${fmtBytes(data.db_bytes)}</div><div class="s">de 500 MB del plan gratis</div>${bar(data.db_bytes, LIMIT_DB)}</div>
     <div class="card stat"><div class="k">Fotos</div><div class="v">${fmtBytes(data.storage_bytes)}</div><div class="s">de 1 GB del plan gratis</div>${bar(data.storage_bytes, LIMIT_FILES)}</div>
+    <div class="card stat"><div class="k">Amigos</div><div class="v">👥 ${us.filter(u => u.username).length}</div><div class="s">con usuario · ${pl(data.friendships || 0, 'amistad', 'amistades')} · ${pl(data.outings_total || 0, 'salida compartida', 'salidas compartidas')} · ${pl(data.plans_total || 0, 'plan', 'planes')}</div></div>
     <div class="card stat"><div class="k">Visitas apuntadas</div><div class="v">${us.reduce((a, u) => a + (+u.visits || 0), 0)}</div><div class="s">${us.reduce((a, u) => a + (+u.places || 0), 0)} sitios guardados</div></div>`;
   const q = $('#filter').value.trim().toLowerCase();
-  const list = us.filter(u => !q || (u.email || '').toLowerCase().includes(q)).sort((a, b) => String(lastUse(b) || '').localeCompare(String(lastUse(a) || '')));
+  const list = us.filter(u => !q || (u.email || '').toLowerCase().includes(q) || ('@' + (u.username || '')).includes(q.startsWith('@') ? q : '@' + q)).sort((a, b) => String(lastUse(b) || '').localeCompare(String(lastUse(a) || '')));
   $('#count').textContent = `${list.length} de ${us.length}`;
   $('#users').innerHTML = list.length ? list.map(u => {
     const isMe = u.id === me?.id, b = banned(u), lu = lastUse(u), active = lu && Date.now() - new Date(lu) < 7 * 864e5;
     return `<div class="card user" data-id="${u.id}">
-      <div class="uhead"><b>${esc(u.email)}</b>${u.role === 'admin' ? '<span class="tag admin">Admin</span>' : ''}${b ? '<span class="tag ban">Bloqueado</span>' : active ? '<span class="tag on">Activo</span>' : ''}${isMe ? '<span class="tag">Tú</span>' : ''}</div>
+      <div class="uhead"><b>${esc(u.email)}</b>${u.username ? `<span class="tag" style="text-transform:none;letter-spacing:0">@${esc(u.username)}</span>` : '<span class="tag" style="opacity:.65">Sin usuario</span>'}${u.role === 'admin' ? '<span class="tag admin">Admin</span>' : ''}${b ? '<span class="tag ban">Bloqueado</span>' : active ? '<span class="tag on">Activo</span>' : ''}${isMe ? '<span class="tag">Tú</span>' : ''}</div>
       <div class="meta">
         <div><small>Último uso</small><span title="${esc(fmtDate(lu))}">${ago(lu)}</span></div>
         <div><small>Alta</small><span>${fmtDate(u.created_at)}</span></div>
-        <div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span></div>
+        <div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span>${u.last_visit ? `<small style="font-weight:600">última salida ${dayA(u.last_visit)}</small>` : ''}</div>
+        <div><small>Este mes</small><span>${eurA(u.month_spent)} · ${u.month_visits} ${+u.month_visits === 1 ? 'visita' : 'visitas'}</span></div>
+        <div><small>Amigos</small><span>${u.username ? `👥 ${u.friends}${+u.requests_in ? ` · ${u.requests_in} ${+u.requests_in === 1 ? 'solicitud' : 'solicitudes'} sin responder` : ''}` : 'Aún no ha elegido usuario'}</span>${u.username && !u.searchable ? '<small style="font-weight:600">no se deja buscar</small>' : ''}</div>
+        <div><small>Comparte</small><span>${+u.outings || +u.plans || +u.posts || +u.challenges ? [+u.outings && pl(u.outings, 'salida', 'salidas'), +u.plans && pl(u.plans, 'plan', 'planes'), +u.posts && `${u.posts} en el tablón`, +u.challenges && pl(u.challenges, 'reto', 'retos')].filter(Boolean).join(' · ') : 'Nada todavía'}</span></div>
+        <div><small>Tutorial</small><span>${(u.tours || []).includes('forzar-todo') ? 'Pendiente (los dos)' : (u.tours || []).includes('novedades-amigos') ? '✅ Visto' : 'Aún no lo ha visto'}</span></div>
         <div><small>Fotos</small><span>${u.files} · ${fmtBytes(+u.file_bytes)}</span></div>
         <div><small>Sesiones abiertas</small><span>${u.sessions}</span></div>
         <div><small>App instalada</small><span>${u.installed ? `📲 Sí · ${esc(u.installed_platform || '')}` : 'No consta'}</span>${u.installed ? `<small style="font-weight:600">abierta ${ago(u.installed_seen_at)}</small>` : ''}</div>
-        <div><small>Notificaciones</small><span>${+u.devices ? `🔔 Sí · ${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}` : '🔕 No'}</span>${u.morning_reminder ? '<small style="font-weight:600">con recordatorio por la mañana</small>' : ''}</div>
+        <div><small>Notificaciones</small><span>${+u.devices ? `🔔 Sí · ${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}` : '🔕 No'}</span>${u.morning_reminder ? '<small style="font-weight:600">con recordatorio por la mañana</small>' : ''}${+u.devices && !u.friend_push ? '<small style="font-weight:600">sin avisos de amigos</small>' : ''}</div>
       </div>
       <div class="actions">
         <button class="btn sm" data-act="password">🔑 Nueva contraseña</button>
