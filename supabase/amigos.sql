@@ -621,3 +621,17 @@ create or replace function public.admin_overview() returns jsonb
 $$;
 revoke all on function public.admin_overview() from public, anon, authenticated;
 grant execute on function public.admin_overview() to service_role;
+
+-- v12 · Si alguien había dicho que iba y luego no, el aviso dice que se raja
+create or replace function public.plan_rsvp(pid uuid, resp text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans; prev text;
+begin
+  if resp not in ('yes', 'no', 'pending') then return; end if;
+  select * into pl from public.plans where id = pid;
+  select response into prev from public.plan_members where plan_id = pid and user_id = me;
+  update public.plan_members set response = resp, updated_at = now() where plan_id = pid and user_id = me;
+  if found and resp <> 'pending' and resp is distinct from prev and pl.owner <> me then
+    perform _notify(pl.owner, _uname(me) || case when resp = 'yes' then ' va' when prev = 'yes' then ' se raja' else ' no puede ir' end,
+      pl.place || coalesce(' · ' || _fdate(pl.day) || ' a las ' || pl.time, ''), './?plan=' || pid);
+  end if;
+end $$;
