@@ -2,7 +2,7 @@
   "name": "Notas",
   "short_name": "Notas",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "./?icono=notas",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF7F2",

@@ -2,7 +2,7 @@
   "name": "Barómetro",
   "short_name": "Barómetro",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "./?icono=tiempo",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF7F2",

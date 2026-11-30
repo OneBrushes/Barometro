@@ -1,13 +1,14 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v20';
+const CACHE = 'barometro-v21';
+const META = 'barometro-meta'; // aquí deja la app anotado qué icono se ha elegido (ver "Avisos discretos")
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== META).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -55,16 +56,22 @@ self.addEventListener('fetch', e => {
 });
 
 // ---------- Notificaciones push (aviso mensual del semáforo) ----------
+// Con un icono discreto elegido (El tiempo, Agenda, Notas, Gastos) el aviso llega con ese nombre e icono y sin decir de qué va.
+const DISCREET = ['tiempo', 'agenda', 'notas', 'gastos'];
+async function appIconChoice() {
+  try { const r = await (await caches.open(META)).match(self.location.origin + '/__appicon'); return r ? await r.json() : null; } catch (err) { return null; }
+}
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Barómetro', {
-    body: d.body || '',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    tag: d.tag || 'barometro',
-    data: { url: d.url || './' }
-  }));
+  e.waitUntil((async () => {
+    const c = await appIconChoice(), hide = !!(c && DISCREET.includes(c.k)), tag = d.tag || 'barometro';
+    const icon = hide ? `icon-${c.k}-192.png` : 'icon-192.png';
+    await self.registration.showNotification(hide ? (c.name || 'Aviso') : (d.title || 'Barómetro'), {
+      body: hide ? (/^semaforo/.test(tag) ? 'Tu resumen del mes está listo.' : /^diario/.test(tag) ? '¿Algo que apuntar de ayer?' : 'Tienes un aviso nuevo.') : (d.body || ''),
+      icon, badge: icon, tag, data: { url: d.url || './' }
+    });
+  })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

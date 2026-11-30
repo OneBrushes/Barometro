@@ -2,7 +2,7 @@
   "name": "Agenda",
   "short_name": "Agenda",
   "lang": "es",
-  "start_url": "./",
+  "start_url": "./?icono=agenda",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF7F2",

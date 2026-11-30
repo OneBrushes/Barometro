@@ -270,6 +270,28 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .appicon img{width:56px;height:56px;border-radius:14px;box-shadow:var(--shadow-sm);display:block}
 .appicon span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .appicon[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 2px var(--accent)}
+.forecast{margin-top:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.forecast b{color:var(--text);font-weight:800}
+.forecast.warn{color:var(--amber)}
+.fab-label small{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.2}
+.fab-opt.usual .fab-label{padding:6px 14px 7px;border-radius:17px;max-width:calc(100vw - 112px);overflow:hidden;text-overflow:ellipsis}
+.fabs.open .fab-opt.usual{transition-delay:.12s}
+.fabs.open .fab-opt.usual.u2{transition-delay:.16s}
+/* Bloqueo */
+.lock{position:fixed;inset:0;z-index:300;background:var(--bg);display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+.lock.curtain .lock-box{visibility:hidden}
+.lock-box{display:grid;justify-items:center;gap:16px;width:min(292px,100%)}
+.lock-ico{width:64px;height:64px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);display:grid;place-items:center;font-size:30px}
+.lock-t{font-size:17px;font-weight:800;text-align:center;min-height:1.5em;text-wrap:balance}
+.lock-dots{display:flex;gap:16px;padding:4px 0}
+.lock-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--faint);transition:background .12s,border-color .12s}
+.lock-dots i.on{background:var(--accent);border-color:var(--accent)}
+.lock-dots.shake{animation:shake .4s}
+.lock-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px;width:100%;margin-top:4px;justify-items:center}
+.lock-pad button{width:74px;height:74px;border-radius:50%;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);font-size:27px;font-weight:700;display:grid;place-items:center;transition:transform .1s,background .1s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lock-pad button:active{transform:scale(.93);background:var(--surface-2)}
+.lock-pad button.ghost{background:none;border-color:transparent;box-shadow:none;color:var(--muted)}
+.lock-pad button.off{visibility:hidden}
 /* ---------- Botones flotantes ---------- */
 .fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30;pointer-events:none}
 .fab-opt{position:relative;width:62px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:auto;-webkit-tap-highlight-color:transparent}
@@ -872,6 +894,20 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 </style>
 </head>
 <body>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Bloqueo">
+  <div class="lock-box">
+    <div class="lock-ico" aria-hidden="true"><i data-ic="candado"></i></div>
+    <p class="lock-t" id="lockTitle" aria-live="polite">Escribe tu código</p>
+    <div class="lock-dots" id="lockDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="lock-pad" id="lockPad">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" class="ghost off" id="lockBioKey" aria-label="Usar Face ID o huella"><i data-ic="faceid"></i></button><button type="button" data-k="0">0</button><button type="button" class="ghost" data-k="del" aria-label="Borrar"><i data-ic="retroceso"></i></button>
+    </div>
+    <button type="button" class="link-btn" id="lockForgot">He olvidado el código</button>
+    <button type="button" class="link-btn" id="lockCancel" hidden>Cancelar</button>
+  </div>
+</div>
+<script>try{if(JSON.parse(localStorage.getItem("barometro:lock")||"null"))document.getElementById("lock").hidden=false}catch(e){}</script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
@@ -924,6 +960,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
         <div class="eyebrow" id="sLabel">Gastado este mes</div>
         <div class="big" id="sTotal">0,00 €</div>
         <div class="cmp" id="sCmp"></div>
+        <div class="forecast" id="sForecast" hidden></div>
         <div class="limits" id="sLimits"></div>
       </section>
       <section class="card verdict neutral" id="verdict"></section>
@@ -985,6 +1022,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 </div>
 <div class="fab-backdrop" id="fabBackdrop" hidden></div>
 <div class="fabs" id="fabs">
+  <div id="fabUsuals" style="display:contents"></div>
   <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="bebida"></i></span></button>
   <button type="button" class="fab-opt fsec" id="fabCam" aria-label="Foto de la cuenta: crea la visita de hoy"><span class="fab-label">Foto de la cuenta</span><span class="fab fab-cam" aria-hidden="true">📷</span></button>
   <button type="button" class="fab-opt" id="fabAdd" title="Añadir (N: nueva visita)" aria-label="Añadir" aria-expanded="false"><span class="fab-label">Nueva visita</span><span class="fab fab-main" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
@@ -1211,6 +1249,15 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
         <p class="set-note" id="appIconHow" hidden></p>
         <button type="button" class="btn soft" id="appIconCopy" hidden>🔗 Copiar enlace para Safari</button>
       </div>
+      <div class="set-group">
+        <h4><i data-ic="candado"></i> Bloqueo</h4>
+        <p class="set-note" id="lockInfo"></p>
+        <div class="set-btns">
+          <button type="button" class="btn soft" id="lockSet">Poner un código</button>
+          <button type="button" class="btn soft" id="lockOff" hidden>Quitar bloqueo</button>
+        </div>
+        <label class="set-row toggle-row" id="lockBioRow" hidden><span>Usar Face ID o huella<small class="set-note">Para no escribir el código cada vez</small></span><input type="checkbox" id="lockBioToggle"></label>
+      </div>
       <div class="set-group" id="pushGroup" hidden>
         <h4>🔔 Aviso mensual del semáforo</h4>
         <p class="set-note" id="pushInfo"></p>
@@ -1410,7 +1457,11 @@ const ICONS = {
   copiar: '<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h2"/>',
   angel: '<ellipse style="stroke:var(--i-oro)" cx="12" cy="3.6" rx="4.6" ry="1.5"/><circle class="fs" style="--c:var(--i-sol)" cx="12" cy="14" r="7.5"/><path class="onb" d="M8.3 13a1.3 1.3 0 0 1 2.4 0M13.3 13a1.3 1.3 0 0 1 2.4 0M8.8 16.2a4 4 0 0 0 6.4 0"/>',
   guino: '<circle class="fs" style="--c:var(--i-sol)" cx="12" cy="12" r="8.5"/><path class="onb" d="M9 10.2v.9M13.4 10.8l2.6-.9M8.2 14.2a4.3 4.3 0 0 0 7.6 0"/>',
-  aplauso: '<g transform="rotate(-26 12 15)"><rect class="ss" x="5.6" y="9" width="6.4" height="11.5" rx="3"/></g><g transform="rotate(26 12 15)"><rect class="ss" x="12" y="9" width="6.4" height="11.5" rx="3"/></g><path d="M12 2.5v3M7 3.8l1.5 2.6M17 3.8l-1.5 2.6"/>'
+  aplauso: '<g transform="rotate(-26 12 15)"><rect class="ss" x="5.6" y="9" width="6.4" height="11.5" rx="3"/></g><g transform="rotate(26 12 15)"><rect class="ss" x="12" y="9" width="6.4" height="11.5" rx="3"/></g><path d="M12 2.5v3M7 3.8l1.5 2.6M17 3.8l-1.5 2.6"/>',
+  evolucion: '<rect class="fs" x="4" y="13" width="3.4" height="7.5" rx="1"/><rect class="fs" x="10.3" y="8" width="3.4" height="12.5" rx="1"/><rect class="fs" x="16.6" y="3.5" width="3.4" height="17" rx="1"/>',
+  candado: '<rect class="ss" x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2.5"/>',
+  faceid: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5V11M15 9.5V11M12 9.5V13h-1M9 15.5a4.2 4.2 0 0 0 6 0"/>',
+  retroceso: '<path d="M9 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-6-6z"/><path d="M12.5 10l4 4M16.5 10l-4 4"/>'
 };
 // Un carácter privado por icono, para escribirlo dentro de un texto: `${IC.verde} Vas bien`
 const IC = {};
@@ -1919,6 +1970,7 @@ function renderSummary() {
   $('#sCmp').innerHTML = deltaHtml(st.total, st.prev.total, 'gasto') + deltaHtml(st.count, st.prev.count, 'visitas') +
     `<span>vs ${st.prev.month}${st.prev.samePeriod ? ' (mismo periodo)' : ''}</span>`;
 
+  renderForecast(st);
   $('#sVisits').textContent = st.count;
   const pc = n => st.count ? n / st.count * 100 + '%' : '0';
   $('#rBar').style.width = pc(st.bars); $('#rRest').style.width = pc(st.rests); $('#rClub').style.width = pc(st.clubs);
@@ -1973,7 +2025,7 @@ function renderSummary() {
     (st.isFuture ? '' : `<span class="pill ${v.cls}">${v.ic} ${perWk(st.perWeek)}/sem</span>`) +
     (over ? '<span class="pill red">💸 límite</span>' : '');
 }
-function render(dir = 0, popKey = null) { renderCalendar(dir, popKey); renderSummary(); renderExtras(); }
+function render(dir = 0, popKey = null) { renderCalendar(dir, popKey); renderSummary(); renderExtras(); renderUsuals(); }
 
 function changeMonth(delta) {
   let m = view.m + delta, y = view.y;
@@ -2361,7 +2413,7 @@ function openSettings() {
   $('#adminGroup').hidden = !isAdmin;
   openModal(settingsModal);
 }
-$('#settingsBtn').addEventListener('click', openSettings);
+$('#settingsBtn').addEventListener('click', () => { openSettings(); renderLockUI(); });
 
 // Garantiza ids UUID (necesarios en la base de datos); mueve la foto si cambia el id
 async function ensureUuid(v, photoMap) {
@@ -2905,12 +2957,53 @@ async function photonReverse(lat, lon, radiusKm, limit) {
   return (d.features || []).map(f => photonToPlace(f, { lat, lon })).filter(x => x.name && !seen.has(norm(x.name)) && seen.add(norm(x.name))).sort((a, b) => a.dist - b.dist);
 }
 const searchBias = () => lastPos || state.places.find(p => p.lat != null) || null;
-async function photonSearch(q, bias, tags, limit) {
+async function photonQuery(q, bias, tags, limit) {
   const params = new URLSearchParams({ q, limit: String(limit), lang: 'default' });
   if (bias) { params.set('lat', String(bias.lat)); params.set('lon', String(bias.lon)); }
   const r = await withTimeout(fetch(PHOTON + '?' + params + tags.map(x => '&osm_tag=' + x).join('')), 10000);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return ((await r.json()).features || []).map(f => photonToPlace(f, bias)).filter(x => x.name || !tags.length);
+}
+// Reserva del buscador: si el principal no responde, se pregunta por nombre a los servidores de Overpass (los mismos datos de OpenStreetMap)
+// en un radio alrededor de tu zona. Quien conteste primero gana. Sin zona conocida no hay reserva.
+const OVERPASS_SEARCH = [...OVERPASS, 'https://overpass.kumi.systems/api/interpreter'];
+const RX_ACCENTS = { a: '[aáàâä]', e: '[eéèêë]', i: '[iíìîï]', o: '[oóòôö]', u: '[uúùûü]', n: '[nñ]', c: '[cç]' };
+async function overpassSearch(q, bias, tags, limit) {
+  const words = norm(q).split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (!bias || !words.length) throw new Error('sin zona');
+  const rx = words.map(w => [...w].map(ch => RX_ACCENTS[ch] || ch).join('')).join('.*');
+  const byKey = {};
+  tags.forEach(t => { const [k, v] = t.split(':'); (byKey[k] = byKey[k] || []).push(v); });
+  const filters = tags.length ? Object.entries(byKey).map(([k, vs]) => vs.every(Boolean) ? `["${k}"~"^(${vs.join('|')})$"]` : `["${k}"]`) : [''];
+  const around = `(around:${tags.length ? 15000 : 8000},${(+bias.lat).toFixed(5)},${(+bias.lon).toFixed(5)})`;
+  const query = `[out:json][timeout:10];(${filters.map(x => `nwr["name"~"${rx}",i]${x}${around};`).join('')});out center tags ${limit * 2};`;
+  const ask = async url => {
+    const r = await withTimeout(fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }), 12000);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  };
+  const data = await Promise.any(OVERPASS_SEARCH.map(ask)), seen = new Set();
+  return (data.elements || []).map(e => {
+    const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, kind = t.amenity || t.tourism || t.leisure || t.shop || t.craft || t.club || '';
+    return { name: String(t.name || '').slice(0, 60), type: poiType(kind), kind, isPoi: !!kind, lat, lon, osmId: e.type[0] + e.id,
+             address: [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ').slice(0, 120),
+             dist: lat != null ? distM(bias.lat, bias.lon, lat, lon) : null };
+  }).filter(x => x.name && x.lat != null && !seen.has(x.osmId) && seen.add(x.osmId)).sort((a, b) => a.dist - b.dist).slice(0, limit);
+}
+// El principal y la reserva compiten: la reserva solo arranca si el principal falla o lleva 3,5 s sin contestar, y vale la respuesta que llegue antes.
+// Así, cuando el principal va bien no se molesta a nadie más, y cuando va lento o está caído no te quedas esperando.
+async function photonSearch(q, bias, tags, limit) {
+  const main = photonQuery(q, bias, tags, limit);
+  if (!bias) return main;
+  let started = false, done, fail;
+  const backup = new Promise((res, rej) => { done = res; fail = rej; });
+  // una respuesta vacía de la reserva no tapa a la del principal: solo vale si el principal acaba fallando
+  const start = () => { if (!started) { started = true; overpassSearch(q, bias, tags, limit).then(list => { if (list.length) done(list); else main.catch(() => done(list)); }, fail); } };
+  const timer = setTimeout(start, 3500);
+  main.then(() => clearTimeout(timer), start);
+  try { return await Promise.any([main, backup]); }
+  catch (e) { throw (e.errors && e.errors[0]) || e; }
+  finally { clearTimeout(timer); }
 }
 const FOOD_Q = FOOD_TAGS.map(x => 'amenity:' + x);
 // Si hay resultados razonablemente cerca, se descartan los de otros países
@@ -4317,6 +4410,7 @@ function applyPrefs() {
   $$('#accentSw [data-accent-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentOpt === p.accent)));
   const ai = window.applyAppIcon ? window.applyAppIcon() : 'auto';
   $$('#appIconRow [data-appicon]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.appicon === ai)));
+  tellSwAppIcon(ai);
   requestAnimationFrame(() => { const m = $('#themeColor'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#F3EEE7'; });
 }
 function setPref(k, v) {
@@ -4338,19 +4432,22 @@ function showAppIconHow(b) {
     ? `Para verlo hay que volver a añadir la app: <b>1.</b> copia el enlace de abajo, <b>2.</b> quita esta app de la pantalla de inicio, <b>3.</b> abre el enlace en Safari y añádela otra vez. Se llamará «${name}». ${typeof CLOUD !== 'undefined' && CLOUD ? 'Tendrás que entrar de nuevo con tu cuenta; tus visitas siguen en la nube.' : 'Antes exporta una copia más abajo: sin cuenta, los datos se borran al quitar la app.'}`
     : `Elegido. Añade ahora la app a la pantalla de inicio y saldrá con este icono y el nombre «${name}». Si ya la tenías puesta, quita antes la anterior.`;
 }
-$('#appIconRow').addEventListener('click', e => { const b = e.target.closest('[data-appicon]'); if (!b) return; setPref('appIcon', b.dataset.appicon); showAppIconHow(b); });
+$('#appIconRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-appicon]'); if (!b) return;
+  setPref('appIcon', b.dataset.appicon); showAppIconHow(b);
+  // en el navegador la elección se deja también en la dirección, por si el móvil añade la app con la dirección que tiene delante
+  if (!isStandalone()) try { history.replaceState(null, '', appIconUrl(b.dataset.appicon) + location.hash); } catch (err) {}
+});
 $('#appIconCopy').addEventListener('click', async e => {
   const url = e.currentTarget.dataset.url;
   try { await navigator.clipboard.writeText(url); toast('🔗 Enlace copiado: ábrelo en Safari'); } catch (err) { prompt('Copia este enlace y ábrelo en Safari:', url); }
 });
-(function () { // llegada desde el enlace ?icono=…
-  const q = new URLSearchParams(location.search), k = q.get('icono');
-  if (!k) return;
-  q.delete('icono'); const rest = q.toString();
-  try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) {}
-  const b = $(`#appIconRow [data-appicon="${CSS.escape(k)}"]`); if (!b) return;
+(function () { // llegada con ?icono=… : desde el enlace copiado o al abrir la app instalada con un icono discreto (su manifiesto arranca así)
+  const k = new URLSearchParams(location.search).get('icono');
+  const b = k && $(`#appIconRow [data-appicon="${CSS.escape(k)}"]`);
+  if (!b || getPrefs().appIcon === k) return;
   setPref('appIcon', k);
-  setTimeout(() => toast(`🏷️ Icono «${b.querySelector('span').textContent}» listo: añade la app a la pantalla de inicio`), 900);
+  if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)) setTimeout(() => toast(`🏷️ Icono «${b.querySelector('span').textContent}» listo: añade la app a la pantalla de inicio`), 900);
 })();
 
 /* ---------- Acceso con Apple / Google / GitHub (solo los activados en Supabase) ---------- */
@@ -4475,6 +4572,190 @@ $('#lockCopy').addEventListener('click', async () => {
 
 // Enlaces directos: ?nueva=1 abre "Nueva visita" de hoy · ?foto=1 lo abre listo para la foto
 let deepLinkDone = false;
+/* ---------- Previsión de fin de mes ---------- */
+// Solo en el mes en curso y a partir del día 5 (antes, un par de salidas disparan la cuenta)
+function renderForecast(st) {
+  const el = $('#sForecast'), dim = daysIn(view.y, view.m), day = st.elapsedDays;
+  if (!st.isCurrent || !(st.total > 0) || day < 5 || day >= dim) { el.hidden = true; return; }
+  const k = dim / day, total = Math.round(st.total * k / 5) * 5;
+  const over = TYPE_KEYS.filter(t => LIMITS[t] && st.spend[t] <= LIMITS[t] && st.spend[t] * k > LIMITS[t]);
+  el.hidden = false; el.classList.toggle('warn', over.length > 0);
+  el.innerHTML = `${IC.evolucion} A este ritmo acabarás ${MONTHS[view.m]} en unos <b>${fmtNum(total, 0)} €</b>` +
+    (over.length ? ` y te pasarías del límite de ${over.map(t => TYPE_PLURAL[t]).join(' y ')}` : '');
+}
+
+/* ---------- "Lo de siempre": tus sitios habituales en el "+", apuntados con un toque ---------- */
+// Habitual = sitio con 2 o más visitas con importe; se propone el importe mediano de las 5 últimas y el tipo más repetido
+function usuals() {
+  const since = Date.now() - 120 * 864e5, g = new Map();
+  for (const v of state.visits) {
+    if (v.pending || !(v.amount > 0) || !v.place || v.split === 'guest') continue;
+    const k = norm(v.place), o = g.get(k) || { n: 0, recent: 0, list: [], types: {} };
+    o.n++; if (parseYmd(v.date) >= since) o.recent++;
+    o.list.push(v); o.types[v.type] = (o.types[v.type] || 0) + 1; g.set(k, o);
+  }
+  return [...g.values()].filter(o => o.n >= 2).map(o => {
+    const last = o.list.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).slice(0, 5);
+    const am = last.map(v => v.amount).sort((a, b) => a - b);
+    return { place: last[0].place, type: Object.keys(o.types).sort((a, b) => o.types[b] - o.types[a])[0], amount: am[Math.floor((am.length - 1) / 2)], score: o.recent * 2 + o.n, when: last[0].date };
+  }).sort((a, b) => b.score - a.score || b.when.localeCompare(a.when)).slice(0, 2);
+}
+function renderUsuals() {
+  const list = renderUsuals.list = usuals(), box = $('#fabUsuals');
+  const sig = JSON.stringify(list);
+  if (renderUsuals.sig === sig) return;
+  renderUsuals.sig = sig;
+  // en la página van de arriba abajo, así que el más habitual (el 0) queda el último, pegado a las otras opciones
+  box.innerHTML = list.map((u, i) => `<button type="button" class="fab-opt fsec usual${i ? ' u2' : ''}" data-usual="${i}" style="--fab-dy:${197 + i * 64}px" aria-label="Lo de siempre: ${esc(u.place)}, ${eur(u.amount)}"><span class="fab-label"><small>Lo de siempre</small>${esc(u.place)} · ${eur(u.amount)}</span><span class="fab fab-cam" aria-hidden="true">${TYPES[u.type].icon}</span></button>`).reverse().join('');
+}
+function quickUsual(i) {
+  const u = (renderUsuals.list || [])[i]; if (!u) return;
+  const date = todayYmd(), before = spendByType(date.slice(0, 7));
+  const v = sanitizeVisit({ id: uid(), date, type: u.type, amount: u.amount, place: u.place, createdAt: Date.now(), moment: momentFor() });
+  v.placeId = ensurePlace(u.place, { type: u.type });
+  state.visits.push(v); state.lastType = u.type;
+  if (!persist()) return;
+  sync.push({ kind: 'upsert', v: { ...v } });
+  const d = parseYmd(date); view = { y: d.getFullYear(), m: d.getMonth() };
+  render(0, date);
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  const alerts = [...checkLimitAlerts(before, date), ...weekAlerts(date, true)];
+  toast(alerts.length ? alerts.join(' · ') : `${TYPES[u.type].icon} ${u.place} · ${eur(u.amount)} apuntado`, 'Deshacer', () => deleteVisit(v.id));
+}
+$('#fabUsuals').addEventListener('click', e => { const b = e.target.closest('[data-usual]'); if (!b) return; setFabMenu(false); quickUsual(+b.dataset.usual); });
+
+/* ---------- Avisos discretos ---------- */
+// El icono elegido se deja anotado donde el service worker puede leerlo, para que los avisos lleguen con ese nombre y sin contar de qué van
+function tellSwAppIcon(k) {
+  if (tellSwAppIcon.last === k || !('caches' in window)) return;
+  tellSwAppIcon.last = k;
+  const b = $(`#appIconRow [data-appicon="${k}"]`), name = b ? b.dataset.appname : 'Barómetro';
+  caches.open('barometro-meta').then(c => c.put(new Request(location.origin + '/__appicon'), new Response(JSON.stringify({ k, name }), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+}
+
+/* ---------- Bloqueo con código (y Face ID o huella) ---------- */
+// Es una cortina para que quien coja el móvil no vea tus salidas: el código se guarda en este dispositivo (cifrado con hash) y no viaja a la nube.
+const LOCK_KEY = 'barometro:lock';
+const getLock = () => { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch (e) { return null; } };
+const setLock = v => { try { if (v) localStorage.setItem(LOCK_KEY, JSON.stringify(v)); else localStorage.removeItem(LOCK_KEY); } catch (e) {} };
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const randBytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function pinHash(salt, pin) {
+  const txt = salt + ':' + pin;
+  if (crypto.subtle) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  let h = 5381; for (const c of txt) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return 'x' + h.toString(16);
+}
+const lockEl = $('#lock');
+const lk = { mode: null, buf: '', first: '', fails: 0, until: 0, then: null, away: 0, bioBusy: false };
+const LOCK_TEXT = { unlock: 'Escribe tu código', verify: 'Escribe tu código actual', set1: 'Elige un código de 4 cifras', set2: 'Repítelo para confirmar' };
+function lockRender(msg) {
+  const L = getLock();
+  $('#lockTitle').textContent = msg || LOCK_TEXT[lk.mode] || '';
+  $$('#lockDots i').forEach((d, i) => d.classList.toggle('on', i < lk.buf.length));
+  $('#lockBioKey').classList.toggle('off', !(lk.mode === 'unlock' && L && L.bio));
+  $('#lockForgot').hidden = lk.mode !== 'unlock';
+  $('#lockCancel').hidden = lk.mode === 'unlock';
+}
+function lockShow(mode, then) {
+  Object.assign(lk, { mode, buf: '', first: '', then: then || null });
+  lockEl.hidden = false; lockEl.classList.remove('curtain'); lockRender();
+  if (mode === 'unlock') lockBio(true);
+}
+function lockHide() { lockEl.hidden = true; lockEl.classList.remove('curtain'); Object.assign(lk, { mode: null, buf: '', then: null }); }
+function lockShake() { const d = $('#lockDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {} }
+function lockOpen() { lk.fails = 0; const then = lk.then; lockHide(); if (then) then(); }
+async function lockKey(k) {
+  if (!lk.mode) return;
+  if (k === 'del') { lk.buf = lk.buf.slice(0, -1); return lockRender(); }
+  if (Date.now() < lk.until) return lockRender(`Demasiados intentos. Espera ${Math.ceil((lk.until - Date.now()) / 1000)} s`);
+  if (lk.buf.length >= 4) return;
+  lk.buf += k; lockRender();
+  if (lk.buf.length < 4) return;
+  const pin = lk.buf, mode = lk.mode;
+  await new Promise(r => setTimeout(r, 130));
+  if (lk.mode !== mode) return;
+  if (mode === 'set1') { Object.assign(lk, { first: pin, mode: 'set2', buf: '' }); return lockRender(); }
+  if (mode === 'set2') {
+    if (pin !== lk.first) { Object.assign(lk, { mode: 'set1', buf: '' }); lockShake(); return lockRender('No coinciden. Elige un código de 4 cifras'); }
+    const salt = b64(randBytes(12)), old = getLock();
+    setLock({ salt, hash: await pinHash(salt, pin), bio: old ? old.bio : null });
+    lockHide(); renderLockUI(); toast(IC.candado + ' Bloqueo activado'); return;
+  }
+  const L = getLock();
+  if (!L || await pinHash(L.salt, pin) === L.hash) return lockOpen();
+  lk.fails++; lk.buf = ''; lockShake();
+  if (lk.fails >= 5) { lk.until = Date.now() + 30000; lk.fails = 0; }
+  lockRender(lk.until > Date.now() ? 'Demasiados intentos. Espera 30 s' : 'Código incorrecto');
+}
+// Face ID o huella: una llave de acceso del propio dispositivo; aquí solo se comprueba que el móvil te reconoce
+const bioSupported = async () => { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } };
+async function bioCreate() {
+  const c = await navigator.credentials.create({ publicKey: {
+    challenge: randBytes(32), rp: { name: document.title.split(' ·')[0] || 'App' }, user: { id: randBytes(16), name: 'bloqueo', displayName: 'Bloqueo de la app' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
+  return b64(c.rawId);
+}
+async function bioCheck(id) {
+  await navigator.credentials.get({ publicKey: { challenge: randBytes(32), allowCredentials: [{ type: 'public-key', id: unb64(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+}
+async function lockBio(auto) {
+  const L = getLock();
+  if (!L || !L.bio || lk.bioBusy || lk.mode !== 'unlock') return;
+  lk.bioBusy = true;
+  try { await bioCheck(L.bio); if (lk.mode === 'unlock') lockOpen(); }
+  catch (e) { if (!auto && lk.mode === 'unlock') lockRender('No se ha podido comprobar. Usa el código'); }
+  finally { lk.bioBusy = false; }
+}
+$('#lockPad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) lockKey(b.dataset.k); else if (b.id === 'lockBioKey') lockBio(false);
+});
+$('#lockCancel').addEventListener('click', lockHide);
+$('#lockForgot').addEventListener('click', async () => {
+  if (CLOUD && !userId) { setLock(null); lockHide(); renderLockUI(); return; }   // sin sesión abierta no hay nada que proteger
+  const cloud = CLOUD && userId;
+  if (!confirm(cloud ? 'Se quitará el bloqueo y se cerrará la sesión en este dispositivo. Al entrar con tu contraseña vuelven tus datos. ¿Seguir?'
+                     : 'Sin cuenta no hay forma de recuperar el código: se borrarán las visitas guardadas en este dispositivo. ¿Borrarlo todo?')) return;
+  setLock(null);
+  if (!cloud) { try { localStorage.removeItem('barometro:v1'); indexedDB.deleteDatabase('barometro'); } catch (e) {} location.reload(); return; }
+  try { await disablePush({ silent: true }); } catch (e) {}
+  try { await sb.auth.signOut(); } catch (e) {}
+  if (userId) endSession();
+  lockHide(); renderLockUI();
+});
+document.addEventListener('keydown', e => {
+  if (lockEl.hidden || lockEl.classList.contains('curtain')) return;
+  e.stopImmediatePropagation();
+  if (/^\d$/.test(e.key)) lockKey(e.key); else if (e.key === 'Backspace') lockKey('del'); else if (e.key === 'Escape' && lk.mode !== 'unlock') lockHide();
+  if (e.key !== 'Tab') e.preventDefault();
+}, true);
+// Al salir de la app se corre la cortina (para la vista de apps abiertas); al volver, pide el código solo si ha pasado más de un minuto
+document.addEventListener('visibilitychange', () => {
+  if (!getLock()) return;
+  if (document.hidden) { lk.away = Date.now(); if (lockEl.hidden) { lockEl.hidden = false; lockEl.classList.add('curtain'); } }
+  else if (lockEl.classList.contains('curtain')) { if (Date.now() - lk.away > 60000) lockShow('unlock'); else lockHide(); }
+});
+async function renderLockUI() {
+  const L = getLock();
+  $('#lockInfo').textContent = L ? 'Activado: la app pide el código al abrirla y al volver tras más de un minuto fuera.' : 'Pide un código de 4 cifras al abrir la app, para que nadie más vea tus salidas.';
+  $('#lockSet').textContent = L ? 'Cambiar código' : 'Poner un código';
+  $('#lockOff').hidden = !L;
+  $('#lockBioToggle').checked = !!(L && L.bio);
+  $('#lockBioRow').hidden = !(L && await bioSupported());
+}
+$('#lockSet').addEventListener('click', () => { if (getLock()) lockShow('verify', () => lockShow('set1')); else lockShow('set1'); });
+$('#lockOff').addEventListener('click', () => lockShow('verify', () => { setLock(null); renderLockUI(); toast('Bloqueo quitado'); }));
+$('#lockBioToggle').addEventListener('change', async e => {
+  const L = getLock(); if (!L) return;
+  if (!e.target.checked) { L.bio = null; setLock(L); return; }
+  try { L.bio = await bioCreate(); setLock(L); toast(IC.faceid + ' Listo: la próxima vez bastará con Face ID o tu huella'); }
+  catch (err) { e.target.checked = false; toast('⚠️ No se ha podido activar en este dispositivo. Seguirá pidiendo el código.'); }
+});
+if (getLock()) lockShow('unlock'); else lockEl.hidden = true;
+renderLockUI();
+
 function handleDeepLink() {
   if (deepLinkDone) return;
   const q = new URLSearchParams(location.search);
