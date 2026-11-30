@@ -50,6 +50,7 @@
 :root{
   --bg:#FAF7F2; --surface:#FFFFFF; --surface-2:#F5EFE6; --surface-3:#ECE3D6;
   --text:#1E1914; --muted:#7C7064; --faint:#B5A998; --border:#EDE5D9;
+  --i-birra:#F2A20C; --i-cafe:#8A5A2E; --i-sol:#F5B301; --i-tarde:#F0802B; --i-luna:#EFCB5B; --i-tinto:#A61E3A; --i-blanco:#E3C24F; --i-oro:#FFB800; --i-go:#15A34A; --i-wait:#E08A00; --i-stop:#DC2626;
   --accent:var(--acc-l); --accent-2:var(--acc2); --on-accent:var(--on-acc);
   --accent-soft:color-mix(in srgb, var(--accent) 14%, #FFFFFF);
   --accent-ring:color-mix(in srgb, var(--accent) 28%, transparent);
@@ -73,6 +74,7 @@
   :root:not([data-theme="light"]){
     --bg:#13100D; --surface:#1C1814; --surface-2:#25201A; --surface-3:#30291F;
     --text:#F6EFE5; --muted:#AA9D8C; --faint:#6F6457; --border:#2D271F;
+    --i-birra:#FBBF24; --i-cafe:#B98552; --i-sol:#FFCB2E; --i-tarde:#FF9550; --i-luna:#F5DC86; --i-tinto:#D2475F; --i-blanco:#F1DC8A; --i-oro:#FFC933; --i-go:#4ADE80; --i-wait:#FBBF24; --i-stop:#F87171;
     --accent:var(--acc-d); --accent-soft:color-mix(in srgb, var(--accent) 13%, transparent); --accent-ring:color-mix(in srgb, var(--accent) 30%, transparent);
     --h1:color-mix(in srgb, var(--accent) 13%, transparent); --h2:color-mix(in srgb, var(--accent) 25%, transparent);
     --h3:color-mix(in srgb, var(--accent) 42%, transparent); --h4:color-mix(in srgb, var(--accent-2) 66%, transparent);
@@ -90,6 +92,7 @@
 :root[data-theme="dark"]{
   --bg:#13100D; --surface:#1C1814; --surface-2:#25201A; --surface-3:#30291F;
   --text:#F6EFE5; --muted:#AA9D8C; --faint:#6F6457; --border:#2D271F;
+    --i-birra:#FBBF24; --i-cafe:#B98552; --i-sol:#FFCB2E; --i-tarde:#FF9550; --i-luna:#F5DC86; --i-tinto:#D2475F; --i-blanco:#F1DC8A; --i-oro:#FFC933; --i-go:#4ADE80; --i-wait:#FBBF24; --i-stop:#F87171;
   --accent:var(--acc-d); --accent-soft:color-mix(in srgb, var(--accent) 13%, transparent); --accent-ring:color-mix(in srgb, var(--accent) 30%, transparent);
   --h1:color-mix(in srgb, var(--accent) 13%, transparent); --h2:color-mix(in srgb, var(--accent) 25%, transparent);
   --h3:color-mix(in srgb, var(--accent) 42%, transparent); --h4:color-mix(in srgb, var(--accent-2) 66%, transparent);
@@ -234,6 +237,23 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .split.split3{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:10px;font-size:13px}
 .split.split3 span{white-space:nowrap}
 
+/* ---------- Iconos propios ---------- */
+.ic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;pointer-events:none}
+.ic .f{fill:var(--c,var(--accent));stroke:none}
+.ic .s{fill:var(--c,var(--accent));fill-opacity:.3;stroke:none}
+.ic .fs{fill:var(--c,var(--accent))}
+.ic .ss{fill:var(--c,var(--accent));fill-opacity:.3}
+.ic .fc{fill:currentColor}
+.ic .on{stroke:var(--on-accent)}
+.ic .onb{stroke:#2A1900}
+.ic .dim{stroke-width:1.2;opacity:.45}
+/* Sobre un fondo del color de la app, el relleno pasa a ser una sombra del propio trazo para que no se pierda */
+:is(.btn.primary,.logo,.chip.tag[aria-pressed="true"],.people button[aria-pressed="true"],.pills button[aria-pressed="true"]) .ic :is(.f,.s,.fs,.ss){fill:currentColor;fill-opacity:.26}
+:is(.btn.primary,.logo,.chip.tag[aria-pressed="true"],.people button[aria-pressed="true"],.pills button[aria-pressed="true"]) .ic :is(.on,.onb){stroke:currentColor}
+.logo{color:var(--on-accent)}.logo .ic{width:1.25em;height:1.25em}
+.pin span{color:var(--text)}.pin.fav span{color:#2A1900}
+.day .icons .ic{width:1.15em;height:1.15em}
+.type-btn span .ic,.dp-add span .ic,.food-add span .ic,.visit .vi .ic,.fab .ic,.icon-btn .ic,.banner-ico .ic{vertical-align:middle}
 /* ---------- Botones flotantes ---------- */
 .fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30;pointer-events:none}
 .fab-opt{position:relative;width:62px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:auto;-webkit-tap-highlight-color:transparent}
@@ -391,7 +411,8 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
   box-shadow:var(--shadow-lg);transition:transform .3s var(--ease),opacity .2s;max-width:calc(100vw - 32px);pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
 .toast.show button{pointer-events:auto}
-.toast button{font-weight:800;padding:4px 6px}
+.toast{width:max-content}
+.toast button{font-weight:800;padding:4px 6px;white-space:nowrap}
 .toast button{color:var(--toast-action)}
 @media (max-width:600px){.toast{bottom:calc(100px + env(safe-area-inset-bottom))}}
 body.locked .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-30px)}
@@ -924,7 +945,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
             <button type="button" data-pf="want" aria-pressed="false">📌 Quiero ir</button>
           </div></div>
         <div class="want-add" id="wantAdd" hidden>
-          <input class="input" id="wantInput" type="text" placeholder="📌 Busca un sitio o pega su enlace de Google Maps" autocomplete="off" autocapitalize="words">
+          <input class="input" id="wantInput" type="text" placeholder="Busca un sitio o pega su enlace de Google Maps" autocomplete="off" autocapitalize="words">
           <div class="msugg" id="wantSugg" hidden></div>
         </div>
         <div id="placeMapWrap"><div class="pmap" id="placeMap"></div><p class="sec-sub" id="mapNote"></p></div>
@@ -934,7 +955,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
       <section class="card sec year-card" aria-label="Resumen del año">
         <div class="year-cta">
           <div><h3 id="yearCtaTitle">Tu año en el bar</h3><p class="sec-sub">Cuánto gastaste, tu sitio favorito, tu peor mes… listo para compartir.</p></div>
-          <button type="button" class="btn primary" id="yearBtn">🎉 Ver resumen</button>
+          <button type="button" class="btn primary" id="yearBtn">🏆 Ver resumen</button>
         </div>
       </section>
     </div>
@@ -948,7 +969,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 </div>
 <div class="fab-backdrop" id="fabBackdrop" hidden></div>
 <div class="fabs" id="fabs">
-  <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true">🍻</span></button>
+  <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="bebida"></i></span></button>
   <button type="button" class="fab-opt fsec" id="fabCam" aria-label="Foto de la cuenta: crea la visita de hoy"><span class="fab-label">Foto de la cuenta</span><span class="fab fab-cam" aria-hidden="true">📷</span></button>
   <button type="button" class="fab-opt" id="fabAdd" title="Añadir (N: nueva visita)" aria-label="Añadir" aria-expanded="false"><span class="fab-label">Nueva visita</span><span class="fab fab-main" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
 </div>
@@ -967,14 +988,14 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
       <button class="close-btn" data-close aria-label="Cerrar">✕</button>
     </div>
     <form class="sheet-body" id="visitForm" autocomplete="off" novalidate>
-      <div class="day-note"><input class="input" id="dayNote" type="text" placeholder="📝 Nota del día (opcional)" maxlength="300" enterkeyhint="done" aria-label="Nota del día"></div>
+      <div class="day-note"><input class="input" id="dayNote" type="text" placeholder="Nota del día (opcional)" maxlength="300" enterkeyhint="done" aria-label="Nota del día"></div>
       <div id="dayListWrap" hidden>
         <div class="section-title"><span>Visitas de este día</span></div>
         <div class="visits" id="dayList"></div>
         <div class="section-title"><span id="formTitle">Añadir otra visita</span><button type="button" id="cancelEdit" hidden>Cancelar edición</button></div>
       </div>
       <div class="form">
-        <div class="draft-banner" id="draftBanner" hidden><span>📝 Borrador recuperado</span><button type="button" class="link-btn" id="draftDiscard">Descartar</button></div>
+        <div class="draft-banner" id="draftBanner" hidden><span><i data-ic="lapiz"></i> Borrador recuperado</span><button type="button" class="link-btn" id="draftDiscard">Descartar</button></div>
         <div class="seg" role="group" aria-label="Tipo de sitio">
           <button type="button" class="type-btn" data-type="bar" aria-pressed="true"><span>🍺</span>Bar</button>
           <button type="button" class="type-btn" data-type="rest" aria-pressed="false"><span>🍽️</span>Restaurante</button>
@@ -992,7 +1013,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <button type="button" class="chip" data-amt="50">50 €</button>
         </div>
         <div class="field">
-          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn">📍 Cerca de mí</button></span></div>
+          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn"><i data-ic="cerca"></i> Cerca de mí</button></span></div>
           <div class="chips sugg near" id="nearSugg" hidden></div>
           <input class="input" id="place" type="text" placeholder="¿Dónde? Escribe el nombre o pega un enlace de Google Maps" maxlength="300" enterkeyhint="done" autocapitalize="words">
           <div class="msugg" id="mapSugg" hidden></div>
@@ -1021,7 +1042,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <div class="tline"><span class="label">Momento</span>
             <div class="pills" id="moments" role="group" aria-label="Momento del día">
               <button type="button" data-moment="manana" aria-pressed="false">☕ Mañana</button>
-              <button type="button" data-moment="mediodia" aria-pressed="false">🍽️ Mediodía</button>
+              <button type="button" data-moment="mediodia" aria-pressed="false">☀️ Mediodía</button>
               <button type="button" data-moment="tarde" aria-pressed="false">🌇 Tarde</button>
               <button type="button" data-moment="noche" aria-pressed="false">🌙 Noche</button>
             </div></div>
@@ -1111,13 +1132,13 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 <div class="backdrop" id="debtModal" hidden role="dialog" aria-modal="true" aria-labelledby="dmTitle">
   <div class="sheet">
     <div class="grabber"></div>
-    <div class="sheet-head"><div><h3 id="dmTitle">💳 Quién me debe</h3><p id="dmSub"></p></div><button class="close-btn" data-close aria-label="Cerrar">✕</button></div>
+    <div class="sheet-head"><div><h3 id="dmTitle"><i data-ic="deben"></i> Quién me debe</h3><p id="dmSub"></p></div><button class="close-btn" data-close aria-label="Cerrar">✕</button></div>
     <div class="sheet-body" id="dmBody"></div>
   </div>
 </div>
 
 <!-- Resumen del año: historias a pantalla completa -->
-<div class="wrapped" id="wrapped" hidden role="dialog" aria-modal="true" aria-label="Resumen del año">
+<div class="wrapped" id="wrapped" data-noic hidden role="dialog" aria-modal="true" aria-label="Resumen del año">
   <div class="wr-bars" id="wrBars"></div>
   <button type="button" class="wr-close" id="wrClose" aria-label="Cerrar">✕</button>
   <div class="wr-nav"><button type="button" class="wr-prev" id="wrPrev" aria-label="Anterior"></button><button type="button" class="wr-next" id="wrNext" aria-label="Siguiente"></button></div>
@@ -1217,7 +1238,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
     <button type="button" class="btn primary" id="installNative" hidden>📲 Instalar app</button>
     <button type="button" class="btn ghost" id="installLater">Ahora no, seguir en el navegador</button>
   </div>
-  <div class="install-arrow" id="installArrow" hidden aria-hidden="true">⬇</div>
+  <div class="install-arrow" id="installArrow" data-noic hidden aria-hidden="true">⬇</div>
 
 </div>
 
@@ -1277,14 +1298,138 @@ let sb = null, userId = null, userEmail = '', isAdmin = false;
 const stateKey = () => userId ? `barometro:u:${userId}` : LOCAL_KEY;
 const queueKey = () => `barometro:q:${userId}`;
 const photoPath = id => `${userId}/${id}.jpg`;
+// ---------- Iconos propios ----------
+// Los textos de la app se siguen escribiendo con emojis (o con IC.x cuando el icono no tiene emoji) y, al pintarse,
+// un observador los cambia por estos dibujos. Lo que sale de la app (avisos, mensajes de WhatsApp, imagen del
+// resumen del año) conserva el emoji, porque ahí no se puede dibujar. Lo marcado con data-noic no se toca.
+const IC_GLASS = '<path class="f" style="--c:var(--i-birra)" d="M7.83 11.5h8.34l-.67 7.1a1.5 1.5 0 0 1-1.5 1.4h-4a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M7.5 8h9l-1 10.6a1.5 1.5 0 0 1-1.5 1.4h-4a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M7.83 11.5h8.34"/>';
+const IC_BOWL = '<path d="M7.5 3h9s.5 2.5.5 4.5a5 5 0 0 1-10 0C7 5.5 7.5 3 7.5 3z"/><path d="M12 12.5v8M8.5 20.5h7"/>';
+const IC_WINE = 'd="M7.1 6.5h9.8c.1.4.1.7.1 1a5 5 0 0 1-10 0c0-.3 0-.6.1-1z"/>';
+const IC_CLOUD = 'd="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5 3.75 3.75 0 0 1-.4 7.46z"/>';
+const IC_BELL = '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>';
+const IC_STAR = 'd="M12 4l2.17 5.51 5.91.36-4.56 3.77 1.48 5.74L12 16.2l-5 3.18 1.48-5.74-4.56-3.77 5.91-.36z"/>';
+const icLight = (y, col, lit) => lit ? `<circle class="f" style="--c:var(--i-${col})" cx="12" cy="${y}" r="2"/>` : `<circle class="dim" cx="12" cy="${y}" r="1.5"/>`;
+const icSem = (r, a, g) => '<rect x="7.5" y="2.5" width="9" height="19" rx="4.5"/>' + icLight(7, 'stop', r) + icLight(12, 'wait', a) + icLight(17, 'go', g);
+const ICONS = {
+  bar: '<path class="f" style="--c:var(--i-birra)" d="M6 10.5h9V18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 8h9v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M15 10.5h1.5a2.5 2.5 0 0 1 0 5H15"/><path d="M6 8a2.3 2.3 0 0 1 1.6-3.8 3.2 3.2 0 0 1 5.6-.2A2.2 2.2 0 0 1 15 8"/><path class="onb" d="M9 13v4M12 13v4"/>',
+  rest: '<circle class="f" cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="5"/><path d="M2.5 4v3.5a1.5 1.5 0 0 0 3 0V4M4 9v11"/><path d="M21 20V4c-1.6 1.2-2.5 3.2-2.5 6v3H21"/>',
+  club: '<circle class="fs" cx="12" cy="13" r="7"/><path d="M12 2.5V6"/><path class="on" d="M5.3 11h13.4M5.3 15h13.4"/><ellipse class="on" cx="12" cy="13" rx="3" ry="7"/><path d="M19.5 3v3M18 4.5h3"/>',
+  event: '<g transform="rotate(-12 12 12)"><path class="ss" d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M15 6.5v11" stroke-dasharray="1.6 2.6"/><path class="fs" d="M9 9l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L6 11.2l2.1-.3z"/></g>',
+  cana: IC_GLASS,
+  tercio: '<rect class="f" style="--c:var(--i-birra)" x="8.7" y="12.5" width="6.6" height="4.5"/><path d="M10.5 3h3v4.2c0 .9 1.8 1.8 1.8 4V19a2 2 0 0 1-2 2h-2.6a2 2 0 0 1-2-2v-7.8c0-2.2 1.8-3.1 1.8-4z"/><path d="M8.7 12.5h6.6M8.7 17h6.6M10.5 5.3h3"/>',
+  pinta: '<path class="f" style="--c:var(--i-birra)" d="M7.32 8h9.36l-.88 11.2a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8z"/><path d="M7 4h10l-1.2 15.2a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8z"/><path d="M7.32 8h9.36"/>',
+  tinto: '<path class="f" style="--c:var(--i-tinto)" ' + IC_WINE + IC_BOWL,
+  blanco: '<path class="f" style="--c:var(--i-blanco)" ' + IC_WINE + IC_BOWL,
+  bebida: '<g transform="translate(-2.5 1)">' + IC_GLASS + '</g><path d="M18.5 3.5v5M16 6h5"/>',
+  cafe: '<path class="f" style="--c:var(--i-cafe)" d="M5 11.5h11V14a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.25 2.25 0 0 1 0 4.5H16"/><path d="M8.5 3c-.9 1.1.9 2.1 0 3.2M12.5 3c-.9 1.1.9 2.1 0 3.2M4.5 21.5h12"/>',
+  sol: '<circle class="fs" style="--c:var(--i-sol)" cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/>',
+  tarde: '<path class="fs" style="--c:var(--i-tarde)" d="M7.5 16.5a4.5 4.5 0 0 1 9 0z"/><path d="M3 16.5h18M7 20h10M12 6.5v2.3M5.4 9.9L7 11.5M18.6 9.9L17 11.5"/>',
+  noche: '<path class="fs" style="--c:var(--i-luna)" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M17 3.5v3M15.5 5h3"/>',
+  duracion: '<path class="f" d="M12 13.5v-7a7 7 0 0 1 7 7z"/><circle cx="12" cy="13.5" r="7"/><path d="M10 2.5h4M12 2.5v11h4.5"/>',
+  anadir: '<circle class="fs" cx="12" cy="12" r="9"/><path class="on" d="M12 8v8M8 12h8"/>',
+  camara: '<path d="M4 8.5a2 2 0 0 1 2-2h1.6l1.2-2h6.4l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle class="fs" cx="12" cy="12.6" r="3.4"/>',
+  ticket: '<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 7.5h6M9 11h6"/><rect class="f" x="9" y="14" width="6" height="2.6" rx=".7"/>',
+  imagen: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle class="f" cx="8.3" cy="9.8" r="1.8"/><path d="M3.5 17l5-5 3 3 3.5-4 5.5 6"/>',
+  nota: '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path class="fs" d="M13.5 3v5.5H19z"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
+  lapiz: '<path d="M4 20l1-4.5L15.8 4.7a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"/><path class="fs" d="M4 20l1-4.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/>',
+  borrar: '<path class="ss" style="--c:var(--i-stop)" d="M6.5 6.5l.8 12.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12.6z"/><path d="M4.5 6.5h15M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M10 10.5v6.5M14 10.5v6.5"/>',
+  buscar: '<circle class="ss" cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  enlace: '<g transform="rotate(-45 12 12)"><rect x="2.5" y="8.5" width="10.5" height="7" rx="3.5"/><rect x="11" y="8.5" width="10.5" height="7" rx="3.5"/></g>',
+  dividir: '<path class="f" d="M12 12V3.5a8.5 8.5 0 0 1 7.36 12.75z"/><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l7.36 4.25M12 12l-7.36 4.25"/>',
+  regalo: '<path d="M4.5 11h15v8a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><rect class="fs" x="3.5" y="7.5" width="17" height="3.5" rx="1"/><path d="M12 7.5V21M12 7.5C10.5 4 7 3.5 7 5.8c0 1.7 3 1.7 5 1.7zM12 7.5c1.5-3.5 5-4 5-1.7 0 1.7-3 1.7-5 1.7z"/>',
+  deben: '<circle class="ss" cx="10" cy="14" r="6.5"/><path d="M12.4 11.8a3 3 0 1 0 0 4.4M6.6 13.2h3.6M6.6 14.8h3.6"/><path d="M21 3.5L16.5 8M16.5 4.2V8h3.8"/>',
+  dinero: '<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle class="fs" cx="12" cy="12" r="2.7"/><path d="M6 12h.01M18 12h.01"/>',
+  tarjeta: '<rect class="f" x="3" y="9" width="18" height="2.8"/><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M6.5 15h4"/>',
+  limite: '<path class="f" style="--c:var(--i-stop)" d="M20 17a8 8 0 0 0-2.34-5.66L12 17z"/><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4.2-5.2M3.5 20.5h17"/><circle class="fs" cx="12" cy="17" r="1.6"/>',
+  grupo: '<circle class="fs" cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 5.2a3.2 3.2 0 0 1 0 5.8M17.5 14.6c2 .9 3.5 2.9 3.5 5.4"/>',
+  pin: '<path class="ss" d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle class="fs" cx="12" cy="10.5" r="2.4"/>',
+  cerca: '<circle cx="12" cy="12" r="6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/><circle class="f" cx="12" cy="12" r="2.3"/>',
+  aqui: '<circle class="fs" cx="12" cy="12" r="2.6"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10"/>',
+  mapa: '<path class="s" d="M9 4.5l6 2v13l-6-2z"/><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/>',
+  favorito: '<path class="fs" style="--c:var(--i-oro)" ' + IC_STAR,
+  estrella: '<path class="fc" ' + IC_STAR,
+  estrellao: '<path ' + IC_STAR,
+  quiero: '<path class="ss" d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4.2L6 21V4.5a1 1 0 0 1 1-1z"/><path d="M12 7.5v5M9.5 10h5"/>',
+  etiqueta: '<path d="M3.5 4.5a1 1 0 0 1 1-1h7.1a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8l-6.1 6.1a2 2 0 0 1-2.8 0L4.1 13a2 2 0 0 1-.6-1.4z"/><circle class="fs" cx="8" cy="8" r="1.6"/>',
+  resena: '<path class="ss" d="M5 4.5h14a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2h-6.5L8 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M7.5 9h9M7.5 12.5h5.5"/>',
+  semaforo: icSem(1, 1, 1), verde: icSem(0, 0, 1), ambar: icSem(0, 1, 0), rojo: icSem(1, 0, 0),
+  racha: '<path class="ss" d="M12 21.5c-3.9 0-6.5-2.6-6.5-6.2 0-2.5 1.3-4.3 2.6-5.9.5 1.3 1.2 2 2 2.3-.3-3.6 1-6.7 3.9-9.2.2 3.2 1.6 4.9 2.9 6.7 1 1.4 1.6 3.4 1.6 5.6 0 4-2.6 6.7-6.5 6.7z"/><path class="f" d="M12 21.5c-1.9 0-3.2-1.3-3.2-3.1 0-1.7 1.4-2.7 3.2-5 1.8 2.3 3.2 3.3 3.2 5 0 1.8-1.3 3.1-3.2 3.1z"/>',
+  aviso: '<path class="ss" style="--c:var(--i-wait)" d="M10.3 4.9a2 2 0 0 1 3.4 0l7 12.1a2 2 0 0 1-1.7 3H5a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4.5M12 17h.01"/>',
+  calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect class="f" x="13.2" y="13" width="3.8" height="3.8" rx="1"/>',
+  trofeo: '<path class="fs" d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5h-3v1a3 3 0 0 0 3 3M16.5 5.5h3v1a3 3 0 0 1-3 3M12 13.5V17M9.5 17h5v3.5h-5zM8 20.5h8"/>',
+  destello: '<path class="fs" d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z"/><path d="M18.5 15.5v5M16 18h5"/>',
+  ajustes: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle class="fs" cx="15" cy="7" r="2"/><circle class="fs" cx="9" cy="12" r="2"/><circle class="fs" cx="17" cy="17" r="2"/>',
+  usuario: '<circle class="fs" cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  admin: '<path class="ss" d="M12 3l7.5 2.8v5.4c0 4.6-3 8.2-7.5 9.8-4.5-1.6-7.5-5.2-7.5-9.8V5.8z"/><path d="M8.8 12l2.3 2.3 4.2-4.6"/>',
+  apariencia: '<path class="f" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/><circle cx="12" cy="12" r="8.5"/>',
+  instalar: '<rect class="ss" x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 6.5v7M9.3 10.8l2.7 2.7 2.7-2.7M10.5 18h3"/>',
+  campana: IC_BELL + '<circle class="f" cx="17.5" cy="5.5" r="2.6"/>',
+  silencio: IC_BELL + '<path d="M4 3.5l16 18"/>',
+  sync: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1M17.5 3.5v3.6h-3.6M6.5 20.5v-3.6h3.6"/>',
+  nube: '<path class="ss" ' + IC_CLOUD + '<path d="M9.5 13.8l1.9 1.9 3.4-3.7"/>',
+  sinred: '<path ' + IC_CLOUD + '<path d="M4 3.5l16 18"/>',
+  pendiente: '<path class="f" d="M9.6 20.5c0-1.9 1.1-2.9 2.4-2.9s2.4 1 2.4 2.9z"/><path d="M7 3.5h10M7 20.5h10M8 3.5v3a4 4 0 0 0 1.6 3.2L12 12l2.4-2.3A4 4 0 0 0 16 6.5v-3M8 20.5v-3a4 4 0 0 1 1.6-3.2L12 12l2.4 2.3a4 4 0 0 1 1.6 3.2v3"/>',
+  exportar: '<path d="M12 3.5v11M8 10.7l4 4 4-4M4.5 17v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V17"/>',
+  importar: '<path d="M12 14.5v-11M8 7.3l4-4 4 4M4.5 17v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V17"/>',
+  compartir: '<path d="M8 10.5H6.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2H16"/><path d="M12 15V3M8.2 6.8L12 3l3.8 3.8"/>',
+  email: '<rect class="ss" x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.8 7.8l8.2 5.7 8.2-5.7"/>'
+};
+// Un carácter privado por icono, para escribirlo dentro de un texto: `${IC.verde} Vas bien`
+const IC = {};
+Object.keys(ICONS).forEach((k, i) => { IC[k] = String.fromCharCode(0xE000 + i); });
+const IC_EMOJI = {
+  '🍺': 'bar', '🍻': 'bar', '🍽': 'rest', '💃': 'club', '🎟': 'event', '🍷': 'tinto', '🥂': 'blanco',
+  '☕': 'cafe', '☀': 'sol', '🌇': 'tarde', '🌙': 'noche', '⏱': 'duracion', '⏳': 'pendiente',
+  '➕': 'anadir', '📷': 'camara', '📸': 'imagen', '🖼': 'imagen', '🧾': 'ticket', '📝': 'nota', '🗑': 'borrar', '🔎': 'buscar', '🔗': 'enlace',
+  '👥': 'grupo', '🎁': 'regalo', '💸': 'limite', '💶': 'dinero', '💳': 'tarjeta',
+  '📍': 'pin', '📌': 'quiero', '⭐': 'favorito', '★': 'estrella', '☆': 'estrellao', '🏷': 'etiqueta', '💬': 'resena',
+  '🚦': 'semaforo', '🚨': 'rojo', '⚠': 'aviso', '💪': 'racha', '📅': 'calendario', '🗓': 'calendario', '🏆': 'trofeo', '✨': 'destello', '🎉': 'destello',
+  '⚙': 'ajustes', '👤': 'usuario', '🛠': 'admin', '🎨': 'apariencia', '📲': 'instalar', '🔔': 'campana', '🔕': 'silencio',
+  '🔄': 'sync', '☁': 'nube', '📴': 'sinred', '💾': 'exportar', '⬇': 'exportar', '⬆': 'importar', '📤': 'compartir', '📧': 'email', '📨': 'email'
+};
+const IC_BY_CHAR = Object.assign({}, IC_EMOJI);
+Object.keys(IC).forEach(k => { IC_BY_CHAR[IC[k]] = k; });
+const IC_ALT = Object.keys(IC_BY_CHAR).join('|');
+const IC_RE = new RegExp('(' + IC_ALT + ')\\uFE0F?', 'gu'), IC_HAS = new RegExp(IC_ALT, 'u');
+const IC_SKIP = 'svg,script,style,textarea,select,option,title,canvas,[data-noic],[contenteditable]';
+const icSvg = id => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-ic="${id}">${ICONS[id]}</svg>`;
+const icCache = {};
+function icEl(id) {
+  if (!icCache[id]) { const t = document.createElement('template'); t.innerHTML = icSvg(id); icCache[id] = t.content.firstChild; }
+  return icCache[id].cloneNode(true);
+}
+function iconizeText(n) {
+  const s = n.nodeValue, p = n.parentNode;
+  if (!s || !p || p.nodeType !== 1 || !IC_HAS.test(s) || p.closest(IC_SKIP)) return;
+  const frag = document.createDocumentFragment(); let last = 0, m; IC_RE.lastIndex = 0;
+  while ((m = IC_RE.exec(s))) {
+    if (m.index > last) frag.append(s.slice(last, m.index));
+    frag.append(icEl(IC_BY_CHAR[m[1]])); last = IC_RE.lastIndex;
+  }
+  if (last < s.length) frag.append(s.slice(last));
+  p.replaceChild(frag, n);
+}
+function iconize(root) {
+  if (root.nodeType === 3) return iconizeText(root);
+  if (root.nodeType !== 1 || root.closest(IC_SKIP)) return;
+  root.querySelectorAll('i[data-ic]').forEach(el => { if (ICONS[el.dataset.ic]) el.replaceWith(icEl(el.dataset.ic)); });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+  while (w.nextNode()) if (IC_HAS.test(w.currentNode.nodeValue)) list.push(w.currentNode);
+  list.forEach(iconizeText);
+}
+iconize(document.body);
+new MutationObserver(muts => {
+  for (const m of muts) { if (m.type === 'characterData') iconizeText(m.target); else m.addedNodes.forEach(iconize); }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+
 const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' }, club: { icon: '💃', label: 'Discoteca' }, event: { icon: '🎟️', label: 'Evento' } };
 const TYPE_KEYS = ['bar', 'rest', 'club', 'event'];
 const TYPE_PLURAL = { bar: 'bares', rest: 'restaurantes', club: 'discotecas', event: 'eventos' };
 // Bebidas que se apuntan con un "+" (cerveza en tres medidas y vino tinto o blanco)
 const DRINKS = [
-  { k: 'b25', icon: '🍺', label: '25 cl', name: 'cerveza de 25 cl', cl: 25 },
-  { k: 'b33', icon: '🍺', label: '33 cl', name: 'cerveza de 33 cl', cl: 33 },
-  { k: 'b50', icon: '🍺', label: '½ L', name: 'cerveza de medio litro', cl: 50 },
+  { k: 'b25', icon: IC.cana, label: '25 cl', name: 'cerveza de 25 cl', cl: 25 },
+  { k: 'b33', icon: IC.tercio, label: '33 cl', name: 'cerveza de 33 cl', cl: 33 },
+  { k: 'b50', icon: IC.pinta, label: '½ L', name: 'cerveza de medio litro', cl: 50 },
   { k: 'tinto', icon: '🍷', label: 'Tinto', name: 'copa de vino tinto' },
   { k: 'blanco', icon: '🥂', label: 'Blanco', name: 'copa de vino blanco' }
 ];
@@ -1657,10 +1802,10 @@ function monthStats(y, m) {
 }
 function verdictFor(st) {
   const s = RULES;
-  if (st.isFuture) return { cls: 'neutral', emoji: '🗓️', label: 'Próximamente', msg: 'Este mes aún no ha empezado' };
-  if (st.perWeek < s.greenMax) return { cls: 'green', emoji: '💪', label: 'Verde', msg: 'Muy bien, sigue así 💪' };
-  if (st.perWeek <= s.redMin) return { cls: 'amber', emoji: '⚠️', label: 'Ámbar', msg: 'Ojo, hay que controlarlo ⚠️' };
-  return { cls: 'red', emoji: '🚨', label: 'Rojo', msg: 'Modo adicto activado 🚨' };
+  if (st.isFuture) return { cls: 'neutral', emoji: '🗓️', ic: IC.calendario, label: 'Próximamente', msg: 'Este mes aún no ha empezado' };
+  if (st.perWeek < s.greenMax) return { cls: 'green', emoji: '💪', ic: IC.verde, label: 'Verde', msg: 'Muy bien, sigue así 💪' };
+  if (st.perWeek <= s.redMin) return { cls: 'amber', emoji: '⚠️', ic: IC.ambar, label: 'Ámbar', msg: 'Ojo, hay que controlarlo ⚠️' };
+  return { cls: 'red', emoji: '🚨', ic: IC.rojo, label: 'Rojo', msg: 'Modo adicto activado 🚨' };
 }
 
 /* =========================================================
@@ -1775,7 +1920,7 @@ function renderSummary() {
   const v = verdictFor(st);
   const el = $('#verdict');
   el.className = 'card verdict ' + v.cls;
-  el.innerHTML = `<div class="v-row"><div class="v-emoji">${v.emoji}</div><div>
+  el.innerHTML = `<div class="v-row"><div class="v-emoji">${v.ic}</div><div>
       <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg.replace(/\s*[^\p{L}\s,.]+$/u, '')}</div>
       <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin}`}</div>
     </div></div>
@@ -1786,7 +1931,7 @@ function renderSummary() {
 
   // Meta compacta bajo el título del mes (visible arriba en móvil)
   $('#monthMeta').innerHTML = `<span>${st.count} ${st.count === 1 ? 'visita' : 'visitas'} · ${eur(st.total)}</span>` +
-    (st.isFuture ? '' : `<span class="pill ${v.cls}">${v.emoji} ${perWk(st.perWeek)}/sem</span>`) +
+    (st.isFuture ? '' : `<span class="pill ${v.cls}">${v.ic} ${perWk(st.perWeek)}/sem</span>`) +
     (over ? '<span class="pill red">💸 límite</span>' : '');
 }
 function render(dir = 0, popKey = null) { renderCalendar(dir, popKey); renderSummary(); renderExtras(); }
@@ -1939,7 +2084,7 @@ async function saveForm(opts = {}) {
   if (pending && !opts.allowPending) {
     amountEl.classList.remove('shake'); void amountEl.offsetWidth; amountEl.classList.add('shake');
     if (!isTouch || !amountEl.value) amountEl.focus();
-    toast('Pon el importe 💶 o apúntalo luego', '📍 Estoy aquí', () => saveForm({ allowPending: true })); return;
+    toast('Pon el importe 💶 o apúntalo luego', IC.aqui + ' Estoy aquí', () => saveForm({ allowPending: true })); return;
   }
   const share = pending ? { amount: 0, total: null, people: form.people, split: null } : computeShare(ticket > 0 ? ticket : 0);
   const amount = share.amount;
@@ -2651,7 +2796,7 @@ async function fetchNearby(lat, lon) {
 }
 async function loadNearby(explicit) {
   const box = $('#nearSugg'), btn = $('#nearBtn');
-  btn.disabled = true; btn.textContent = '📍 Buscando…';
+  btn.disabled = true; btn.textContent = IC.cerca + ' Buscando…';
   try {
     const pos = await getPosition();
     const list = await fetchNearby(pos.lat, pos.lon);
@@ -2662,7 +2807,7 @@ async function loadNearby(explicit) {
     box.hidden = false;
   } catch (e) {
     if (explicit) toast(e && e.code === 1 ? '📍 Permiso de ubicación denegado. Actívalo en los ajustes del navegador.' : '📍 No he podido buscar sitios cercanos ahora');
-  } finally { btn.disabled = false; btn.textContent = '📍 Cerca de mí'; }
+  } finally { btn.disabled = false; btn.textContent = IC.cerca + ' Cerca de mí'; }
 }
 async function maybeAutoNearby() {
   if (!navigator.permissions || form.date !== todayYmd()) return;
@@ -3379,9 +3524,9 @@ function renderPlaceModal() {
       <div class="loc-status">${p.lat != null ? '📍 Ubicación guardada' + (p.address ? ' · ' + esc(p.address) : '') : '📍 Aún sin ubicación: búscalo o pega su enlace'}</div>
       <div class="loc-actions">
         <button type="button" class="btn soft" id="pmSearch">🔎 Buscar en el mapa</button>
-        <button type="button" class="btn soft" id="pmLoc">📍 Estoy aquí</button>
+        <button type="button" class="btn soft" id="pmLoc">${IC.aqui} Estoy aquí</button>
       </div>
-      <input class="input" id="pmLink" type="url" inputmode="url" placeholder="🔗 Pega un enlace de Google Maps" aria-label="Enlace de Google Maps">
+      <input class="input" id="pmLink" type="url" inputmode="url" placeholder="Pega un enlace de Google Maps" aria-label="Enlace de Google Maps">
       <div class="pm-results" id="pmResults"></div>
     </div>
     <button type="button" class="btn soft" id="pmWant">${p.want ? '📌 Está en tu lista "Quiero ir" · quitar' : '📌 Añadir a "Quiero ir"'}</button>
@@ -3736,7 +3881,7 @@ async function shareYear() {
 /* ---------- Momento del día y tiempo ---------- */
 const MOMENTS = {
   manana:   { icon: '☕', label: 'Mañana' },
-  mediodia: { icon: '🍽️', label: 'Mediodía' },
+  mediodia: { icon: '☀️', label: 'Mediodía' },
   tarde:    { icon: '🌇', label: 'Tarde' },
   noche:    { icon: '🌙', label: 'Noche' }
 };
@@ -3814,7 +3959,7 @@ function maybeSaveDraft() {
   try { localStorage.setItem(draftKey(), JSON.stringify(d)); } catch (e) { return; }
   form.baseline = null;
   renderDraftCard();
-  toast('📝 Guardado como borrador', 'Descartar', clearDraft);
+  toast(IC.lapiz + ' Guardado como borrador', 'Descartar', clearDraft);
 }
 async function restoreDraft(d) {
   const tok = form.draftTok;
@@ -3840,7 +3985,7 @@ function renderDraftCard() {
   card.hidden = !d;
   if (!d) return;
   const what = d.place || (d.amount ? d.amount + ' €' : TYPES[cleanType(d.type)].label);
-  card.innerHTML = `<button type="button" class="draft-open" id="draftOpen">📝 Tienes una visita a medias: <b>${esc(what)}</b> <span>· Continuar</span></button><button type="button" class="draft-x" id="draftDrop" aria-label="Descartar borrador">✕</button>`;
+  card.innerHTML = `<button type="button" class="draft-open" id="draftOpen">${IC.lapiz} Tienes una visita a medias: <b>${esc(what)}</b> <span>· Continuar</span></button><button type="button" class="draft-x" id="draftDrop" aria-label="Descartar borrador">✕</button>`;
 }
 $('#draftCard').addEventListener('click', e => {
   if (e.target.closest('#draftDrop')) { clearDraft(); toast('Borrador descartado'); return; }
@@ -3958,7 +4103,7 @@ function renderDebtCard() {
   card.hidden = !pend.length;
   if (!pend.length) return;
   const people = new Set(pend.map(d => norm(d.who))).size;
-  card.innerHTML = `💳 Te deben <b>${eur(pend.reduce((a, d) => a + d.amount, 0))}</b> <span>· ${people} ${people === 1 ? 'persona' : 'personas'} · Ver</span>`;
+  card.innerHTML = `${IC.deben} Te deben <b>${eur(pend.reduce((a, d) => a + d.amount, 0))}</b> <span>· ${people} ${people === 1 ? 'persona' : 'personas'} · Ver</span>`;
 }
 function setDebtPaid(vid, j, paid) {
   const v = state.visits.find(x => x.id === vid); if (!v || !v.debts[j]) return;
