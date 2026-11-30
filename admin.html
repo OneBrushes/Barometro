@@ -301,7 +301,7 @@ function render() {
         <div><small>Este mes</small><span>${eurA(u.month_spent)} · ${u.month_visits} ${+u.month_visits === 1 ? 'visita' : 'visitas'}</span></div>
         <div><small>Amigos</small><span>${u.username ? `👥 ${u.friends}${+u.requests_in ? ` · ${u.requests_in} ${+u.requests_in === 1 ? 'solicitud' : 'solicitudes'} sin responder` : ''}` : 'Aún no ha elegido usuario'}</span>${u.username && !u.searchable ? '<small style="font-weight:600">no se deja buscar</small>' : ''}</div>
         <div><small>Comparte</small><span>${+u.outings || +u.plans || +u.posts || +u.challenges ? [+u.outings && pl(u.outings, 'salida', 'salidas'), +u.plans && pl(u.plans, 'plan', 'planes'), +u.posts && `${u.posts} en el tablón`, +u.challenges && pl(u.challenges, 'reto', 'retos')].filter(Boolean).join(' · ') : 'Nada todavía'}</span></div>
-        <div><small>Tutorial</small><span>${(u.tours || []).includes('forzar-todo') ? 'Pendiente (los dos)' : (u.tours || []).includes('novedades-amigos') ? '✅ Visto' : 'Aún no lo ha visto'}</span></div>
+        <div><small>Tutorial</small><span>${(u.tours || []).includes('forzar-todo') ? 'Pendiente (reactivado)' : (u.tours || []).includes('inicio') ? '✅ Visto' : 'Aún no lo ha visto'}</span></div>
         <div><small>Fotos</small><span>${u.files} · ${fmtBytes(+u.file_bytes)}</span></div>
         <div><small>Sesiones abiertas</small><span>${u.sessions}</span></div>
         <div><small>App instalada</small><span>${u.installed ? `📲 Sí · ${esc(u.installed_platform || '')}` : 'No consta'}</span>${u.installed ? `<small style="font-weight:600">abierta ${ago(u.installed_seen_at)}</small>` : ''}</div>

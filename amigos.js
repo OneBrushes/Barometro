@@ -1350,8 +1350,11 @@ const TOURS = {
     { el: '.cal', tab: 'inicio', ic: 'calendario', t: 'Tu calendario', p: 'Cada día se colorea según lo que gastaste. <b>Toca un día</b> para ver sus visitas o apuntar una.' },
     { el: '#fabAdd .fab', ic: 'anadir', t: 'El +', p: 'Toca el <b>+</b> y salen los atajos: lo de siempre, quedar con amigos, apuntar una bebida o la foto de la cuenta. <b>Tócalo otra vez</b> para una visita nueva.' },
     { el: '.total-card', tab: 'inicio', ic: 'semaforo', t: 'Lo que llevas gastado', p: 'El gasto del mes, la comparación con el anterior, la previsión y tus límites. Debajo, el <b>semáforo</b>: verde, ámbar o rojo según cuánto sales.' },
-    { el: '#tabs .tab[data-tab="mapa"]', ic: 'mapa', t: 'Mapa', p: 'Tus sitios en el mapa, con favoritos y la lista de <b>Quiero ir</b>.' },
-    { el: '#tabs .tab[data-tab="amigos"]', ic: 'grupo', t: 'Amigos', p: 'Comparte salidas y repartid la cuenta, quedad para otro día y recomendaos sitios en el <b>tablón</b>.' },
+    { el: '#tabs .tab[data-tab="mapa"]', ic: 'mapa', t: 'Mapa', p: 'Tus sitios en el mapa, con favoritos y la lista de <b>Quiero ir</b>. Con <b>De amigos</b> ves también los que te recomiendan.' },
+    { el: '#tabs .tab[data-tab="amigos"]', ic: 'grupo', t: 'Amigos', p: 'Añade a tus amigos por su <b>@usuario</b> o mándales tu enlace. Aquí ves lo que te comparten, las invitaciones, el <b>tablón</b> de sitios recomendados y los <b>retos</b>.' },
+    { ic: 'dividir', t: 'Repartir la cuenta', p: 'Al apuntar una visita elige <b>con qué amigos fuiste</b>: a cada uno le llega su parte para guardarla. Si pagaste tú, sale en «Quién me debe». Cada uno puede marcar lo suyo en el <b>ticket</b>.' },
+    { el: '#fabAdd .fab', ic: 'calendario', t: 'Quedar con amigos', p: 'En el <b>+</b> tienes «Quedar con amigos»: una invitación con día y hora, o una <b>votación</b> si aún no sabéis cuándo. Al día siguiente te pregunta si al final fuisteis.' },
+    { ic: 'deben', t: 'Cuentas de la noche', p: 'Si pagáis varios (uno la cena, otro las copas), apúntalo en Amigos y la app os dice <b>quién paga a quién</b> para quedar en paz.' },
     { el: '#settingsBtn', ic: 'ajustes', t: 'Ajustes', p: 'Tema y color, un <b>icono discreto</b>, código de bloqueo, avisos y copia de seguridad.' },
     { ic: 'destello', t: '¡Listo!', p: 'Empieza apuntando tu última salida. Cuanto más apuntes, mejor te conocerá la app.', end: true }
   ],
@@ -1365,7 +1368,6 @@ const TOURS = {
     { ic: 'usuario', t: 'Entra con tu usuario', p: 'Ahora puedes entrar con tu <b>email o tu @usuario</b>. Lo cambias cuando quieras en Ajustes.', end: true }
   ]
 };
-const TOUR_CUTOFF = '2026-11-30T21:00:00Z'; // cuentas creadas antes de esto ya conocían la app
 let tourEl = null;
 function tourKey() { return userId ? 'barometro:tours:' + userId : 'barometro:tours:local'; }
 async function toursSeen() {
@@ -1393,13 +1395,8 @@ async function maybeTour() {
   const seen = await toursSeen(); A.tourPending = false;
   if (!seen) { maybeAskUsername(); return; }
   let queue = [];
-  if (seen.includes('forzar-todo')) queue = ['inicio', 'novedades-amigos'];
-  else if (!seen.includes('inicio') && !seen.includes('novedades-amigos')) {
-    let created = null;
-    if (ready()) try { const { data } = await sb.auth.getSession(); created = data && data.session && data.session.user.created_at; } catch (e) {}
-    const isNew = ready() ? !!created && Date.parse(created) > Date.parse(TOUR_CUTOFF) : !state.visits.length;
-    queue = isNew ? ['inicio'] : ['novedades-amigos'];
-  } else if (!seen.includes('novedades-amigos')) queue = ['novedades-amigos'];
+  // Solo hay un tutorial, el de bienvenida (ya incluye Amigos). El de novedades ya no sale a nadie.
+  if (seen.includes('forzar-todo') || !seen.includes('inicio')) queue = ['inicio'];
   if (!queue.length) { maybeAskUsername(); return; }
   A.touring = true;
   const wait = () => new Promise(r => { const t = setInterval(() => { if (!openStack.length && $('#lock').hidden && $('#auth').hidden && !$('#fabs').classList.contains('open')) { clearInterval(t); r(); } }, 400); });
