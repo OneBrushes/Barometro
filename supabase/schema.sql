@@ -133,3 +133,8 @@ create policy "notas: borrar las mias" on public.day_notes for delete to authent
 -- v3: momento del día y tiempo de la visita
 alter table public.visits add column if not exists moment       text check (moment in ('manana', 'mediodia', 'tarde', 'noche'));
 alter table public.visits add column if not exists duration_min smallint check (duration_min between 1 and 1440);
+
+-- v4: fotos de la comida y "me invitaron"
+alter table public.visits add column if not exists food_photos text[] not null default '{}';
+alter table public.visits drop constraint if exists visits_split_mode_check;
+alter table public.visits add constraint visits_split_mode_check check (split_mode in ('equal', 'items', 'guest'));

@@ -17,10 +17,11 @@ Se instala en el móvil como una app, funciona sin cobertura y avisa cada mes de
 - **Rellenar después**: guarda sin importe ("📍 Estoy aquí") y complétalo al irte; el tiempo que estuviste se calcula solo.
   Valoración, con quién, reseña y etiquetas van en "Más detalles" (opcional, también después).
 - **Cuenta dividida**: "Somos 2, 3, 4…" o marca en el ticket lo que has tomado tú. Solo cuenta tu parte.
-- **Cerca de mí**: sugiere bares y restaurantes cercanos con OpenStreetMap (gratis, sin claves).
-- **Mis sitios**: favoritos ⭐, nota de cada sitio, mapa y botón 🧭 que abre Google Maps para ir.
+- **Buscar el sitio**: al escribir el nombre salen resultados del mapa al instante (tu zona se guarda en el móvil) y puedes pegar un enlace de Google Maps. "Cerca de mí" sugiere los sitios a tu alrededor (OpenStreetMap/Photon, gratis).
+- **Fotos de la comida** (varias por visita) y **🎁 Me invitaron** (cuenta la visita pero no suma a tu gasto).
+- **Mis sitios**: mapa siempre visible con el número de visitas en cada pin, favoritos ⭐, nota y fotos de cada sitio y botón 📍 que abre Google Maps.
 - **Resumen**: total, veredicto, límites con aviso al 80 % y al 100 %, racha sin salir, filtro por etiquetas y gráfico de 12 meses.
-- **Tu año en el bar**: historias a pantalla completa con una imagen final para compartir por WhatsApp.
+- **Tu año en el bar**: historias a pantalla completa (con tu mapa del año y tus platos) y una imagen final para compartir por WhatsApp.
 
 ## Cómo está montado
 
