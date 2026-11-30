@@ -602,6 +602,30 @@ a.btn{text-decoration:none}
 .wr-btn.ghost{background:transparent;color:var(--wfg);border:2px solid color-mix(in srgb,var(--wfg) 40%,transparent)}
 @media (prefers-reduced-motion: reduce){.wr-bars span.on i{animation:none;width:100%}}
 
+/* Buscar en el mapa, favorito y ubicación del sitio */
+.label-actions{display:flex;gap:6px;align-items:center}
+.fav-toggle{font-size:12.5px;font-weight:700;color:var(--muted);padding:4px 9px;border-radius:999px;background:var(--surface-2)}
+.fav-toggle[aria-pressed="true"]{color:#B07800;background:#FFF3C4}
+:root[data-theme="dark"] .fav-toggle[aria-pressed="true"]{color:#FFCF33;background:rgba(255,184,0,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fav-toggle[aria-pressed="true"]{color:#FFCF33;background:rgba(255,184,0,.14)}}
+.msugg{margin-top:8px;border-radius:14px;background:var(--surface-2);padding:6px;display:grid;gap:2px}
+.msugg-head{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 8px 2px}
+.msugg .set-note{padding:4px 8px 6px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border-radius:10px;transition:background .15s}
+.mrow:hover,.mrow:focus-visible{background:var(--surface)}
+.mrow .mi{font-size:18px;width:32px;height:32px;border-radius:9px;background:var(--surface);display:grid;place-items:center;flex-shrink:0}
+.mrow .mt{min-width:0;flex:1}
+.mrow b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-results{display:grid;gap:2px}
+.loc-box{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--surface-2)}
+.loc-status{font-size:13.5px;font-weight:700}
+.loc-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.loc-actions .btn{height:42px;font-size:13.5px;background:var(--surface)}
+.loc-box .input{height:44px;font-size:14px}
+.pgo{color:var(--accent-2)}
+.pgo svg{width:22px;height:22px}
+
 /* Límites de gasto por tipo */
 .limits{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .lim-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;gap:8px}
@@ -853,9 +877,10 @@ a.btn{text-decoration:none}
           </div>
         </div>
         <div class="field">
-          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><button type="button" class="near-btn" id="nearBtn">📍 Cerca de mí</button></div>
+          <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn">📍 Cerca de mí</button></span></div>
           <div class="chips sugg near" id="nearSugg" hidden></div>
-          <input class="input" id="place" type="text" placeholder="¿Dónde?" maxlength="60" enterkeyhint="done" autocapitalize="words">
+          <input class="input" id="place" type="text" placeholder="¿Dónde? Escribe el nombre o pega un enlace de Google Maps" maxlength="300" enterkeyhint="done" autocapitalize="words">
+          <div class="msugg" id="mapSugg" hidden></div>
           <div class="chips sugg" id="placeSugg" style="margin-top:8px"></div>
         </div>
         <div class="field">
@@ -905,7 +930,7 @@ a.btn{text-decoration:none}
     <div class="sheet-body" id="pmBody"></div>
     <div class="sheet-foot">
       <button type="button" class="btn soft" id="pmFav">☆ Favorito</button>
-      <a class="btn primary" id="pmMaps" target="_blank" rel="noopener">🧭 Cómo llegar</a>
+      <a class="btn primary" id="pmMaps" target="_blank" rel="noopener">📍 Cómo llegar</a>
     </div>
   </div>
 </div>
@@ -1649,6 +1674,7 @@ function renderSuggestions() {
   const list = (q ? all.filter(p => norm(p.name).includes(q) && norm(p.name) !== q) : all).slice(0, q ? 5 : 4);
   $('#placeSugg').innerHTML = list.map(p => `<button type="button" class="chip" data-place="${esc(p.name)}">${p.types.rest > p.types.bar ? '🍽️' : '🍺'} ${esc(p.name)}</button>`).join('');
   $('#placeSugg').hidden = !list.length;
+  renderPlaceFav();
 }
 function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 
@@ -2298,7 +2324,7 @@ let nearbyCache = null;
 function getPosition() {
   return new Promise((res, rej) => {
     if (!navigator.geolocation) return rej(Object.assign(new Error('sin geolocalización'), { code: 2 }));
-    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej,
+    navigator.geolocation.getCurrentPosition(p => { const o = { lat: p.coords.latitude, lon: p.coords.longitude }; rememberPos(o); res(o); }, rej,
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
 }
@@ -2357,10 +2383,145 @@ $('#nearSugg').addEventListener('click', e => {
   const p = form.nearList[+b.dataset.near]; if (!p) return;
   placeEl.value = p.name; form.nearPick = p; form.touched.place = true;
   if (!form.id) setType(p.type);
-  flash(placeEl); renderSuggestions(); $('#nearSugg').hidden = true;
+  flash(placeEl); renderSuggestions(); $('#nearSugg').hidden = true; renderMapSugg(null);
   if (!isTouch) amountEl.focus();
 });
 placeEl.addEventListener('input', () => { if (form.nearPick && norm(placeEl.value) !== norm(form.nearPick.name)) form.nearPick = null; });
+
+/* ---------- Buscar sitios por nombre en el mapa (Photon / OpenStreetMap) y enlaces de Google Maps ---------- */
+const PHOTON = 'https://photon.komoot.io/api/';
+const FOOD_TAGS = ['restaurant', 'bar', 'pub', 'cafe', 'fast_food', 'biergarten', 'food_court', 'ice_cream'];
+const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 6.1 12.2 6.4 12.5a.8.8 0 0 0 1.2 0C12.9 21.2 19 14.2 19 9a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>';
+let lastPos = (() => { try { return JSON.parse(localStorage.getItem('barometro:lastPos') || 'null'); } catch (e) { return null; } })();
+function rememberPos(p) {
+  lastPos = { lat: +(+p.lat).toFixed(4), lon: +(+p.lon).toFixed(4) };
+  try { localStorage.setItem('barometro:lastPos', JSON.stringify(lastPos)); } catch (e) {}
+}
+// Busca bares/restaurantes por nombre en todo el mapa, priorizando los cercanos a "bias"
+async function searchPlaces(q, bias) {
+  bias = bias || lastPos || state.places.find(p => p.lat != null) || null;
+  const params = new URLSearchParams({ q, limit: '8', lang: 'default' });
+  if (bias) { params.set('lat', String(bias.lat)); params.set('lon', String(bias.lon)); }
+  const r = await withTimeout(fetch(PHOTON + '?' + params + FOOD_TAGS.map(t => '&osm_tag=amenity:' + t).join('')), 10000);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  const all = (d.features || []).map(f => {
+    const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
+    return { name: String(p.name || '').slice(0, 60), type: /restaurant|fast_food|food_court/.test(p.osm_value) ? 'rest' : 'bar', lat, lon,
+             osmId: p.osm_type ? String(p.osm_type).toLowerCase()[0] + p.osm_id : null,
+             address: [[p.street, p.housenumber].filter(Boolean).join(' '), p.city || p.town || p.village || p.county].filter(Boolean).join(', ').slice(0, 120),
+             dist: bias ? distM(bias.lat, bias.lon, lat, lon) : null };
+  }).filter(x => x.name);
+  // Si hay resultados razonablemente cerca, se descartan los de otros países
+  const near = list => list.filter(x => x.dist == null || x.dist < 300000);
+  return near(all).length ? near(all) : all;
+}
+const isMapsUrl = s => /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(String(s || '').trim());
+function parseMapsUrl(u) {
+  let s = String(u); try { s = decodeURIComponent(s); } catch (e) {}
+  const m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+    || s.match(/[?&](?:q|query|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
+    || s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const n = s.match(/\/maps\/place\/([^/@?]+)/) || s.match(/[?&]q=([^&]+)/);
+  let name = n ? n[1].replace(/\+/g, ' ').trim() : null;
+  if (name && /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(name)) name = null;
+  return { lat: m ? +m[1] : null, lon: m ? +m[2] : null, name };
+}
+async function resolveMapsLink(url) {
+  url = String(url).trim();
+  if (!/google\.[a-z.]+\/maps|maps\.google\./i.test(url)) {
+    if (!CLOUD) throw new Error('Para leer enlaces cortos hace falta la versión con cuenta');
+    const r = await withTimeout(fetch(`${CFG.supabaseUrl}/functions/v1/resolve-maps`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ url }) }), 12000);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.url) throw new Error(d.error || 'No se pudo leer el enlace');
+    url = d.url;
+  }
+  const g = parseMapsUrl(url);
+  if (g.lat == null) throw new Error('El enlace no trae la ubicación del sitio');
+  // Completa tipo y dirección con OpenStreetMap si hay un sitio con ese nombre justo ahí
+  let best = null;
+  if (g.name) { try { best = (await searchPlaces(g.name, { lat: g.lat, lon: g.lon })).find(x => distM(g.lat, g.lon, x.lat, x.lon) < 150) || null; } catch (e) {} }
+  return { name: (best && best.name) || g.name || 'Sitio', type: best ? best.type : null, lat: g.lat, lon: g.lon,
+           address: best ? best.address : '', osmId: best ? best.osmId : null };
+}
+
+// En el formulario: resultados del mapa mientras escribes el nombre
+let mapSearchT = null, mapSearchSeq = 0;
+function renderMapSugg(list, q) {
+  const box = $('#mapSugg');
+  form.mapList = list || [];
+  if (!list) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="msugg-head">📍 En el mapa</div>' + (list.length
+    ? list.slice(0, 5).map((p, i) => `<button type="button" class="mrow" data-mpick="${i}"><span class="mi">${TYPES[p.type].icon}</span><span class="mt"><b>${esc(p.name)}</b><small>${esc(p.address || 'Sin dirección')}${p.dist != null ? ' · ' + fmtDist(p.dist) : ''}</small></span></button>`).join('')
+    : `<p class="set-note">No lo encuentro en el mapa. Puedes guardarlo igualmente como «${esc(q)}» o pegar su enlace de Google Maps.</p>`);
+  requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+}
+function pickPlace(p) {
+  placeEl.value = p.name; form.nearPick = p; form.touched.place = true;
+  if (!form.id && p.type) setType(p.type);
+  flash(placeEl); $('#nearSugg').hidden = true; renderMapSugg(null); renderSuggestions();
+  if (!isTouch) amountEl.focus();
+}
+async function handleMapsLink(url, target) {
+  if (target === 'form') { placeEl.value = ''; placeEl.placeholder = 'Leyendo el enlace de Google Maps…'; renderMapSugg(null); }
+  try {
+    const p = await resolveMapsLink(url);
+    if (target === 'form') { pickPlace(p); toast(`📍 ${p.name}: sitio y ubicación listos`); }
+    else {
+      const pl = placeById(pmId); if (!pl) return;
+      Object.assign(pl, { lat: p.lat, lon: p.lon, address: p.address || pl.address, osmId: p.osmId || pl.osmId });
+      savePlace(pl); renderPlaceModal(); renderPlaces(); toast('📍 Ubicación guardada');
+    }
+  } catch (e) { toast('🔗 ' + (e.message || 'No se pudo leer el enlace')); }
+  finally { if (target === 'form') placeEl.placeholder = '¿Dónde?'; }
+}
+placeEl.addEventListener('input', () => {
+  const q = placeEl.value.trim();
+  if (isMapsUrl(q)) { handleMapsLink(q, 'form'); return; }
+  clearTimeout(mapSearchT);
+  const known = findPlaceByName(q);
+  if (q.length < 3 || (form.nearPick && norm(form.nearPick.name) === norm(q)) || (known && known.lat != null) || navigator.onLine === false) { renderMapSugg(null); return; }
+  mapSearchT = setTimeout(async () => {
+    const seq = ++mapSearchSeq;
+    try { const list = await searchPlaces(q); if (seq === mapSearchSeq && placeEl.value.trim() === q) renderMapSugg(list, q); }
+    catch (e) { if (seq === mapSearchSeq) renderMapSugg(null); }
+  }, 450);
+});
+$('#mapSugg').addEventListener('click', e => { const b = e.target.closest('[data-mpick]'); if (b && form.mapList[+b.dataset.mpick]) pickPlace(form.mapList[+b.dataset.mpick]); });
+
+// Favorito desde el formulario (estrella junto al nombre del sitio)
+function renderPlaceFav() {
+  const b = $('#placeFav'), name = placeEl.value.trim();
+  b.hidden = !name;
+  if (!name) return;
+  const p = findPlaceByName(name);
+  const on = form.fav != null ? form.fav : !!(p && p.favorite);
+  b.setAttribute('aria-pressed', String(on));
+  b.textContent = on ? '★ Favorito' : '☆ Favorito';
+}
+$('#placeFav').addEventListener('click', () => {
+  const p = findPlaceByName(placeEl.value.trim());
+  const cur = form.fav != null ? form.fav : !!(p && p.favorite);
+  form.fav = !cur; renderPlaceFav();
+});
+
+// Ficha del sitio: buscar ubicación por nombre o pegando un enlace
+async function placeModalSearch() {
+  const p = placeById(pmId); if (!p) return;
+  const q = ($('#pmName') && $('#pmName').value.trim()) || p.name;
+  const box = $('#pmResults');
+  box.innerHTML = '<p class="set-note"><span class="spinner sm" style="display:inline-block;vertical-align:-2px"></span> Buscando…</p>';
+  try {
+    const list = await searchPlaces(q);
+    pmResults = list.slice(0, 6);
+    box.innerHTML = pmResults.length
+      ? pmResults.map((x, i) => `<button type="button" class="mrow" data-pres="${i}"><span class="mi">${TYPES[x.type].icon}</span><span class="mt"><b>${esc(x.name)}</b><small>${esc(x.address || 'Sin dirección')}${x.dist != null ? ' · ' + fmtDist(x.dist) : ''}</small></span></button>`).join('')
+      : `<p class="set-note">No encuentro «${esc(q)}». Prueba a pegar su enlace de Google Maps.</p>`;
+  } catch (e) { box.innerHTML = '<p class="set-note">No se pudo buscar ahora (¿sin conexión?).</p>'; }
+}
+let pmResults = [];
 
 /* ---------- Cuenta dividida y "lo mío" del ticket ---------- */
 function computeShare(total) {
@@ -2452,6 +2613,7 @@ function resetFormExtras() {
                         moment: form.date === todayYmd() ? momentFor() : null, duration: null, autoDuration: null });
   renderTiming();
   companyEl.value = '';
+  form.fav = null; renderMapSugg(null);
   $('#moreBox').open = false; $('#itemsList').hidden = true; $('#nearSugg').hidden = true;
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
   maybeAutoNearby();
@@ -2474,6 +2636,7 @@ function formExtras(share, type) {
   const name = placeEl.value.trim().slice(0, 60);
   const np = form.nearPick && norm(form.nearPick.name) === norm(name) ? form.nearPick : null;
   const placeId = name ? ensurePlace(name, np ? { type: np.type, lat: np.lat, lon: np.lon, address: np.address, osmId: np.osmId } : { type }) : null;
+  if (placeId && form.fav != null) { const pl = placeById(placeId); if (pl && pl.favorite !== form.fav) { pl.favorite = form.fav; sync.push({ kind: 'placeUpsert', p: { ...pl } }); } }
   return { total: share.total, people: share.people, split: share.split, placeId, rating: form.rating,
            company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration };
 }
@@ -2658,7 +2821,7 @@ function renderPlaces() {
       <div class="vi">${TYPES[s.p.type].icon}</div>
       <div class="vm"><b>${esc(s.p.name)}</b><small>${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ` · ★ ${fmtNum(s.avg, 1)}` : ''}</small></div>
       <button type="button" class="pfav${s.p.favorite ? ' on' : ''}" data-fav="${esc(s.p.id)}" aria-label="${s.p.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}" title="Favorito">${s.p.favorite ? '★' : '☆'}</button>
-      <a class="pgo" href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener" aria-label="Cómo llegar con Google Maps" title="Cómo llegar">🧭</a>
+      <a class="pgo" href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener" aria-label="Abrir en Google Maps" title="Abrir en Google Maps">${PIN_SVG}</a>
     </div>`).join('') +
     (list.length > 6 ? `<button type="button" class="link-btn" id="placesMore">${placesShowAll ? 'Ver menos' : `Ver los ${list.length} sitios`}</button>` : '');
 }
@@ -2687,8 +2850,15 @@ function renderPlaceModal() {
       <button type="button" class="type-btn" data-ptype="bar" aria-pressed="${p.type === 'bar'}"><span>🍺</span>Bar</button>
       <button type="button" class="type-btn" data-ptype="rest" aria-pressed="${p.type === 'rest'}"><span>🍽️</span>Restaurante</button>
     </div>
-    <div class="loc-row"><span>${p.lat != null ? '📍 Ubicación guardada' + (p.address ? ' · ' + esc(p.address) : '') : '📍 Sin ubicación'}</span>
-      <button type="button" class="link-btn" id="pmLoc">${p.lat != null ? 'Usar mi ubicación actual' : 'Fijar en mi ubicación actual'}</button></div>
+    <div class="loc-box">
+      <div class="loc-status">${p.lat != null ? '📍 Ubicación guardada' + (p.address ? ' · ' + esc(p.address) : '') : '📍 Aún sin ubicación: búscalo o pega su enlace'}</div>
+      <div class="loc-actions">
+        <button type="button" class="btn soft" id="pmSearch">🔎 Buscar en el mapa</button>
+        <button type="button" class="btn soft" id="pmLoc">📍 Estoy aquí</button>
+      </div>
+      <input class="input" id="pmLink" type="url" inputmode="url" placeholder="🔗 Pega un enlace de Google Maps" aria-label="Enlace de Google Maps">
+      <div class="pm-results" id="pmResults"></div>
+    </div>
     <div class="field"><label for="pmNote">Nota del sitio</label><input class="input" id="pmNote" value="${esc(p.note)}" maxlength="200" placeholder="Pedir la tortilla, reservar los viernes…"></div>
     <div class="section-title"><span>Tus visitas</span></div>
     <div class="visits">${vs.map(v => `<div class="visit" data-goto-date="${v.date}" data-vid="${esc(v.id)}" role="button" tabindex="0">
@@ -2698,6 +2868,9 @@ function renderPlaceModal() {
   </div>`;
 }
 $('#pmFav').addEventListener('click', () => toggleFavorite(pmId));
+$('#pmBody').addEventListener('input', e => {
+  if (e.target.id === 'pmLink' && isMapsUrl(e.target.value)) { const u = e.target.value; e.target.value = ''; e.target.placeholder = 'Leyendo el enlace…'; handleMapsLink(u, 'place'); }
+});
 $('#pmBody').addEventListener('change', e => {
   const p = placeById(pmId); if (!p) return;
   if (e.target.id === 'pmName') {
@@ -2711,6 +2884,14 @@ $('#pmBody').addEventListener('click', async e => {
   const p = placeById(pmId); if (!p) return;
   const tb = e.target.closest('[data-ptype]');
   if (tb) { p.type = tb.dataset.ptype; savePlace(p); renderPlaces(); renderPlaceModal(); return; }
+  if (e.target.closest('#pmSearch')) { placeModalSearch(); return; }
+  const pr = e.target.closest('[data-pres]');
+  if (pr && pmResults[+pr.dataset.pres]) {
+    const x = pmResults[+pr.dataset.pres];
+    Object.assign(p, { lat: x.lat, lon: x.lon, address: x.address || p.address, osmId: x.osmId || p.osmId });
+    if (p.type !== x.type && !state.visits.some(v => v.placeId === p.id)) p.type = x.type;
+    savePlace(p); renderPlaceModal(); renderPlaces(); toast('📍 Ubicación guardada'); return;
+  }
   if (e.target.closest('#pmLoc')) {
     const b = e.target.closest('#pmLoc'); b.textContent = 'Buscando…';
     try { const pos = await getPosition(); Object.assign(p, { lat: pos.lat, lon: pos.lon }); savePlace(p); renderPlaceModal(); toast('📍 Ubicación guardada'); }
@@ -2730,7 +2911,7 @@ async function loadLeaflet() {
 async function renderMap() {
   const withLoc = placeSummaries().filter(s => s.p.lat != null);
   $('#mapNote').textContent = withLoc.length
-    ? `${withLoc.length} ${withLoc.length === 1 ? 'sitio' : 'sitios'} en el mapa · ⭐ = favorito · toca uno para ir con Google Maps`
+    ? `${withLoc.length} ${withLoc.length === 1 ? 'sitio' : 'sitios'} en el mapa · ⭐ = favorito · toca uno para abrirlo en Google Maps`
     : 'Aún no hay sitios con ubicación. Elige el sitio con "📍 Cerca de mí" al apuntar una visita, o fija su ubicación desde su ficha.';
   try { await loadLeaflet(); } catch (e) { $('#mapNote').textContent = 'No se pudo cargar el mapa (¿sin conexión?).'; return; }
   const el = $('#placeMap');
@@ -2745,7 +2926,7 @@ async function renderMap() {
   withLoc.forEach(s => {
     const icon = L.divIcon({ className: 'pin' + (s.p.favorite ? ' fav' : ''), html: `<span>${s.p.favorite ? '⭐' : TYPES[s.p.type].icon}</span>`, iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -14] });
     L.marker([s.p.lat, s.p.lon], { icon, title: s.p.name }).addTo(lmarkers).bindPopup(
-      `<b>${esc(s.p.name)}</b><br>${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ' · ★ ' + fmtNum(s.avg, 1) : ''}<br><a href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener">🧭 Cómo llegar</a>`);
+      `<b>${esc(s.p.name)}</b><br>${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ' · ★ ' + fmtNum(s.avg, 1) : ''}<br><a href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>`);
     pts.push([s.p.lat, s.p.lon]);
   });
   setTimeout(() => {
