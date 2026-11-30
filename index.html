@@ -28,10 +28,17 @@
 <meta name="twitter:description" content="Apunta tus salidas a bares, restaurantes, discotecas y eventos en 5 segundos y mira tu semáforo del mes.">
 <meta name="twitter:image" content="https://mibarometro.com/og-image.jpg">
 <link rel="canonical" href="https://mibarometro.com/">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/png" id="favIcon" href="icon-192.png">
 <link rel="apple-touch-icon" id="touchIcon" href="icon-180.png">
-<script>/* Icono oscuro si el móvil está en modo oscuro al añadir la app a la pantalla de inicio (iOS no admite variantes por otra vía) */try{var mqIcon=matchMedia("(prefers-color-scheme: dark)"),setIcon=function(){document.getElementById("touchIcon").href=mqIcon.matches?"icon-180-dark.png":"icon-180.png"};setIcon();mqIcon.addEventListener("change",setIcon)}catch(e){}</script>
-<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="manifest" id="manifestLink" href="manifest.webmanifest">
+<script>/* Icono y nombre con los que la app se añade a la pantalla de inicio: los elegidos en Ajustes. Por defecto la jarra, oscura si el móvil está en modo oscuro. iOS los lee en el momento de añadirla y no admite otra vía. */
+try{var APP_ICONS={auto:["","Barómetro"],oscuro:["-dark","Barómetro"],tiempo:["-tiempo","Barómetro"],agenda:["-agenda","Agenda"],notas:["-notas","Notas"],gastos:["-gastos","Gastos"]},APP_TITLE=document.title,mqIcon=matchMedia("(prefers-color-scheme: dark)");
+window.applyAppIcon=function(){var k="auto";try{k=JSON.parse(localStorage.getItem("barometro:prefs")||"{}").appIcon||"auto"}catch(e){}if(!APP_ICONS[k])k="auto";
+  var s=k==="auto"?(mqIcon.matches?"-dark":""):APP_ICONS[k][0],n=APP_ICONS[k][1],file=function(z){return s==="-dark"?"icon-"+z+"-dark.png":"icon"+s+"-"+z+".png"},el=function(i){return document.getElementById(i)};
+  el("touchIcon").href=file(180);el("favIcon").href=file(192);el("manifestLink").href=k==="auto"?"manifest.webmanifest":"manifest-"+k+".webmanifest";
+  var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=n;document.title=k==="auto"||k==="oscuro"?APP_TITLE:n;return k};
+applyAppIcon();mqIcon.addEventListener("change",applyAppIcon)}catch(e){}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://photon.komoot.io" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,6 +265,11 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 /* En el resumen del año los iconos toman los colores de cada pantalla */
 .wrapped{--accent:var(--wac);--on-accent:var(--wbg)}
 .wr-emoji .ic{width:1em;height:1em;vertical-align:top}
+.appicons{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.appicon{display:grid;justify-items:center;gap:6px;padding:9px 4px 8px;border-radius:16px;font-size:12px;font-weight:700;color:var(--muted);min-width:0;-webkit-tap-highlight-color:transparent}
+.appicon img{width:56px;height:56px;border-radius:14px;box-shadow:var(--shadow-sm);display:block}
+.appicon span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appicon[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 2px var(--accent)}
 /* ---------- Botones flotantes ---------- */
 .fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:30;pointer-events:none}
 .fab-opt{position:relative;width:62px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:auto;-webkit-tap-highlight-color:transparent}
@@ -1185,6 +1197,20 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <button type="button" class="swatch" data-accent-opt="grafito" style="--sw:#8E8E93" aria-label="Grafito"></button>
         </div>
       </div>
+      <div class="set-group">
+        <h4>🏷️ Icono de la app</h4>
+        <p class="set-note">El que se ve en la pantalla de inicio. Si prefieres que no se note qué es, elige uno discreto: cambia también el nombre.</p>
+        <div class="appicons" id="appIconRow" role="group" aria-label="Icono de la app">
+          <button type="button" class="appicon" data-appicon="auto" data-appname="Barómetro"><img src="icon-180.png" alt="" loading="lazy" width="56" height="56"><span>Jarra</span></button>
+          <button type="button" class="appicon" data-appicon="oscuro" data-appname="Barómetro"><img src="icon-180-dark.png" alt="" loading="lazy" width="56" height="56"><span>Jarra oscura</span></button>
+          <button type="button" class="appicon" data-appicon="tiempo" data-appname="Barómetro"><img src="icon-tiempo-180.png" alt="" loading="lazy" width="56" height="56"><span>El tiempo</span></button>
+          <button type="button" class="appicon" data-appicon="agenda" data-appname="Agenda"><img src="icon-agenda-180.png" alt="" loading="lazy" width="56" height="56"><span>Agenda</span></button>
+          <button type="button" class="appicon" data-appicon="notas" data-appname="Notas"><img src="icon-notas-180.png" alt="" loading="lazy" width="56" height="56"><span>Notas</span></button>
+          <button type="button" class="appicon" data-appicon="gastos" data-appname="Gastos"><img src="icon-gastos-180.png" alt="" loading="lazy" width="56" height="56"><span>Gastos</span></button>
+        </div>
+        <p class="set-note" id="appIconHow" hidden></p>
+        <button type="button" class="btn soft" id="appIconCopy" hidden>🔗 Copiar enlace para Safari</button>
+      </div>
       <div class="set-group" id="pushGroup" hidden>
         <h4>🔔 Aviso mensual del semáforo</h4>
         <p class="set-note" id="pushInfo"></p>
@@ -1381,7 +1407,10 @@ const ICONS = {
   salir: '<path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/>',
   visto: '<circle class="ss" style="--c:var(--i-go)" cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16.2 9.5"/>',
   bloquear: '<circle class="ss" style="--c:var(--i-stop)" cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
-  copiar: '<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h2"/>'
+  copiar: '<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h2"/>',
+  angel: '<ellipse style="stroke:var(--i-oro)" cx="12" cy="3.6" rx="4.6" ry="1.5"/><circle class="fs" style="--c:var(--i-sol)" cx="12" cy="14" r="7.5"/><path class="onb" d="M8.3 13a1.3 1.3 0 0 1 2.4 0M13.3 13a1.3 1.3 0 0 1 2.4 0M8.8 16.2a4 4 0 0 0 6.4 0"/>',
+  guino: '<circle class="fs" style="--c:var(--i-sol)" cx="12" cy="12" r="8.5"/><path class="onb" d="M9 10.2v.9M13.4 10.8l2.6-.9M8.2 14.2a4.3 4.3 0 0 0 7.6 0"/>',
+  aplauso: '<g transform="rotate(-26 12 15)"><rect class="ss" x="5.6" y="9" width="6.4" height="11.5" rx="3"/></g><g transform="rotate(26 12 15)"><rect class="ss" x="12" y="9" width="6.4" height="11.5" rx="3"/></g><path d="M12 2.5v3M7 3.8l1.5 2.6M17 3.8l-1.5 2.6"/>'
 };
 // Un carácter privado por icono, para escribirlo dentro de un texto: `${IC.verde} Vas bien`
 const IC = {};
@@ -1395,7 +1424,7 @@ const IC_EMOJI = {
   '🚦': 'semaforo', '🚨': 'rojo', '⚠': 'aviso', '💪': 'racha', '📅': 'calendario', '🗓': 'calendario', '🏆': 'trofeo', '✨': 'destello', '🎉': 'destello',
   '⚙': 'ajustes', '👤': 'usuario', '🛠': 'admin', '🎨': 'apariencia', '📲': 'instalar', '🔔': 'campana', '🔕': 'silencio',
   '🔄': 'sync', '☁': 'nube', '📴': 'sinred', '💾': 'exportar', '⬇': 'exportar', '⬆': 'importar', '📤': 'compartir', '📧': 'email', '📨': 'email',
-  '🔑': 'llave', '🚪': 'salir', '✅': 'visto', '⛔': 'bloquear', '📋': 'copiar'
+  '🔑': 'llave', '🚪': 'salir', '✅': 'visto', '⛔': 'bloquear', '📋': 'copiar', '😇': 'angel', '😉': 'guino', '👏': 'aplauso'
 };
 const IC_BY_CHAR = Object.assign({}, IC_EMOJI);
 Object.keys(IC).forEach(k => { IC_BY_CHAR[IC[k]] = k; });
@@ -3713,7 +3742,7 @@ function buildSlides(s) {
     <p class="wr-text wr-in" style="--d:.35s">${s.y === nowY ? 'Hasta hoy.' : 'El año completo.'} Toca la pantalla para avanzar →</p>
     ${years.length > 1 ? `<div class="wr-years wr-in" style="--d:.5s">${years.map(y => `<button type="button" data-wyear="${y}" aria-pressed="${y === s.y}">${y}</button>`).join('')}</div>` : ''}` });
   if (!s.count) {
-    sl.push({ t: 2, html: `<h2 class="wr-title wr-in">Este año aún no has salido</h2><p class="wr-text wr-in" style="--d:.3s">Cuando apuntes visitas, aquí verás tu resumen.</p>` });
+    sl.push({ t: 2, html: `<h2 class="wr-title wr-in">Este año aún no has salido 😇</h2><p class="wr-text wr-in" style="--d:.3s">Cuando apuntes visitas, aquí verás tu resumen.</p>` });
     return sl;
   }
   sl.push({ t: 1, html: `<p class="wr-text wr-in">Este año has gastado</p>
@@ -3740,7 +3769,7 @@ function buildSlides(s) {
     <div class="wr-name wr-in" style="--d:.2s">${cap(MONTHS[s.worst.m])}</div>
     <p class="wr-text wr-in" style="--d:.4s">${eur(s.worst.total)}</p>
     <div class="wr-months wr-in" style="--d:.55s">${s.months.map((m, i) => `<div><b class="${m.m === s.worst.m ? 'top' : ''}" style="height:${Math.max(3, m.total / maxM * 100)}%;animation-delay:${.6 + i * .04}s"></b><small>${MONTHS[m.m][0].toUpperCase()}</small></div>`).join('')}</div>
-    <p class="wr-small wr-in" style="--d:1.1s">Y el más tranquilo: ${MONTHS[s.calm.m]}, con ${eur(s.calm.total)}</p>` });
+    <p class="wr-small wr-in" style="--d:1.1s">Y el más tranquilo: ${MONTHS[s.calm.m]}, con ${eur(s.calm.total)} 😇</p>` });
   const pb = s.total ? s.bars.total / s.total * 100 : 50;
   const kinds = [['🍺', s.bars, 'Bares'], ['🍽️', s.rests, 'Restaurantes'], ['💃', s.clubs, 'Discotecas'], ['🎟️', s.events, 'Eventos']];
   const fav = kinds.reduce((a, b) => (b[1].total > a[1].total ? b : a));
@@ -3756,7 +3785,7 @@ function buildSlides(s) {
   }
   sl.push({ t: 2, html: `<p class="wr-text wr-in">Tu racha más larga sin salir</p>
     <div class="wr-big wr-in" style="--d:.2s">${pl(s.longest, 'día', 'días')}</div>
-    <p class="wr-text wr-in" style="--d:.5s">${s.longest >= 21 ? '¡Eso es fuerza de voluntad! 💪' : s.longest >= 7 ? 'Nada mal' : 'Se puede mejorar'}</p>` });
+    <p class="wr-text wr-in" style="--d:.5s">${s.longest >= 21 ? '¡Eso es fuerza de voluntad! 💪' : s.longest >= 7 ? 'Nada mal 👏' : 'Se puede mejorar 😉'}</p>` });
   const foodKeys = s.vs.flatMap(v => v.foodPhotos || []);
   if (foodKeys.length >= 2) sl.push({ t: 3, food: foodKeys.slice(-6), html: `<p class="wr-text wr-in">Lo que más te gustó comer</p>
     <div class="wr-name wr-in" style="--d:.15s">${pl(foodKeys.length, 'foto', 'fotos')} de comida</div>
@@ -4286,6 +4315,8 @@ function applyPrefs() {
   if (p.accent && p.accent !== 'ambar') root.setAttribute('data-accent', p.accent); else root.removeAttribute('data-accent');
   $$('#themeSeg [data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === p.theme)));
   $$('#accentSw [data-accent-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentOpt === p.accent)));
+  const ai = window.applyAppIcon ? window.applyAppIcon() : 'auto';
+  $$('#appIconRow [data-appicon]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.appicon === ai)));
   requestAnimationFrame(() => { const m = $('#themeColor'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#F3EEE7'; });
 }
 function setPref(k, v) {
@@ -4297,6 +4328,30 @@ $('#themeSeg').addEventListener('click', e => { const b = e.target.closest('[dat
 $('#accentSw').addEventListener('click', e => { const b = e.target.closest('[data-accent-opt]'); if (b) setPref('accent', b.dataset.accentOpt); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPrefs);
 applyPrefs();
+// Icono de la app: iOS solo lo lee al añadirla a la pantalla de inicio, así que cambiarlo en una app ya instalada exige volver a añadirla desde Safari.
+// Como la app instalada y Safari no comparten los ajustes, el enlace ?icono=… lleva la elección de un sitio al otro.
+const appIconUrl = k => location.origin + location.pathname + (k === 'auto' ? '' : '?icono=' + k);
+function showAppIconHow(b) {
+  const how = $('#appIconHow'), copy = $('#appIconCopy'), name = b.dataset.appname, standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  how.hidden = false; copy.hidden = !standalone; copy.dataset.url = appIconUrl(b.dataset.appicon);
+  how.innerHTML = standalone
+    ? `Para verlo hay que volver a añadir la app: <b>1.</b> copia el enlace de abajo, <b>2.</b> quita esta app de la pantalla de inicio, <b>3.</b> abre el enlace en Safari y añádela otra vez. Se llamará «${name}». ${typeof CLOUD !== 'undefined' && CLOUD ? 'Tendrás que entrar de nuevo con tu cuenta; tus visitas siguen en la nube.' : 'Antes exporta una copia más abajo: sin cuenta, los datos se borran al quitar la app.'}`
+    : `Elegido. Añade ahora la app a la pantalla de inicio y saldrá con este icono y el nombre «${name}». Si ya la tenías puesta, quita antes la anterior.`;
+}
+$('#appIconRow').addEventListener('click', e => { const b = e.target.closest('[data-appicon]'); if (!b) return; setPref('appIcon', b.dataset.appicon); showAppIconHow(b); });
+$('#appIconCopy').addEventListener('click', async e => {
+  const url = e.currentTarget.dataset.url;
+  try { await navigator.clipboard.writeText(url); toast('🔗 Enlace copiado: ábrelo en Safari'); } catch (err) { prompt('Copia este enlace y ábrelo en Safari:', url); }
+});
+(function () { // llegada desde el enlace ?icono=…
+  const q = new URLSearchParams(location.search), k = q.get('icono');
+  if (!k) return;
+  q.delete('icono'); const rest = q.toString();
+  try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) {}
+  const b = $(`#appIconRow [data-appicon="${CSS.escape(k)}"]`); if (!b) return;
+  setPref('appIcon', k);
+  setTimeout(() => toast(`🏷️ Icono «${b.querySelector('span').textContent}» listo: añade la app a la pantalla de inicio`), 900);
+})();
 
 /* ---------- Acceso con Apple / Google / GitHub (solo los activados en Supabase) ---------- */
 let oauthProviders = null;
