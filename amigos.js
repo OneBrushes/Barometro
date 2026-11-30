@@ -1100,6 +1100,8 @@ function openSheet(fn, opts = {}) {
     document.body.appendChild(sheetEl);
     sheetEl.addEventListener('mousedown', e => { if (e.target === sheetEl) closeSheet(); });
     sheetEl.addEventListener('input', onInput);
+    // Fecha y hora: solo al cerrar el selector; redibujar con él abierto lo cerraba
+    sheetEl.addEventListener('change', e => { const id = e.target.id; if ((id === 'amQDay' || id === 'amQTime') && e.target.value && A.q) { if (id === 'amQDay') A.q.day = e.target.value; else A.q.time = e.target.value; renderSheet(); } });
   }
   A.sheet = { fn, el: sheetEl, live: opts.live !== false };
   renderSheet(true);
@@ -1123,8 +1125,8 @@ function openAfter(id) { const p = planById(id); if (!p) return; A.after = null;
 function onInput(e) {
   const t = e.target, id = t.id;
   if (id === 'amQSearch') { A.q.query = t.value; quedarSearch(); }
-  else if (id === 'amQDay' && t.value) { A.q.day = t.value; renderSheet(); }
-  else if (id === 'amQTime' && t.value) { A.q.time = t.value; renderSheet(); }
+  else if (id === 'amQDay' && t.value) A.q.day = t.value;     // se pinta al terminar de elegir (change), no mientras gira la rueda
+  else if (id === 'amQTime' && t.value) A.q.time = t.value;
   else if (id === 'amPickQ') { A.pick.q = t.value; A.pick.res = null; $('#amPickList').innerHTML = pickList(); userSearch(t.value, res => { if (A.pick && A.pick.q === t.value) { A.pick.res = res; $('#amPickList').innerHTML = pickList(); } }); }
   else if (id === 'amAddQ') { A.add.q = t.value; A.add.res = null; $('#amAddList').innerHTML = addList(); userSearch(t.value, res => { if (A.add && A.add.q === t.value) { A.add.res = res; $('#amAddList').innerHTML = addList(); } }); }
   else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
