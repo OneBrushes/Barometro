@@ -151,6 +151,19 @@ textarea.input{height:auto;padding:12px 14px;line-height:1.4;resize:none}
 .am-empty{text-align:center;display:grid;gap:8px;justify-items:center;padding:18px 10px}
 .am-empty .ic{font-size:34px;color:var(--faint)}
 .am-num{font-variant-numeric:tabular-nums}
+/* Textos largos (sitios, direcciones, notas): nunca ensanchan la pantalla */
+.amv,.am-card,.am-stag,.am-list,.am-paper,.am-sheet .sheet-body,.am-opts:not(.two),.am-tiles > *{grid-template-columns:minmax(0,1fr)}
+.am-opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.am-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.amv > *,.am-stag > *,.am-card > *,.am-list > *,.am-sheet .sheet-body > *{min-width:0}
+.am-t,.am-s,.am-quote,.am-tit b,.am-ins-t,.am-vtxt b{overflow-wrap:anywhere}
+.am-ell{overflow-wrap:normal}
+.am-pill,.am-c{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.am-map,.am-ban,.am-li,.am-row,.am-settle,.am-vtxt,.am-tit{min-width:0}
+.am-map .am-grow,.am-ban .am-grow{overflow:hidden}
+.am-go,.am-eur,.am-vn,.am-btn,.am-chev,.am-x{flex:none}
+.am-map b.am-t.am-ell{white-space:normal;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:14px}
+@media (max-width:380px){.am-go{padding:0 9px;font-size:12.5px}}
 `;
 const st0 = document.createElement('style'); st0.textContent = CSS; document.head.appendChild(st0);
 
@@ -545,7 +558,7 @@ function tablon() {
   return h + posts.map((p, i) => {
     const mine = p.owner === userId, saved = p.saved || state.places.some(x => x.want && norm(x.name) === norm(p.place));
     return `<article class="am-card" style="--i:${Math.min(i, 8)}"><div class="am-row">${mine ? meAv() : av(p.u)}<div class="am-grow"><div class="am-t">${mine ? 'Tú' : '@' + esc(p.u)} <span class="am-s">${mine ? 'recomiendas' : 'recomienda'}</span></div><div class="am-s">${ago(p.at)}</div></div></div>
-      <div class="am-row"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.place)}</div><div class="am-s am-ell">${esc(p.address || TYPES[p.type].label)}${p.stars ? ` · <span class="am-stars">${stars(p.stars)}</span>` : ''}</div></div></div>
+      <div class="am-row"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.place)}</div><div class="am-s am-ell">${p.stars ? `<span class="am-stars">${stars(p.stars)}</span> · ` : ''}${esc(p.address || TYPES[p.type].label)}</div></div></div>
       ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
       ${p.amount != null ? `<div class="am-row"><span class="am-pill">${ic('dinero')} ${mine ? 'Gastaste' : 'Gastó'} ${eur(+p.amount)}${p.day ? ' · ' + fday(p.day) : ''}</span></div>` : ''}
       <div class="am-row" style="flex-wrap:wrap">${mine ? `<span class="am-s am-grow">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</span><button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`

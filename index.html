@@ -951,7 +951,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
 .day .am-faces{position:absolute;left:3px;bottom:3px;display:flex}
 .day .am-faces i{width:15px;height:15px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:800;display:grid;place-items:center;color:#fff;background:var(--avc);box-shadow:0 0 0 1.5px var(--surface);margin-right:-4px;text-transform:uppercase}
 .day .am-q{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:900;display:grid;place-items:center}
-.am-inicio{display:grid;gap:12px}
+.am-inicio{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-width:0}
 .am-inicio:empty{display:none}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
 </style>
