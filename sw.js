@@ -1,6 +1,6 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v11';
+const CACHE = 'barometro-v12';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -15,14 +15,32 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.hostname.endsWith('.supabase.co')) return; // API y fotos: siempre por red
 
-  // Archivos de la propia app: primero red (para recibir actualizaciones), si falla, caché
+  // Archivos de la propia app: se responde AL INSTANTE con la copia guardada y, por detrás, se descarga
+  // la versión nueva para la próxima vez (si la página principal ha cambiado, se avisa a la app).
   if (url.origin === self.location.origin) {
-    e.respondWith(
-      fetch(req).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    const isIndex = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
+    const work = (async () => {
+      const cache = await caches.open(CACHE);
+      const key = isIndex ? new URL('./index.html', self.registration.scope).href : url.origin + url.pathname;
+      const cached = await cache.match(key);
+      const update = fetch(url.href, { cache: 'no-cache' }).then(async res => {
+        if (res.ok) {
+          const a = cached && (cached.headers.get('etag') || cached.headers.get('last-modified'));
+          const b = res.headers.get('etag') || res.headers.get('last-modified');
+          await cache.put(key, res.clone());
+          if (isIndex && a && b && a !== b) {
+            const list = await self.clients.matchAll({ type: 'window' });
+            list.forEach(c => c.postMessage({ type: 'barometro-update' }));
+          }
+        }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
-    );
+      }).catch(() => null);
+      if (cached) return { response: cached, done: update };
+      const res = await update;
+      return { response: res || (await cache.match(new URL('./index.html', self.registration.scope).href)) || Response.error(), done: Promise.resolve() };
+    })();
+    e.respondWith(work.then(x => x.response));
+    e.waitUntil(work.then(x => x.done));
     return;
   }
   // Librerías y tipografías de CDN (versiones fijas): primero caché

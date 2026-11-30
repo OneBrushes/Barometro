@@ -31,6 +31,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://photon.komoot.io" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -192,7 +193,8 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .hint{opacity:.85}
 
 /* ---------- Resumen ---------- */
-.side{display:grid;gap:16px}
+.side{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.side>*{min-width:0}
 .total-card{padding:22px 22px 20px;position:relative;overflow:hidden}
 .total-card::after{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;
   background:radial-gradient(circle,var(--accent-soft),transparent 70%);pointer-events:none}
@@ -4191,7 +4193,7 @@ function handleDeepLink() {
   const q = new URLSearchParams(location.search);
   const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto'), unir = q.get('unir');
   if (!nueva && !foto && !unir) return;
-  if (unir && CLOUD && !userId) return; // se abrirá al entrar con la cuenta
+  if (unir && CLOUD && (!userId || !sb)) return; // se abrirá al entrar con la cuenta y tener conexión
   deepLinkDone = true;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   if (!$('#install').hidden) $('#install').hidden = true;
@@ -4296,35 +4298,47 @@ $('#pushTest').addEventListener('click', testPush);
 $('#pushBannerGo').addEventListener('click', enablePush);
 $('#pushBannerX').addEventListener('click', () => { try { localStorage.setItem('barometro:pushBannerOff', '1'); } catch (e) {} $('#pushBanner').hidden = true; });
 
+// ¿Sigue guardada la sesión en este dispositivo? (Supabase la borra solo cuando deja de ser válida de verdad)
+const hasStoredSession = () => { try { return !!localStorage.getItem('barometro-auth'); } catch (e) { return false; } };
+// Con la nube ya conectada: comprueba la sesión y sincroniza. No cierra la sesión por un simple fallo de red.
+async function connectCloud() {
+  let session = null;
+  try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
+  if (recovering) { showAuth('newpass'); return; }
+  if (!session) {
+    if (userId && hasStoredSession()) { window.addEventListener('online', reconnect, { once: true }); return; } // sin red para renovarla: se sigue con la copia local
+    if (userId) await endSession(); else showAuth('login');
+    return;
+  }
+  if (userId && userId !== session.user.id) await endSession();
+  if (!userId) { await startSession(session.user); return; }
+  // Ya estaba pintado con la copia local: se completa lo que necesita conexión
+  userEmail = session.user.email || userEmail; isAdmin = session.user.app_metadata?.role === 'admin';
+  renderPushUI(); handleDeepLink();
+  await maybeMigrate();
+  await syncNow();
+}
 async function boot() {
   maybeShowInstall();
   if (!CLOUD) { linkPlaces(); render(); handleDeepLink(); return; }
-  const recoveryLink = /type=recovery/.test(location.hash);
-  showAuth('loading');
+  if (/type=recovery/.test(location.hash)) recovering = true;
   let last = null; try { last = JSON.parse(localStorage.getItem('barometro:lastUser') || 'null'); } catch (e) {}
+  // Si ya habías entrado en este dispositivo, se enseña al instante lo guardado (sin esperar a internet)
+  const fast = !!(last && last.id && hasStoredSession() && !recovering);
+  if (fast) await startSession(last, { offline: true }); else showAuth('loading');
   try { await initClient(); }
   catch (e) {
-    // Sin conexión al abrir: si ya habías entrado antes, se usa la copia local y se sube después
-    if (last) { await startSession(last, { offline: true }); toast('📴 Sin conexión: tus cambios se subirán cuando vuelva'); }
+    if (fast) toast('📴 Sin conexión: tus cambios se subirán cuando vuelva');
+    else if (last && last.id && !recovering) { await startSession(last, { offline: true }); toast('📴 Sin conexión: tus cambios se subirán cuando vuelva'); }
     else showAuth('login', 'Sin conexión. Conéctate a internet para entrar.', 'err');
     window.addEventListener('online', reconnect, { once: true });
     return;
   }
-  let session = null;
-  try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
-  if (recoveryLink || recovering) { recovering = true; showAuth('newpass'); return; }
-  if (session) await startSession(session.user);
-  else if (last && navigator.onLine === false) await startSession(last, { offline: true });
-  else showAuth('login');
+  await connectCloud();
 }
 async function reconnect() {
-  try {
-    await initClient();
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { if (userId) endSession(); else showAuth('login'); return; }
-    if (userId && userId !== session.user.id) { await endSession(); }
-    if (!userId) await startSession(session.user); else await syncNow();
-  } catch (e) { window.addEventListener('online', reconnect, { once: true }); }
+  try { await initClient(); await connectCloud(); }
+  catch (e) { window.addEventListener('online', reconnect, { once: true }); }
 }
 window.addEventListener('online', () => { if (sb) syncNow(); });
 
@@ -4389,6 +4403,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'barometro-update' && !openStack.length) toast('✨ Hay una versión nueva', 'Actualizar', () => location.reload());
+  });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 boot();
