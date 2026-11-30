@@ -1,8 +1,8 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v21';
+const CACHE = 'barometro-v22';
 const META = 'barometro-meta'; // aquí deja la app anotado qué icono se ha elegido (ver "Avisos discretos")
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png'];
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png', './amigos.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
@@ -55,7 +55,7 @@ self.addEventListener('fetch', e => {
   }
 });
 
-// ---------- Notificaciones push (aviso mensual del semáforo) ----------
+// ---------- Notificaciones push (semáforo, aviso diario y Amigos) ----------
 // Con un icono discreto elegido (El tiempo, Agenda, Notas, Gastos) el aviso llega con ese nombre e icono y sin decir de qué va.
 const DISCREET = ['tiempo', 'agenda', 'notas', 'gastos'];
 async function appIconChoice() {
@@ -77,7 +77,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
+    for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage({ type: 'barometro-open', url }); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });

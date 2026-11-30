@@ -745,6 +745,7 @@ a.btn{text-decoration:none}
   font:800 11.5px/20px "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35)}
 .pin.big span{width:40px;height:40px;font-size:20px}
 .pmap{height:300px;margin:12px 0 4px}
+body[data-tab="mapa"] .pmap{height:min(56vh,520px)}
 .wr-map{height:min(46vh,380px);border-radius:24px;overflow:hidden;margin:14px 0 6px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);background:color-mix(in srgb,var(--wfg) 12%,transparent)}
 .wr-map .leaflet-tile{filter:saturate(1.1)}
 
@@ -890,6 +891,62 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 .auth-msg.err{color:var(--red)}.auth-msg.ok{color:var(--green)}
 .auth-loading{display:grid;place-items:center;gap:14px;color:var(--muted);font-weight:600;font-size:14px}
 .auth-loading .spinner{width:28px;height:28px;border-width:3px}
+/* ---------- Barra de pestañas (Inicio, Mapa, Amigos) con el + aparte ---------- */
+.tabs{position:fixed;left:max(16px,env(safe-area-inset-left));right:calc(max(16px,env(safe-area-inset-right)) + 76px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:28;max-width:380px;pointer-events:none}
+.tabbar{position:relative;display:flex;align-items:center;height:62px;border-radius:31px;padding:0 5px;pointer-events:auto;
+  background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 10px 30px -10px rgba(0,0,0,.32),inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent);
+  transition:opacity .26s var(--ease) .16s,transform .36s var(--ease) .16s}
+@media (min-width:700px){.tabs{left:50%;right:auto;width:360px;transform:translateX(-50%)}}
+.fabs.open ~ .tabs .tabbar{opacity:0;transform:translateY(18px) scale(.94);pointer-events:none;transition:opacity .18s,transform .3s var(--ease)}
+.tabind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px) / 3);border-radius:26px;background:var(--surface-2);transition:transform .55s cubic-bezier(.3,1.18,.5,1);pointer-events:none}
+.tabind.near{animation:tabsq .5s var(--ease)}
+.tabind.far{animation:tabsqfar .62s var(--ease)}
+@keyframes tabsq{0%{scale:1 1}35%{scale:1.05 .97}70%{scale:.99 1.01}100%{scale:1 1}}
+@keyframes tabsqfar{0%{scale:1 1}30%{scale:1.1 .95}65%{scale:.98 1.02}100%{scale:1 1}}
+.tab{flex:1;z-index:1;height:52px;border-radius:26px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:10.5px;font-weight:800;color:var(--muted);position:relative;-webkit-tap-highlight-color:transparent}
+.tab .ic{font-size:22px}
+.tab[aria-current="page"]{color:var(--text)}
+.tab.pop .ic{animation:tabpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tabpop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.tab .dot{position:absolute;top:5px;right:calc(50% - 20px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--surface)}
+.tab .dot:empty{display:none}
+.fab-backdrop{background:rgba(22,14,4,.46);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+#fabQuedar[hidden],.am-box[hidden],.am-board[hidden],#amTicket[hidden],#amPick[hidden],#amBoardBody[hidden],#amSplit[hidden],#amSettings[hidden]{display:none!important}
+#fabQuedar{--fab-dy:197px}
+.fabs.open #fabQuedar{transition-delay:.1s}
+body[data-tab="mapa"] .layout > .cal,body[data-tab="mapa"] .layout > .side,body[data-tab="mapa"] .extra > :not(.places-sec){display:none}
+body[data-tab="mapa"] .layout{display:block}
+body[data-tab="inicio"] .places-sec{display:none}
+body[data-tab="amigos"] .layout,body[data-tab="amigos"] #pushBanner{display:none}
+body:not([data-tab="amigos"]) #amigosView{display:none}
+.tab-in{animation:tabIn .32s var(--ease)}
+@keyframes tabIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Formulario: amigos y tablón */
+.am-box,.am-board{display:grid;gap:10px;padding:12px 14px;border-radius:16px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+.am-box-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.am-box-h .label{margin:0;color:var(--text)}
+.am-new{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 8px}
+.am-chips{display:flex;flex-wrap:wrap;gap:6px}
+.am-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:99px;background:var(--surface);border:1px solid var(--border);font-weight:700;font-size:13.5px;animation:popIn .3s cubic-bezier(.3,1.5,.5,1)}
+.am-chip button{width:22px;height:22px;border-radius:50%;background:var(--surface-2);font-size:11px;color:var(--muted)}
+.am-av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--avc,var(--accent));color:#fff;font-weight:800;font-size:12.5px;text-transform:uppercase}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.am-pickbtn{width:100%}
+.am-q{font-weight:800;font-size:14px}
+.am-opts{display:grid;gap:8px}
+.am-opt{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;background:var(--surface);border:1.5px solid var(--border);transition:border-color .15s,background .15s}
+.am-opt b{font-size:14px}.am-opt small{color:var(--muted);font-size:12.5px;font-weight:600}
+.am-opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring,transparent)}
+.am-board .stars{margin:0}
+.am-board textarea{min-height:64px;resize:none}
+.day.am-plan{outline:2px dashed var(--accent);outline-offset:-3px}
+.day.am-inv{outline:2px dashed var(--muted);outline-offset:-3px}
+.day .am-faces{position:absolute;left:3px;bottom:3px;display:flex}
+.day .am-faces i{width:15px;height:15px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:800;display:grid;place-items:center;color:#fff;background:var(--avc);box-shadow:0 0 0 1.5px var(--surface);margin-right:-4px;text-transform:uppercase}
+.day .am-q{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:900;display:grid;place-items:center}
+.am-inicio{display:grid;gap:12px}
+.am-inicio:empty{display:none}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
 </style>
 </head>
@@ -950,6 +1007,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
     </section>
 
     <aside class="side" aria-label="Resumen del mes">
+      <div class="am-inicio" id="amInicio"></div>
       <section class="card status" aria-label="Tu situación">
         <div class="streak" id="streakCard" aria-live="polite"></div>
         <button type="button" class="srow" id="debtCard" hidden></button>
@@ -990,7 +1048,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
         <div class="evo-table" id="evoTable" hidden></div>
       </section>
 
-      <section class="card sec" aria-label="Mis sitios">
+      <section class="card sec places-sec" aria-label="Mis sitios">
         <div class="sec-head"><h3>Mis sitios</h3>
           <div class="segmented small" id="placeFilter" role="group" aria-label="Filtro de sitios">
             <button type="button" data-pf="all" aria-pressed="true">Todos</button>
@@ -1013,6 +1071,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
       </section>
     </div>
   </main>
+  <section class="amv" id="amigosView" aria-label="Amigos"></section>
 </div>
 
 <div class="card drink-pop" id="drinkPop" hidden role="dialog" aria-label="Apuntar bebidas de hoy">
@@ -1023,10 +1082,19 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 <div class="fab-backdrop" id="fabBackdrop" hidden></div>
 <div class="fabs" id="fabs">
   <div id="fabUsuals" style="display:contents"></div>
+  <button type="button" class="fab-opt fsec" id="fabQuedar" hidden aria-label="Quedar con amigos"><span class="fab-label">Quedar con amigos</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="calendario"></i></span></button>
   <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="bebida"></i></span></button>
   <button type="button" class="fab-opt fsec" id="fabCam" aria-label="Foto de la cuenta: crea la visita de hoy"><span class="fab-label">Foto de la cuenta</span><span class="fab fab-cam" aria-hidden="true">📷</span></button>
   <button type="button" class="fab-opt" id="fabAdd" title="Añadir (N: nueva visita)" aria-label="Añadir" aria-expanded="false"><span class="fab-label">Nueva visita</span><span class="fab fab-main" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
 </div>
+
+<nav class="tabs" id="tabs" aria-label="Secciones">
+  <div class="tabbar"><span class="tabind" aria-hidden="true"></span>
+    <button type="button" class="tab" data-tab="inicio" aria-current="page"><i data-ic="casa"></i><span>Inicio</span></button>
+    <button type="button" class="tab" data-tab="mapa"><i data-ic="mapa"></i><span>Mapa</span></button>
+    <button type="button" class="tab" data-tab="amigos"><i data-ic="grupo"></i><span>Amigos</span><span class="dot" id="amDot"></span></button>
+  </div>
+</nav>
 
 <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="galInput" accept="image/*" hidden>
@@ -1066,6 +1134,23 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
           <button type="button" class="chip" data-amt="30">30 €</button>
           <button type="button" class="chip" data-amt="50">50 €</button>
         </div>
+        <div>
+          <span class="label">Foto de la cuenta</span>
+          <div class="photo-btns" id="photoBtns">
+            <button type="button" class="btn outline" id="takePhoto">📷 Hacer foto</button>
+            <button type="button" class="btn outline" id="pickPhoto">🖼️ Subir imagen</button>
+          </div>
+          <div class="photo-box" id="photoBox" hidden>
+            <div class="thumb" id="formThumb"><img alt="Foto de la cuenta"></div>
+            <div class="photo-info">
+              <div class="ocr" id="ocrStatus"></div>
+              <div class="photo-actions">
+                <button type="button" class="btn" id="changePhoto">Cambiar</button>
+                <button type="button" class="btn" id="removePhoto">Quitar</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="field">
           <div class="label-row"><label for="place">Sitio <span style="font-weight:500">(opcional)</span></label><span class="label-actions"><button type="button" class="fav-toggle" id="placeFav" hidden aria-pressed="false">☆ Favorito</button><button type="button" class="near-btn" id="nearBtn"><i data-ic="cerca"></i> Cerca de mí</button></span></div>
           <div class="chips sugg near" id="nearSugg" hidden></div>
@@ -1085,12 +1170,26 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
             <button type="button" data-people="guest" aria-pressed="false">🎁 Me invitaron</button>
           </div>
         </div>
+        <div class="am-box" id="amBox" hidden>
+          <div class="am-box-h"><span class="label">Amigos con Barómetro</span><span class="am-new">Nuevo</span></div>
+          <div class="am-chips" id="amChips"></div>
+          <button type="button" class="btn soft am-pickbtn" id="amPick"><i data-ic="grupo"></i> Elegir amigos</button>
+          <div id="amSplit" hidden>
+            <p class="am-q">¿Se dividió la cuenta?</p>
+            <div class="am-opts" style="margin-top:8px">
+              <button type="button" class="am-opt" data-amsplit="equal" aria-pressed="true"><b>Sí, a partes iguales</b><small id="amOptEq">El importe es el total y se reparte</small></button>
+              <button type="button" class="am-opt" data-amsplit="each" aria-pressed="false"><b>No, cada uno lo suyo</b><small id="amOptEach">El importe es solo lo tuyo</small></button>
+              <button type="button" class="am-opt" data-amsplit="items" aria-pressed="false"><b>Por lo que tomó cada uno</b><small>Cada uno marca lo suyo en el ticket</small></button>
+            </div>
+            <button type="button" class="btn primary" id="amTicket" hidden style="width:100%;margin-top:10px"><i data-ic="ticket"></i> Abrir el ticket y marcar lo mío</button>
+          </div>
+        </div>
         <div class="share-info" id="shareInfo" hidden></div>
         <div class="debts" id="debtsBox" hidden>
           <label class="toggle-line"><input type="checkbox" id="paidAll"><span>💳 Pagué yo la cuenta entera</span></label>
           <div class="debt-list" id="debtList" hidden></div>
         </div>
-        <button type="button" class="btn soft share-visit" id="shareVisit" hidden>👥 Enviar esta salida a tus amigos</button>
+        <button type="button" class="btn soft share-visit" id="shareVisit" hidden>👥 Compartir con amigos</button>
         <div class="timing">
           <div class="tline"><span class="label">Bebidas</span><div class="pills drinks" id="drinks" role="group" aria-label="Bebidas: toca para sumar una"></div></div>
           <div class="tline"><span class="label">Momento</span>
@@ -1112,23 +1211,6 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
         <div id="itemsBox" hidden>
           <button type="button" class="btn soft items-toggle" id="itemsToggle">🧾 Marcar lo que he tomado yo</button>
           <div class="items" id="itemsList" hidden></div>
-        </div>
-        <div>
-          <span class="label">Foto de la cuenta</span>
-          <div class="photo-btns" id="photoBtns">
-            <button type="button" class="btn outline" id="takePhoto">📷 Hacer foto</button>
-            <button type="button" class="btn outline" id="pickPhoto">🖼️ Subir imagen</button>
-          </div>
-          <div class="photo-box" id="photoBox" hidden>
-            <div class="thumb" id="formThumb"><img alt="Foto de la cuenta"></div>
-            <div class="photo-info">
-              <div class="ocr" id="ocrStatus"></div>
-              <div class="photo-actions">
-                <button type="button" class="btn" id="changePhoto">Cambiar</button>
-                <button type="button" class="btn" id="removePhoto">Quitar</button>
-              </div>
-            </div>
-          </div>
         </div>
         <div class="food">
           <span class="label">Fotos de la comida <span style="font-weight:500">(opcional)</span></span>
@@ -1158,6 +1240,13 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
             </div>
           </div>
         </details>
+        <div class="am-board" id="amBoard" hidden>
+          <label class="toggle-line"><input type="checkbox" id="amBoardOn"><span><i data-ic="favorito"></i> Compartir en el tablón <small style="display:block;font-weight:600;color:var(--muted)">Recomiéndalo a tus amigos al guardar</small></span></label>
+          <div id="amBoardBody" hidden style="display:grid;gap:8px">
+            <div class="stars" id="amBoardStars" role="group" aria-label="Estrellas para el tablón"><button type="button" data-bstar="1" aria-label="1 estrella">★</button><button type="button" data-bstar="2" aria-label="2 estrellas">★</button><button type="button" data-bstar="3" aria-label="3 estrellas">★</button><button type="button" data-bstar="4" aria-label="4 estrellas">★</button><button type="button" data-bstar="5" aria-label="5 estrellas">★</button></div>
+            <textarea class="input" id="amBoardNote" maxlength="140" placeholder="Qué pedir, cuándo ir…"></textarea>
+          </div>
+        </div>
         <div class="kbd-hint">Enter guarda · Esc cierra</div>
       </div>
       <button type="submit" hidden></button>
@@ -1422,6 +1511,7 @@ const ICONS = {
   pin: '<path class="ss" d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle class="fs" cx="12" cy="10.5" r="2.4"/>',
   cerca: '<circle cx="12" cy="12" r="6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/><circle class="f" cx="12" cy="12" r="2.3"/>',
   aqui: '<circle class="fs" cx="12" cy="12" r="2.6"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10"/>',
+  casa: '<path class="ss" d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
   mapa: '<path class="s" d="M9 4.5l6 2v13l-6-2z"/><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/>',
   favorito: '<path class="fs" style="--c:var(--i-oro)" ' + IC_STAR,
   estrella: '<path class="fc" ' + IC_STAR,
@@ -1597,7 +1687,9 @@ function sanitizeVisit(v) {
     tags: Array.isArray(v.tags) ? [...new Set(v.tags.map(x => String(x).trim().slice(0, 24)).filter(Boolean))].slice(0, 8) : [],
     moment: ['manana', 'mediodia', 'tarde', 'noche'].includes(v.moment) ? v.moment : null,
     duration: +v.duration > 0 && +v.duration <= 1440 ? Math.round(+v.duration) : null,
-    pending: !!v.pending
+    pending: !!v.pending,
+    friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20) })) : [],
+    outingId: v.outingId && UUID_RE.test(String(v.outingId)) ? String(v.outingId) : null
   };
 }
 function sanitizePlace(p) {
@@ -1912,8 +2004,10 @@ function renderCalendar(dir = 0, popKey = null) {
   monthVisits(y, m).forEach(v => (byDate[v.date] = byDate[v.date] || []).push(v));
   let html = '';
   for (let i = 0; i < off; i++) html += '<div class="day empty" aria-hidden="true"></div>';
+  const amMarks = window.Amigos ? Amigos.calMarks() : {};
   for (let d = 1; d <= n; d++) {
     const key = `${y}-${pad(m + 1)}-${pad(d)}`;
+    const amk = amMarks[key];
     const vs = (byDate[key] || []).sort((a, b) => a.createdAt - b.createdAt);
     const total = sum(vs);
     const lvl = heatLevel(total, vs.length);
@@ -1924,13 +2018,14 @@ function renderCalendar(dir = 0, popKey = null) {
     if (vs.length) cls.push('has');
     if (key === popKey) cls.push('pop');
     if (vs.some(v => v.pending)) cls.push('pending');
+    if (amk) cls.push(amk.kind === 'inv' ? 'am-inv' : 'am-plan');
     const icons = vs.length > 3
       ? vs.slice(0, 2).map(v => TYPES[v.type].icon).join('') + `<i>+${vs.length - 2}</i>`
       : vs.map(v => TYPES[v.type].icon).join('');
     const cam = vs.some(v => v.hasPhoto) ? '<span class="cam" aria-hidden="true">📷</span>' : '';
     const label = `${longDate(key)}${vs.length ? `: ${vs.length} ${vs.length === 1 ? 'visita' : 'visitas'}, ${eur(total)}` : ''}`;
     html += `<button class="${cls.join(' ')}" data-date="${key}" aria-label="${esc(label)}">
-      <span class="num">${d}</span><span class="icons">${icons}</span><span class="amt">${vs.length ? (total > 0 ? eurShort(total) : vs.some(v => v.pending) ? '¿?' : '🎁') : ''}</span>${cam}${state.dayNotes[key] ? '<span class="dnote" aria-hidden="true">📝</span>' : ''}</button>`;
+      <span class="num">${d}</span><span class="icons">${icons}</span><span class="amt">${vs.length ? (total > 0 ? eurShort(total) : vs.some(v => v.pending) ? '¿?' : '🎁') : ''}</span>${cam}${state.dayNotes[key] ? '<span class="dnote" aria-hidden="true">📝</span>' : ''}${amk ? amk.html : ''}</button>`;
   }
   const rest = (7 - ((off + n) % 7)) % 7;
   for (let i = 0; i < rest; i++) html += '<div class="day empty" aria-hidden="true"></div>';
@@ -2203,6 +2298,7 @@ async function saveForm(opts = {}) {
   if (!persist()) return;
   sync.push({ kind: 'upsert', v: { ...v } });
   form.saved = true;
+  if (window.Amigos) Amigos.afterSave(v, { isNew: !existing, ticket });
   { const dr = getDraft(); if (dr && (dr.id || null) === (existing ? v.id : null) && (dr.id || dr.date === form.date)) clearDraft(); }
   closeModal(dayModal);
   const d = parseYmd(date);
@@ -2502,13 +2598,15 @@ const toRow = v => ({
   id: v.id, user_id: userId, date: v.date, type: v.type, amount: v.amount, place: v.place, note: v.note,
   has_photo: !!v.hasPhoto, created_at: new Date(v.createdAt).toISOString(), updated_at: new Date().toISOString(),
   total: v.total, people: v.people || 1, split_mode: v.split, place_id: v.placeId, rating: v.rating, company: v.company || '',
-  tags: v.tags || [], moment: v.moment, duration_min: v.duration, pending: !!v.pending, food_photos: v.foodPhotos || [], debts: v.debts || [], drinks: v.drinks || {}
+  tags: v.tags || [], moment: v.moment, duration_min: v.duration, pending: !!v.pending, food_photos: v.foodPhotos || [], debts: v.debts || [], drinks: v.drinks || {},
+  friends: v.friends || [], outing_id: v.outingId || null
 });
 const fromRow = r => sanitizeVisit({
   id: r.id, date: r.date, type: r.type, amount: +r.amount, place: r.place, note: r.note,
   hasPhoto: r.has_photo, createdAt: Date.parse(r.created_at) || Date.now(),
   total: r.total == null ? null : +r.total, people: r.people, split: r.split_mode, placeId: r.place_id, rating: r.rating,
-  company: r.company, tags: r.tags, moment: r.moment, duration: r.duration_min, pending: r.pending, foodPhotos: r.food_photos, debts: r.debts, drinks: r.drinks
+  company: r.company, tags: r.tags, moment: r.moment, duration: r.duration_min, pending: r.pending, foodPhotos: r.food_photos, debts: r.debts, drinks: r.drinks,
+  friends: r.friends, outingId: r.outing_id
 });
 const placeToRow = p => ({ id: p.id, user_id: userId, name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '',
   osm_id: p.osmId, favorite: !!p.favorite, want: !!p.want, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString() });
@@ -2623,7 +2721,7 @@ async function pull() {
       return rows;
     };
     const [rows, prows, nrows] = await Promise.all([
-      all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks'),
+      all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id'),
       all('places', 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at'),
       all('day_notes', 'date,note')
     ]);
@@ -2753,7 +2851,7 @@ async function startSession(user, { offline = false } = {}) {
   userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin';
   try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
   state = loadState(); sync.load(); linkPlaces();
-  hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink();
+  hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink(); loadAmigos();
   if (offline) return;
   await maybeMigrate();
   await syncNow();
@@ -3290,6 +3388,7 @@ $('#foodInput').addEventListener('change', async e => {
 
 /* ---------- Cuenta dividida y "lo mío" del ticket ---------- */
 function computeShare(total) {
+  if (form.amSplit === 'each' && form.friends && form.friends.length && form.split !== 'guest') return { amount: total, total: null, people: form.people, split: null };
   if (form.split === 'guest') return { amount: 0, total: total > 0 ? total : null, people: form.people, split: 'guest' };
   if (form.split === 'items') {
     const sel = form.items.filter(i => i.on);
@@ -3323,6 +3422,7 @@ function renderShare() {
   $('#itemsBox').hidden = form.items.length < 2;
   renderDebts();
   if (!$('#itemsList').hidden) renderItems();
+  if (window.Amigos) Amigos.formSync();
 }
 function setReceiptItems(items) { form.items = (items || []).map(i => ({ ...i, on: false })); $('#itemsList').hidden = true; renderShare(); }
 function renderItems() {
@@ -3391,7 +3491,7 @@ function resetFormExtras() {
   renderTiming();
   companyEl.value = '';
   form.fav = null; renderMapSugg(null); setTimeout(warmArea, 300); resetFood();
-  form.debts = []; form.paidAll = false;
+  form.debts = []; form.paidAll = false; form.friends = []; form.amSplit = 'equal'; form.board = null;
   $('#moreBox').open = false; $('#itemsList').hidden = true; $('#nearSugg').hidden = true;
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
   maybeAutoNearby();
@@ -3410,6 +3510,7 @@ function loadFormExtras(v, openDetails) {
   companyEl.value = v.company || '';
   form.food = (v.foodPhotos || []).map(key => ({ key })); renderFood();
   form.debts = (v.debts || []).map(d => ({ ...d })); form.paidAll = form.debts.length > 0;
+  form.friends = (v.friends || []).map(f => ({ ...f })); form.amSplit = v.friends && v.friends.length && !v.total && v.people > 1 ? 'each' : v.split === 'items' ? 'items' : 'equal'; form.board = null;
   $('#moreBox').open = !!(openDetails || v.rating || v.company || v.note || (v.tags && v.tags.length));
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
 }
@@ -3422,7 +3523,7 @@ function formExtras(share, type) {
   if (placeId) { const pl = placeById(placeId); if (pl && pl.want) { pl.want = false; sync.push({ kind: 'placeUpsert', p: { ...pl } }); form.wantDone = pl.name; } }
   return { total: share.total, people: share.people, split: share.split, placeId, rating: form.rating,
            company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration,
-           debts: share.split === 'guest' ? [] : formDebts(), drinks: cleanDrinks(form.drinks) };
+           debts: share.split === 'guest' ? [] : formDebts(), drinks: cleanDrinks(form.drinks), friends: (form.friends || []).map(f => ({ id: f.id, u: f.u })) };
 }
 
 /* ---------- Avisos al 80 % y al 100 % del límite ---------- */
@@ -3752,6 +3853,7 @@ async function renderMap() {
        <a href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a> · <a href="#" data-open-place="${esc(s.p.id)}" onclick="return false">Ver ficha</a>`);
     pts.push([s.p.lat, s.p.lon]);
   });
+  if (window.Amigos) Amigos.mapPins(lmarkers, pts);
   const key = pts.map(p => p.join(',')).join(';');
   setTimeout(() => {
     lmap.invalidateSize();
@@ -4210,7 +4312,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drink
 /* ---------- Quién me debe ---------- */
 function debtNames() {
   const raw = companyEl.value || '';
-  return raw.split(/,|\by\b|&|\+/i).map(s => s.trim()).filter(s => s && s.length <= 40 && !/^(amigos|familia|trabajo|compañeros)$/i.test(s));
+  const fr = (form.friends || []).map(f => '@' + f.u);
+  return fr.concat(raw.split(/,|\by\b|&|\+/i).map(s => s.trim()).filter(s => s && s.length <= 40 && !/^(amigos|familia|trabajo|compañeros)$/i.test(s) && !fr.includes(s)));
 }
 function syncDebtRows() {
   const total = parseAmount(amountEl.value);
@@ -4228,7 +4331,7 @@ function syncDebtRows() {
 function renderDebts() {
   const box = $('#debtsBox');
   const total = parseAmount(amountEl.value);
-  const show = total > 0 && form.split !== 'guest' && (form.people > 1 || form.split === 'items' || form.split === 'fixed');
+  const show = total > 0 && form.split !== 'guest' && !(form.amSplit === 'each' && form.friends && form.friends.length) && (form.people > 1 || form.split === 'items' || form.split === 'fixed');
   box.hidden = !show;
   $('#shareVisit').hidden = !(form.id && CLOUD && userId);
   if (!show) return;
@@ -4264,6 +4367,7 @@ function renderDebtCard() {
 function setDebtPaid(vid, j, paid) {
   const v = state.visits.find(x => x.id === vid); if (!v || !v.debts[j]) return;
   v.debts[j].paid = paid; persist(); sync.push({ kind: 'upsert', v: { ...v } });
+  if (window.Amigos) Amigos.onDebtPaid(v, v.debts[j]);
   renderDebtCard(); renderDebtModal();
 }
 function renderDebtModal() {
@@ -4345,7 +4449,7 @@ async function shareVisit() {
   } catch (err) { toast('⚠️ No se pudo compartir (¿sin conexión?)'); }
   finally { b.disabled = false; }
 }
-$('#shareVisit').addEventListener('click', shareVisit);
+$('#shareVisit').addEventListener('click', () => { if (window.Amigos && Amigos.canShare()) Amigos.openShare(form.id); else shareVisit(); });
 async function receiveSharedVisit(id) {
   if (!UUID_RE.test(id)) return;
   if (!CLOUD) { toast('Para recibir salidas compartidas hace falta la versión con cuenta'); return; }
@@ -4602,11 +4706,11 @@ function usuals() {
 }
 function renderUsuals() {
   const list = renderUsuals.list = usuals(), box = $('#fabUsuals');
-  const sig = JSON.stringify(list);
+  const q = !$('#fabQuedar').hidden, sig = JSON.stringify(list) + q;
   if (renderUsuals.sig === sig) return;
   renderUsuals.sig = sig;
   // en la página van de arriba abajo, así que el más habitual (el 0) queda el último, pegado a las otras opciones
-  box.innerHTML = list.map((u, i) => `<button type="button" class="fab-opt fsec usual${i ? ' u2' : ''}" data-usual="${i}" style="--fab-dy:${197 + i * 64}px" aria-label="Lo de siempre: ${esc(u.place)}, ${eur(u.amount)}"><span class="fab-label"><small>Lo de siempre</small>${esc(u.place)} · ${eur(u.amount)}</span><span class="fab fab-cam" aria-hidden="true">${TYPES[u.type].icon}</span></button>`).reverse().join('');
+  box.innerHTML = list.map((u, i) => `<button type="button" class="fab-opt fsec usual${i ? ' u2' : ''}" data-usual="${i}" style="--fab-dy:${(q ? 261 : 197) + i * 64}px" aria-label="Lo de siempre: ${esc(u.place)}, ${eur(u.amount)}"><span class="fab-label"><small>Lo de siempre</small>${esc(u.place)} · ${eur(u.amount)}</span><span class="fab fab-cam" aria-hidden="true">${TYPES[u.type].icon}</span></button>`).reverse().join('');
 }
 function quickUsual(i) {
   const u = (renderUsuals.list || [])[i]; if (!u) return;
@@ -4754,6 +4858,7 @@ $('#lockBioToggle').addEventListener('change', async e => {
   catch (err) { e.target.checked = false; toast('⚠️ No se ha podido activar en este dispositivo. Seguirá pidiendo el código.'); }
 });
 if (getLock()) lockShow('unlock'); else lockEl.hidden = true;
+if (!CLOUD) setTimeout(() => loadAmigos().catch(() => {}), 1500);
 renderLockUI();
 
 function handleDeepLink() {
@@ -4942,7 +5047,7 @@ function toast(msg, actionLabel, action) {
 /* =========================================================
    Eventos globales
    ========================================================= */
-$('#grid').addEventListener('click', e => { const d = e.target.closest('.day[data-date]'); if (d) openDay(d.dataset.date, { focus: !isTouch || !dayVisits(d.dataset.date).length }); });
+$('#grid').addEventListener('click', e => { const d = e.target.closest('.day[data-date]'); if (d && window.Amigos && Amigos.onDay(d.dataset.date)) return; if (d) openDay(d.dataset.date, { focus: !isTouch || !dayVisits(d.dataset.date).length }); });
 $('#prevBtn').addEventListener('click', () => changeMonth(-1));
 $('#nextBtn').addEventListener('click', () => changeMonth(1));
 $('#todayBtn').addEventListener('click', goToday);
@@ -4963,6 +5068,41 @@ $('#fabAdd').addEventListener('click', () => {
   setFabMenu(false); openDay(todayYmd(), { focus: true });
 });
 $('#fabBackdrop').addEventListener('click', () => setFabMenu(false));
+$('#fabQuedar').addEventListener('click', () => { setFabMenu(false); loadAmigos().then(() => Amigos.openQuedar()).catch(() => toast('⚠️ Sin conexión')); });
+
+/* ---------- Pestañas: Inicio, Mapa y Amigos ---------- */
+const TABS = ['inicio', 'mapa', 'amigos'];
+let curTab = 'inicio';
+function setTab(t, opts = {}) {
+  if (!TABS.includes(t)) t = 'inicio';
+  const prev = curTab; curTab = t;
+  document.body.dataset.tab = t;
+  const tabs = $$('#tabs .tab'), idx = TABS.indexOf(t), pidx = TABS.indexOf(prev);
+  tabs.forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const ind = $('#tabs .tabind');
+  ind.style.transform = `translateX(${idx * 100}%)`;
+  if (prev !== t && !opts.quiet) {
+    ind.classList.remove('near', 'far'); void ind.offsetWidth; ind.classList.add(Math.abs(idx - pidx) > 1 ? 'far' : 'near');
+    const b = tabs[idx]; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    const view = t === 'amigos' ? $('#amigosView') : $('.layout'); view.classList.remove('tab-in'); void view.offsetWidth; view.classList.add('tab-in');
+    window.scrollTo({ top: 0 });
+  }
+  if (t === 'mapa') { scheduleMap(); setTimeout(() => { if (lmap) lmap.invalidateSize(); }, 90); }
+  if (t === 'amigos') loadAmigos().then(() => Amigos.show()).catch(() => { $('#amigosView').innerHTML = '<p class="empty-state">No se pudo cargar Amigos. Comprueba la conexión.</p>'; });
+  try { sessionStorage.setItem('barometro:tab', t); } catch (e) {}
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
+let amigosP = null;
+function loadAmigos() {
+  if (!amigosP) amigosP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'amigos.js'; s.async = true;
+    s.onload = () => res(); s.onerror = () => { amigosP = null; s.remove(); rej(new Error('amigos')); };
+    document.head.appendChild(s);
+  });
+  return amigosP;
+}
+(() => { let t = 'inicio'; try { t = sessionStorage.getItem('barometro:tab') || 'inicio'; } catch (e) {} setTab(t, { quiet: true }); })();
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'barometro-open') loadAmigos().then(() => Amigos.openUrl(e.data.url)).catch(() => {}); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fabs').classList.contains('open')) { setFabMenu(false); e.stopPropagation(); } }, true);
 
 // Deslizar para cambiar de mes

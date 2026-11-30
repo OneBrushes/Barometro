@@ -69,6 +69,7 @@ console.log('  config.js actualizado');
 
 step('Creando tablas, fotos y políticas de seguridad (schema.sql)');
 await sql(readFileSync(join(ROOT, 'supabase', 'schema.sql'), 'utf8'));
+await sql(readFileSync(join(ROOT, 'supabase', 'amigos.sql'), 'utf8'));
 console.log('  ok');
 
 step('Guardando los secretos de la función');
@@ -87,6 +88,10 @@ const dep = spawnSync('npx', ['-y', 'supabase@3.1.0', 'functions', 'deploy', 'mo
   '--project-ref', ref, '--no-verify-jwt', '--use-api', '--yes'],
   { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, SUPABASE_ACCESS_TOKEN: TOKEN } });
 if (dep.status !== 0) throw new Error('Falló el despliegue de la función');
+const dep2 = spawnSync('npx', ['-y', 'supabase@3.1.0', 'functions', 'deploy', 'amigos-push',
+  '--project-ref', ref, '--no-verify-jwt', '--use-api', '--yes'],
+  { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, SUPABASE_ACCESS_TOKEN: TOKEN } });
+if (dep2.status !== 0) throw new Error('Falló el despliegue de la función amigos-push');
 
 step('Programando el aviso mensual (día 1, 08:00 UTC)');
 await sql(readFileSync(join(ROOT, 'supabase', 'cron.sql'), 'utf8')

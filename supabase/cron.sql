@@ -38,3 +38,33 @@ select cron.schedule(
   );
   $job$
 );
+
+-- Amigos: avisos que se quedaron sin enviar (cada 2 minutos; solo llama a la función si hay alguno)
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-amigos-rescate';
+select cron.schedule(
+  'barometro-amigos-rescate',
+  '*/2 * * * *',
+  $job$
+  select net.http_post(
+    url := 'https://__PROJECT_REF__.supabase.co/functions/v1/amigos-push',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '__CRON_SECRET__'),
+    body := '{"mode":"flush"}'::jsonb,
+    timeout_milliseconds := 30000
+  ) where exists (select 1 from public.notify_queue where created_at < now() - interval '20 seconds');
+  $job$
+);
+
+-- Amigos: recordatorio de los planes de hoy y "¿al final fuisteis?" de los de ayer (08:30 UTC)
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-amigos-planes';
+select cron.schedule(
+  'barometro-amigos-planes',
+  '30 8 * * *',
+  $job$
+  select net.http_post(
+    url := 'https://__PROJECT_REF__.supabase.co/functions/v1/amigos-push',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '__CRON_SECRET__'),
+    body := '{"mode":"plans"}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+  $job$
+);

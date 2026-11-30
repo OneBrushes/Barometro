@@ -40,6 +40,7 @@ Se instala en el móvil como una app, funciona sin cobertura y avisa cada mes de
 | `config.js` | GitHub | URL y clave **pública** de Supabase + clave pública de notificaciones |
 | Base de datos y fotos | Supabase | Tablas `visits` y `push_subscriptions`, bucket privado `tickets`. Seguridad por fila (RLS) |
 | Avisos | Supabase (Edge Function `monthly-report` + pg_cron) | Día 1: semáforo del mes anterior. Cada mañana: "¿Saliste ayer?" a quien lo activa |
+| Amigos | Supabase (`supabase/amigos.sql`, funciones RPC + Edge Function `amigos-push`) | Usuario único, amigos, salidas compartidas, ticket compartido, cuentas de la noche, quedar y votar, tablón y retos. Código en `amigos.js`, que se carga aparte |
 | Otras funciones | Supabase (`resolve-maps`, `admin`) | Leer enlaces cortos de Google Maps · panel de administración |
 | Mantener despierto | GitHub Actions (`.github/workflows/keepalive.yml`) | Cada 3 días hace una consulta para que el plan gratis de Supabase no se pause |
 

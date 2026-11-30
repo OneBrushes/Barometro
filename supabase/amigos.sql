@@ -1,0 +1,546 @@
+-- =====================================================================
+-- v8 · Amigos: usuario único, amigos, salidas compartidas, ticket compartido,
+--      cuentas de la noche, planes y votaciones, tablón y retos.
+-- Todo se lee y se escribe con funciones (RPC) que comprueban quién llama:
+-- las tablas tienen RLS activado y ninguna política, así que no se pueden tocar directamente.
+-- Se puede ejecutar varias veces.
+-- =====================================================================
+
+create table if not exists public.profiles (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  username    text not null unique,
+  searchable  boolean not null default true,
+  auto_accept boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  constraint profiles_username_ok check (
+    username ~ '^[a-z0-9._]{3,20}$' and username !~ '^[._]' and username !~ '[._]$' and username !~ '[._][._]')
+);
+
+create table if not exists public.friendships (
+  a          uuid not null references auth.users(id) on delete cascade,  -- quien pide
+  b          uuid not null references auth.users(id) on delete cascade,  -- quien recibe
+  status     text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (a, b),
+  check (a <> b)
+);
+create index if not exists friendships_b_idx on public.friendships (b);
+
+create table if not exists public.outings (
+  id         uuid primary key default gen_random_uuid(),
+  owner      uuid not null references auth.users(id) on delete cascade,
+  date       date not null,
+  type       text not null check (type in ('bar', 'rest', 'club', 'event')),
+  place      text not null default '' check (char_length(place) <= 60),
+  address    text not null default '' check (char_length(address) <= 120),
+  lat        double precision, lon double precision,
+  total      numeric(10,2) check (total is null or (total >= 0 and total < 100000)),
+  split      text not null default 'none' check (split in ('none', 'equal', 'each', 'items', 'night')),
+  paid       boolean not null default false,                 -- pagó la cuenta entera quien la comparte
+  items      jsonb not null default '[]',                    -- ticket: [{n, p}]
+  pays       jsonb not null default '[]',                    -- cuentas de la noche: [{w (id o nombre), c, a}]
+  created_at timestamptz not null default now()
+);
+create index if not exists outings_owner_idx on public.outings (owner, date);
+
+create table if not exists public.outing_members (
+  outing_id  uuid not null references public.outings(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  status     text not null default 'pending' check (status in ('pending', 'saved', 'declined')),
+  share      numeric(10,2) check (share is null or (share >= 0 and share < 100000)),
+  claims     smallint[] not null default '{}',
+  paid       boolean not null default false,                 -- ya le ha devuelto su parte a quien pagó
+  updated_at timestamptz not null default now(),
+  primary key (outing_id, user_id)
+);
+create index if not exists outing_members_user_idx on public.outing_members (user_id);
+
+create table if not exists public.plans (
+  id         uuid primary key default gen_random_uuid(),
+  owner      uuid not null references auth.users(id) on delete cascade,
+  place      text not null check (char_length(place) between 1 and 60),
+  type       text not null default 'bar' check (type in ('bar', 'rest', 'club', 'event')),
+  address    text not null default '' check (char_length(address) <= 120),
+  lat        double precision, lon double precision,
+  day        date,
+  time       text check (time is null or time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  options    jsonb,                                          -- votación: [{d: 'YYYY-MM-DD', t: 'HH:MM'}]
+  status     text not null default 'open' check (status in ('open', 'cancelled')),
+  outing_id  uuid references public.outings(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists plans_owner_idx on public.plans (owner);
+
+create table if not exists public.plan_members (
+  plan_id    uuid not null references public.plans(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  response   text not null default 'pending' check (response in ('pending', 'yes', 'no')),
+  votes      smallint[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  primary key (plan_id, user_id)
+);
+create index if not exists plan_members_user_idx on public.plan_members (user_id);
+
+create table if not exists public.posts (
+  id         uuid primary key default gen_random_uuid(),
+  owner      uuid not null references auth.users(id) on delete cascade,
+  place      text not null check (char_length(place) between 1 and 60),
+  type       text not null default 'bar' check (type in ('bar', 'rest', 'club', 'event')),
+  address    text not null default '' check (char_length(address) <= 120),
+  lat        double precision, lon double precision,
+  stars      smallint check (stars between 1 and 5),
+  note       text not null default '' check (char_length(note) <= 140),
+  audience   uuid[],                                         -- null: todos tus amigos
+  created_at timestamptz not null default now()
+);
+create index if not exists posts_owner_idx on public.posts (owner, created_at desc);
+
+create table if not exists public.post_saves (
+  post_id    uuid not null references public.posts(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
+create table if not exists public.challenges (
+  id         uuid primary key default gen_random_uuid(),
+  owner      uuid not null references auth.users(id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 40),
+  month      text not null check (month ~ '^\d{4}-\d{2}$'),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.challenge_members (
+  challenge_id uuid not null references public.challenges(id) on delete cascade,
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  color        text check (color in ('verde', 'ambar', 'rojo')),
+  updated_at   timestamptz not null default now(),
+  primary key (challenge_id, user_id)
+);
+create index if not exists challenge_members_user_idx on public.challenge_members (user_id);
+
+-- Avisos pendientes de enviar: los crean las funciones y los envía la Edge Function "amigos-push"
+create table if not exists public.notify_queue (
+  id         bigserial primary key,
+  sender     uuid not null references auth.users(id) on delete cascade,
+  target     uuid not null references auth.users(id) on delete cascade,
+  title      text not null,
+  body       text not null,
+  url        text not null default './?amigos=1',
+  created_at timestamptz not null default now()
+);
+create index if not exists notify_queue_sender_idx on public.notify_queue (sender);
+
+alter table public.user_prefs add column if not exists friend_push boolean not null default true;
+alter table public.visits add column if not exists friends jsonb not null default '[]';
+alter table public.visits add column if not exists outing_id uuid;
+
+alter table public.profiles          enable row level security;
+alter table public.friendships       enable row level security;
+alter table public.outings           enable row level security;
+alter table public.outing_members    enable row level security;
+alter table public.plans             enable row level security;
+alter table public.plan_members      enable row level security;
+alter table public.posts             enable row level security;
+alter table public.post_saves        enable row level security;
+alter table public.challenges        enable row level security;
+alter table public.challenge_members enable row level security;
+alter table public.notify_queue      enable row level security;
+
+-- ---------- Ayudantes ----------
+create or replace function public._me() returns uuid language plpgsql stable as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'no autorizado' using errcode = '42501'; end if;
+  return u;
+end $$;
+
+create or replace function public._uname(u uuid) returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select '@' || username from public.profiles where user_id = u), 'Alguien')
+$$;
+
+create or replace function public._is_friend(x uuid, y uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.friendships f where f.status = 'accepted' and ((f.a = x and f.b = y) or (f.a = y and f.b = x)))
+$$;
+
+create or replace function public._friend_ids(x uuid) returns setof uuid language sql stable security definer set search_path = public as $$
+  select case when f.a = x then f.b else f.a end from public.friendships f where f.status = 'accepted' and (f.a = x or f.b = x)
+$$;
+
+create or replace function public._notify(target uuid, title text, body text, url text default './?amigos=1') returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if target is null or target = auth.uid() then return; end if;
+  insert into public.notify_queue (sender, target, title, body, url) values (auth.uid(), target, left(title, 120), left(body, 240), url);
+end $$;
+
+create or replace function public._fdate(d date) returns text language sql immutable as $$
+  select (array['dom','lun','mar','mié','jue','vie','sáb'])[extract(dow from d)::int + 1] || ' ' || extract(day from d)::int || ' ' ||
+         (array['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'])[extract(month from d)::int]
+$$;
+
+create or replace function public._feur(n numeric) returns text language sql immutable as $$
+  select replace(to_char(n, 'FM999990.00'), '.', ',') || ' €'
+$$;
+
+-- ---------- Perfil ----------
+create or replace function public.username_free(u text) returns boolean language sql stable security definer set search_path = public as $$
+  select lower(u) not in ('admin', 'administrador', 'barometro', 'mibarometro', 'soporte', 'support', 'root', 'sistema', 'ayuda', 'equipo')
+     and not exists (select 1 from public.profiles p where p.username = lower(u) and p.user_id is distinct from auth.uid())
+$$;
+
+create or replace function public.profile_set(u text) returns text language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); v text := lower(trim(u));
+begin
+  if v !~ '^[a-z0-9._]{3,20}$' or v ~ '^[._]' or v ~ '[._]$' or v ~ '[._][._]' then return 'invalid'; end if;
+  if not username_free(v) then return 'taken'; end if;
+  insert into public.profiles (user_id, username) values (me, v)
+    on conflict (user_id) do update set username = excluded.username, updated_at = now();
+  return 'ok';
+exception when unique_violation then return 'taken';
+end $$;
+
+create or replace function public.profile_prefs(p_searchable boolean, p_auto_accept boolean) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles set searchable = coalesce(p_searchable, searchable), auto_accept = coalesce(p_auto_accept, auto_accept), updated_at = now()
+   where user_id = _me();
+end $$;
+
+create or replace function public.search_users(q text) returns table (id uuid, u text, rel text)
+  language sql stable security definer set search_path = public as $$
+  select p.user_id, p.username,
+         coalesce((select case when f.status = 'accepted' then 'friend' when f.a = auth.uid() then 'sent' else 'received' end
+                     from public.friendships f where (f.a = auth.uid() and f.b = p.user_id) or (f.b = auth.uid() and f.a = p.user_id) limit 1), 'none')
+    from public.profiles p
+   where auth.uid() is not null and p.user_id <> auth.uid() and char_length(trim(both '@ ' from q)) >= 2
+     and (p.username = lower(trim(both '@ ' from q)) or (p.searchable and p.username like lower(trim(both '@ ' from q)) || '%'))
+   order by p.username = lower(trim(both '@ ' from q)) desc, char_length(p.username)
+   limit 12
+$$;
+
+-- ---------- Amigos ----------
+create or replace function public.friend_request(u text) returns text language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); other uuid; st text;
+begin
+  if not exists (select 1 from public.profiles where user_id = me) then return 'noprofile'; end if;
+  select user_id into other from public.profiles where username = lower(trim(both '@ ' from u));
+  if other is null then return 'notfound'; end if;
+  if other = me then return 'self'; end if;
+  select status into st from public.friendships where a = me and b = other;
+  if st is not null then return case when st = 'accepted' then 'friend' else 'sent' end; end if;
+  select status into st from public.friendships where a = other and b = me;
+  if st = 'accepted' then return 'friend'; end if;
+  if st = 'pending' then
+    update public.friendships set status = 'accepted' where a = other and b = me;
+    perform _notify(other, _uname(me) || ' ha aceptado tu solicitud', 'Ya sois amigos en Barómetro');
+    return 'friend';
+  end if;
+  if (select count(*) from public.friendships where a = me and status = 'pending' and created_at > now() - interval '1 day') >= 40 then return 'limit'; end if;
+  insert into public.friendships (a, b) values (me, other);
+  perform _notify(other, _uname(me) || ' quiere ser tu amigo', 'Acéptalo en Amigos para compartir salidas y quedar');
+  return 'sent';
+end $$;
+
+create or replace function public.friend_respond(other uuid, accept boolean) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if accept then
+    update public.friendships set status = 'accepted' where a = other and b = me and status = 'pending';
+    if found then perform _notify(other, _uname(me) || ' ha aceptado tu solicitud', 'Ya sois amigos en Barómetro'); end if;
+  else
+    delete from public.friendships where a = other and b = me and status = 'pending';
+  end if;
+end $$;
+
+create or replace function public.friend_remove(other uuid) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  delete from public.friendships where (a = me and b = other) or (a = other and b = me);
+end $$;
+
+-- ---------- Salidas compartidas ----------
+-- p: {date, type, place, address, lat, lon, total, split, paid, items, pays, my_share, my_claims, members: [{id, share, claims}]}
+create or replace function public.outing_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); oid uuid; m jsonb; uid uuid; sh numeric; n int := 0; d date; body text;
+begin
+  if jsonb_typeof(p->'members') <> 'array' or jsonb_array_length(p->'members') = 0 then raise exception 'sin amigos'; end if;
+  if jsonb_array_length(p->'members') > 20 then raise exception 'demasiados'; end if;
+  d := (p->>'date')::date;
+  insert into public.outings (owner, date, type, place, address, lat, lon, total, split, paid, items, pays)
+  values (me, d, coalesce(p->>'type', 'bar'), left(coalesce(p->>'place', ''), 60), left(coalesce(p->>'address', ''), 120),
+          (p->>'lat')::float8, (p->>'lon')::float8, nullif(p->>'total', '')::numeric, coalesce(p->>'split', 'none'),
+          coalesce((p->>'paid')::boolean, false), coalesce(p->'items', '[]'), coalesce(p->'pays', '[]'))
+  returning id into oid;
+  insert into public.outing_members (outing_id, user_id, status, share, claims)
+  values (oid, me, 'saved', nullif(p->>'my_share', '')::numeric,
+          coalesce((select array_agg(x::smallint) from jsonb_array_elements_text(coalesce(p->'my_claims', '[]')) x), '{}'));
+  for m in select * from jsonb_array_elements(p->'members') loop
+    uid := (m->>'id')::uuid;
+    if uid = me or not _is_friend(me, uid) then continue; end if;
+    sh := nullif(m->>'share', '')::numeric;
+    insert into public.outing_members (outing_id, user_id, share, claims)
+    values (oid, uid, sh, coalesce((select array_agg(x::smallint) from jsonb_array_elements_text(coalesce(m->'claims', '[]')) x), '{}'))
+    on conflict do nothing;
+    n := n + 1;
+    body := coalesce(nullif(p->>'place', ''), 'Una salida') || ' · ' || _fdate(d) ||
+            case when p->>'split' = 'items' then ' · marca lo que tomaste'
+                 when sh is not null and sh > 0 then ' · tu parte ' || _feur(sh) else '' end;
+    perform _notify(uid, case when p->>'split' = 'night' then _uname(me) || ' ha apuntado las cuentas de la noche'
+                              else _uname(me) || ' te ha añadido a una salida' end, body);
+  end loop;
+  if n = 0 then raise exception 'ninguno es tu amigo'; end if;
+  return oid;
+end $$;
+
+create or replace function public.outing_respond(oid uuid, accept boolean, p_share numeric default null, p_claims smallint[] default null)
+  returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); o public.outings;
+begin
+  select * into o from public.outings where id = oid;
+  if o.id is null then return; end if;
+  update public.outing_members set status = case when accept then 'saved' else 'declined' end,
+         share = coalesce(p_share, share), claims = coalesce(p_claims, claims), updated_at = now()
+   where outing_id = oid and user_id = me;
+  if found and not accept then
+    perform _notify(o.owner, _uname(me) || ' dice que no fue', coalesce(nullif(o.place, ''), 'La salida') || ' · ' || _fdate(o.date));
+  end if;
+end $$;
+
+-- Lo mío en una salida: qué marqué del ticket y mi parte
+create or replace function public.outing_mine(oid uuid, p_claims smallint[], p_share numeric) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  update public.outing_members set claims = coalesce(p_claims, claims), share = coalesce(p_share, share), updated_at = now()
+   where outing_id = oid and user_id = _me();
+end $$;
+
+create or replace function public.outing_paid(oid uuid, member uuid, p_paid boolean) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  update public.outing_members m set paid = p_paid, updated_at = now()
+   where m.outing_id = oid and m.user_id = member and exists (select 1 from public.outings o where o.id = oid and o.owner = _me());
+end $$;
+
+create or replace function public.outing_delete(oid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.outings where id = oid and owner = _me();
+end $$;
+
+-- ---------- Planes y votaciones ----------
+-- p: {place, type, address, lat, lon, day, time, options: [{d, t}], members: [uuid]}
+create or replace function public.plan_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pid uuid; uid uuid; n int := 0; opts jsonb := p->'options'; poll boolean;
+begin
+  poll := jsonb_typeof(opts) = 'array' and jsonb_array_length(opts) >= 2;
+  if not poll and (p->>'day' is null or p->>'time' is null) then raise exception 'falta el día'; end if;
+  if poll and jsonb_array_length(opts) > 8 then raise exception 'demasiadas opciones'; end if;
+  insert into public.plans (owner, place, type, address, lat, lon, day, time, options)
+  values (me, left(p->>'place', 60), coalesce(p->>'type', 'bar'), left(coalesce(p->>'address', ''), 120), (p->>'lat')::float8, (p->>'lon')::float8,
+          case when poll then null else (p->>'day')::date end, case when poll then null else p->>'time' end, case when poll then opts else null end)
+  returning id into pid;
+  insert into public.plan_members (plan_id, user_id, response) values (pid, me, 'yes');
+  for uid in select (x #>> '{}')::uuid from jsonb_array_elements(coalesce(p->'members', '[]')) x loop
+    if uid = me or not _is_friend(me, uid) then continue; end if;
+    insert into public.plan_members (plan_id, user_id) values (pid, uid) on conflict do nothing;
+    n := n + 1;
+    if n > 20 then raise exception 'demasiados'; end if;
+    if poll then perform _notify(uid, _uname(me) || ' quiere quedar: vota cuándo', left(p->>'place', 60) || ' · ' || jsonb_array_length(opts) || ' opciones de día y hora', './?plan=' || pid);
+    else perform _notify(uid, _uname(me) || ' te propone quedar', left(p->>'place', 60) || ' · ' || _fdate((p->>'day')::date) || ' a las ' || (p->>'time'), './?plan=' || pid);
+    end if;
+  end loop;
+  if n = 0 then raise exception 'ninguno es tu amigo'; end if;
+  return pid;
+end $$;
+
+create or replace function public.plan_rsvp(pid uuid, resp text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans;
+begin
+  if resp not in ('yes', 'no', 'pending') then return; end if;
+  select * into pl from public.plans where id = pid;
+  update public.plan_members set response = resp, updated_at = now() where plan_id = pid and user_id = me;
+  if found and resp <> 'pending' and pl.owner <> me then
+    perform _notify(pl.owner, _uname(me) || case when resp = 'yes' then ' va' else ' no puede ir' end,
+      pl.place || coalesce(' · ' || _fdate(pl.day) || ' a las ' || pl.time, ''), './?plan=' || pid);
+  end if;
+end $$;
+
+create or replace function public.plan_vote(pid uuid, p_votes smallint[]) returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.plan_members set votes = coalesce(p_votes, '{}'), updated_at = now()
+   where plan_id = pid and user_id = _me();
+end $$;
+
+-- Quien propuso la votación elige la opción ganadora: el plan pasa a invitación con día y hora
+create or replace function public.plan_close(pid uuid, idx int) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans; o jsonb; m record;
+begin
+  select * into pl from public.plans where id = pid and owner = me;
+  if pl.id is null or pl.options is null then return; end if;
+  o := pl.options -> idx;
+  if o is null then return; end if;
+  update public.plans set day = (o->>'d')::date, time = o->>'t', updated_at = now() where id = pid;
+  update public.plan_members set response = case when user_id = me or idx::smallint = any(votes) then 'yes' else 'pending' end, updated_at = now() where plan_id = pid;
+  for m in select user_id from public.plan_members where plan_id = pid and user_id <> me loop
+    perform _notify(m.user_id, 'Plan decidido: ' || pl.place, _fdate((o->>'d')::date) || ' a las ' || (o->>'t') || ' · ' || _uname(me), './?plan=' || pid);
+  end loop;
+end $$;
+
+create or replace function public.plan_edit(pid uuid, p_day date, p_time text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans; m record;
+begin
+  select * into pl from public.plans where id = pid and owner = me and status = 'open';
+  if pl.id is null or p_time !~ '^[0-2][0-9]:[0-5][0-9]$' then return; end if;
+  update public.plans set day = p_day, time = p_time, options = null, updated_at = now() where id = pid;
+  update public.plan_members set response = 'pending', updated_at = now() where plan_id = pid and user_id <> me;
+  for m in select user_id from public.plan_members where plan_id = pid and user_id <> me loop
+    perform _notify(m.user_id, 'Cambio de plan: ' || pl.place, 'Ahora es el ' || _fdate(p_day) || ' a las ' || p_time || ' · ¿sigues pudiendo?', './?plan=' || pid);
+  end loop;
+end $$;
+
+create or replace function public.plan_cancel(pid uuid) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans; m record;
+begin
+  select * into pl from public.plans where id = pid and owner = me;
+  if pl.id is null then return; end if;
+  update public.plans set status = 'cancelled', updated_at = now() where id = pid;
+  for m in select user_id from public.plan_members where plan_id = pid and user_id <> me and response <> 'no' loop
+    perform _notify(m.user_id, 'Plan cancelado: ' || pl.place, _uname(me) || ' lo ha cancelado');
+  end loop;
+end $$;
+
+create or replace function public.plan_link_outing(pid uuid, oid uuid) returns boolean language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if not exists (select 1 from public.plan_members where plan_id = pid and user_id = me) then return false; end if;
+  update public.plans set outing_id = oid, updated_at = now() where id = pid and outing_id is null
+     and exists (select 1 from public.outings o where o.id = oid and o.owner = me);
+  return found;
+end $$;
+
+-- ---------- Tablón ----------
+create or replace function public.post_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pid uuid;
+begin
+  if (select count(*) from public.posts where owner = me and created_at > now() - interval '1 day') >= 30 then raise exception 'límite'; end if;
+  insert into public.posts (owner, place, type, address, lat, lon, stars, note, audience)
+  values (me, left(p->>'place', 60), coalesce(p->>'type', 'bar'), left(coalesce(p->>'address', ''), 120), (p->>'lat')::float8, (p->>'lon')::float8,
+          nullif(p->>'stars', '')::smallint, left(coalesce(p->>'note', ''), 140),
+          case when jsonb_typeof(p->'audience') = 'array' then (select array_agg((x #>> '{}')::uuid) from jsonb_array_elements(p->'audience') x) end)
+  returning id into pid;
+  return pid;
+end $$;
+
+create or replace function public.post_delete(pid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin delete from public.posts where id = pid and owner = _me(); end $$;
+
+create or replace function public.post_save(pid uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if p_on then
+    insert into public.post_saves (post_id, user_id) select pid, me from public.posts p
+     where p.id = pid and (p.owner = me or (_is_friend(p.owner, me) and (p.audience is null or me = any(p.audience))))
+    on conflict do nothing;
+  else delete from public.post_saves where post_id = pid and user_id = me; end if;
+end $$;
+
+-- ---------- Retos ----------
+create or replace function public.challenge_create(p_title text, p_month text) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); cid uuid;
+begin
+  if (select count(*) from public.challenges where owner = me and created_at > now() - interval '1 day') >= 10 then raise exception 'límite'; end if;
+  insert into public.challenges (owner, title, month) values (me, left(trim(p_title), 40), p_month) returning id into cid;
+  insert into public.challenge_members (challenge_id, user_id) values (cid, me);
+  return cid;
+end $$;
+
+create or replace function public.challenge_join(cid uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if p_on then
+    insert into public.challenge_members (challenge_id, user_id) select cid, me from public.challenges c
+     where c.id = cid and (c.owner = me or _is_friend(c.owner, me)) on conflict do nothing;
+  else
+    delete from public.challenge_members where challenge_id = cid and user_id = me;
+    delete from public.challenges c where c.id = cid and not exists (select 1 from public.challenge_members m where m.challenge_id = cid);
+  end if;
+end $$;
+
+-- Solo se guarda el color del semáforo del mes, nunca importes
+create or replace function public.challenge_color(p_month text, p_color text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_color not in ('verde', 'ambar', 'rojo') then return; end if;
+  update public.challenge_members m set color = p_color, updated_at = now()
+   from public.challenges c where c.id = m.challenge_id and c.month = p_month and m.user_id = _me() and m.color is distinct from p_color;
+end $$;
+
+-- ---------- Todo lo de Amigos en una sola llamada ----------
+create or replace function public.amigos_state() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := _me(); res jsonb;
+begin
+  with fr as (select _friend_ids(me) as id),
+  my_outings as (
+    select o.id from public.outings o where o.owner = me and o.date > current_date - 150
+    union select m.outing_id from public.outing_members m join public.outings o on o.id = m.outing_id where m.user_id = me and o.date > current_date - 150),
+  my_plans as (
+    select pl.id from public.plans pl join public.plan_members m on m.plan_id = pl.id
+     where m.user_id = me and (pl.day is null or pl.day >= current_date - 4) and (pl.status = 'open' or pl.updated_at > now() - interval '3 days'))
+  select jsonb_build_object(
+    'me', (select jsonb_build_object('id', p.user_id, 'u', p.username, 'searchable', p.searchable, 'auto', p.auto_accept) from public.profiles p where p.user_id = me),
+    'friends', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username) order by p.username) from fr join public.profiles p on p.user_id = fr.id), '[]'),
+    'req_in', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username, 'at', f.created_at) order by f.created_at desc)
+                          from public.friendships f join public.profiles p on p.user_id = f.a where f.b = me and f.status = 'pending'), '[]'),
+    'req_out', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username))
+                          from public.friendships f join public.profiles p on p.user_id = f.b where f.a = me and f.status = 'pending'), '[]'),
+    'outings', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', o.id, 'owner', o.owner, 'date', o.date, 'type', o.type, 'place', o.place, 'address', o.address, 'lat', o.lat, 'lon', o.lon,
+        'total', o.total, 'split', o.split, 'paid', o.paid, 'items', o.items, 'pays', o.pays, 'at', o.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'status', m.status, 'share', m.share, 'claims', m.claims, 'paid', m.paid))
+                      from public.outing_members m left join public.profiles pr on pr.user_id = m.user_id where m.outing_id = o.id))
+        order by o.date desc, o.created_at desc) from public.outings o where o.id in (select id from my_outings)), '[]'),
+    'plans', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', pl.id, 'owner', pl.owner, 'place', pl.place, 'type', pl.type, 'address', pl.address, 'lat', pl.lat, 'lon', pl.lon,
+        'day', pl.day, 'time', pl.time, 'options', pl.options, 'status', pl.status, 'outing_id', pl.outing_id, 'at', pl.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'r', m.response, 'votes', m.votes))
+                      from public.plan_members m left join public.profiles pr on pr.user_id = m.user_id where m.plan_id = pl.id))
+        order by pl.day nulls first, pl.time) from public.plans pl where pl.id in (select id from my_plans)), '[]'),
+    'posts', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+        select jsonb_build_object('id', p.id, 'owner', p.owner, 'u', pr.username, 'place', p.place, 'type', p.type, 'address', p.address,
+          'lat', p.lat, 'lon', p.lon, 'stars', p.stars, 'note', p.note, 'at', p.created_at, 'audience', p.audience,
+          'saves', (select count(*) from public.post_saves s where s.post_id = p.id),
+          'saved', exists (select 1 from public.post_saves s where s.post_id = p.id and s.user_id = me)) as x
+          from public.posts p join public.profiles pr on pr.user_id = p.owner
+         where p.created_at > now() - interval '180 days'
+           and (p.owner = me or (p.owner in (select id from fr) and (p.audience is null or me = any(p.audience))))
+         order by p.created_at desc limit 60) t), '[]'),
+    'challenges', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'owner', c.owner, 'owner_u', (select username from public.profiles where user_id = c.owner), 'title', c.title, 'month', c.month,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'color', m.color))
+                      from public.challenge_members m left join public.profiles pr on pr.user_id = m.user_id where m.challenge_id = c.id))
+        order by c.month desc, c.created_at desc)
+        from public.challenges c
+       where c.month >= to_char(current_date - interval '1 month', 'YYYY-MM')
+         and (c.owner = me or c.owner in (select id from fr) or exists (select 1 from public.challenge_members m where m.challenge_id = c.id and m.user_id = me))), '[]')
+  ) into res;
+  return res;
+end $$;
+
+-- Permisos: solo usuarios con sesión pueden llamar a las funciones públicas
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'username_free(text)', 'profile_set(text)', 'profile_prefs(boolean,boolean)', 'search_users(text)',
+    'friend_request(text)', 'friend_respond(uuid,boolean)', 'friend_remove(uuid)',
+    'outing_create(jsonb)', 'outing_respond(uuid,boolean,numeric,smallint[])', 'outing_mine(uuid,smallint[],numeric)', 'outing_paid(uuid,uuid,boolean)', 'outing_delete(uuid)',
+    'plan_create(jsonb)', 'plan_rsvp(uuid,text)', 'plan_vote(uuid,smallint[])', 'plan_close(uuid,integer)', 'plan_edit(uuid,date,text)', 'plan_cancel(uuid)', 'plan_link_outing(uuid,uuid)',
+    'post_create(jsonb)', 'post_delete(uuid)', 'post_save(uuid,boolean)',
+    'challenge_create(text,text)', 'challenge_join(uuid,boolean)', 'challenge_color(text,text)', 'amigos_state()'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  foreach f in array array['_me()', '_uname(uuid)', '_is_friend(uuid,uuid)', '_friend_ids(uuid)', '_notify(uuid,text,text,text)', '_fdate(date)', '_feur(numeric)'] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
