@@ -1,7 +1,7 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v18';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'barometro-v19';
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

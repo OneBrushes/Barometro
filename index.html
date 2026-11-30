@@ -29,7 +29,8 @@
 <meta name="twitter:image" content="https://mibarometro.com/og-image.jpg">
 <link rel="canonical" href="https://mibarometro.com/">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" id="touchIcon" href="icon-180.png">
+<script>/* Icono oscuro si el móvil está en modo oscuro al añadir la app a la pantalla de inicio (iOS no admite variantes por otra vía) */try{var mqIcon=matchMedia("(prefers-color-scheme: dark)"),setIcon=function(){document.getElementById("touchIcon").href=mqIcon.matches?"icon-180-dark.png":"icon-180.png"};setIcon();mqIcon.addEventListener("change",setIcon)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://photon.komoot.io" crossorigin>
