@@ -2484,6 +2484,7 @@ async function startSession(user, { offline = false } = {}) {
   if (offline) return;
   await maybeMigrate();
   await syncNow();
+  reportPresence();
 }
 async function endSession() {
   clearDraft(); form.baseline = null; // el borrador no pasa de una cuenta a otra
@@ -3486,13 +3487,22 @@ function yearStats(y) {
 
 // Paletas de las historias (texto y número destacado con buen contraste sobre cada fondo)
 const WR_THEMES = [
-  { bg: '#2B0B5E', fg: '#F4F1FF', ac: '#C6F432' },
-  { bg: '#D92D62', fg: '#FFF4F7', ac: '#FFE14D' },
-  { bg: '#0E3B2E', fg: '#E9FFF4', ac: '#4DF2A2' },
-  { bg: '#FF8A1F', fg: '#2A1300', ac: '#3B0D00' },
-  { bg: '#0B2A6B', fg: '#EAF1FF', ac: '#FF9DE2' },
-  { bg: '#F2E8D5', fg: '#1E1914', ac: '#C2410C' }
+  { bg: '#2B0B5E', fg: '#F4F1FF', ac: '#C6F432' }, { bg: '#B4174A', fg: '#FFF4F7', ac: '#FFE14D' }, { bg: '#0E3B2E', fg: '#E9FFF4', ac: '#4DF2A2' },
+  { bg: '#FF8A1F', fg: '#2A1300', ac: '#3B0D00' }, { bg: '#0B2A6B', fg: '#EAF1FF', ac: '#FF9DE2' }, { bg: '#F2E8D5', fg: '#1E1914', ac: '#9A3412' },
+  { bg: '#111111', fg: '#F5F5F5', ac: '#FF6A3D' }, { bg: '#5B21B6', fg: '#F5F0FF', ac: '#FCD34D' }, { bg: '#0F5F59', fg: '#ECFEFF', ac: '#FDE68A' },
+  { bg: '#7C2D12', fg: '#FFF7ED', ac: '#FDBA74' }, { bg: '#1D3FBF', fg: '#EFF6FF', ac: '#FDE047' }, { bg: '#FFD60A', fg: '#1E1914', ac: '#7A1F00' },
+  { bg: '#B8E3C6', fg: '#0F2A1D', ac: '#0B5D3A' }, { bg: '#3A0F2E', fg: '#FFE9F5', ac: '#FF7AC3' }
 ];
+// Cada persona ve las paletas en un orden propio, que además cambia cada año (barajado fijo según su cuenta)
+function wrPalette(year) {
+  let id = userId;
+  if (!id) { try { id = localStorage.getItem('barometro:device') || (localStorage.setItem('barometro:device', uid()), localStorage.getItem('barometro:device')); } catch (e) { id = 'local'; } }
+  let h = 2166136261; for (const ch of String(id) + ':' + year) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h += 0x6D2B79F5; let x = h; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const list = WR_THEMES.slice();
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
 const fmtHours = min => min < 60 ? `${min} min` : `${fmtNum(min / 60, min % 60 ? 1 : 0).replace(/,0$/, '')} h`;
 let wr = { slides: [], i: 0, s: null, t0: 0 };
 function buildSlides(s) {
@@ -3590,7 +3600,7 @@ function openWrapped(y) {
 }
 function showSlide(i) {
   wr.i = Math.max(0, Math.min(wr.slides.length - 1, i));
-  const sld = wr.slides[wr.i], th = WR_THEMES[sld.t % WR_THEMES.length], el = $('#wrapped');
+  const sld = wr.slides[wr.i], pal = wrPalette(yearShown), th = pal[sld.t % pal.length], el = $('#wrapped');
   el.style.setProperty('--wbg', th.bg); el.style.setProperty('--wfg', th.fg); el.style.setProperty('--wac', th.ac);
   el.classList.remove('paused');
   $('#wrStage').innerHTML = `<div class="wr-slide" data-s="${wr.i % 4}"><i class="wr-blob b1"></i><i class="wr-blob b2"></i>${sld.html}</div>`;
@@ -3646,7 +3656,7 @@ function wrapText(ctx, text, maxW) {
   if (line) out.push(line); return out;
 }
 async function shareYear() {
-  const s = wr.s || yearStats(yearShown), th = WR_THEMES[0];
+  const s = wr.s || yearStats(yearShown), th = wrPalette(s.y)[0];
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), font = '"Plus Jakarta Sans", system-ui, sans-serif';
   x.fillStyle = th.bg; x.fillRect(0, 0, W, H);
@@ -4301,6 +4311,21 @@ $('#pushBannerX').addEventListener('click', () => { try { localStorage.setItem('
 // ¿Sigue guardada la sesión en este dispositivo? (Supabase la borra solo cuando deja de ser válida de verdad)
 const hasStoredSession = () => { try { return !!localStorage.getItem('barometro-auth'); } catch (e) { return false; } };
 // Con la nube ya conectada: comprueba la sesión y sincroniza. No cierra la sesión por un simple fallo de red.
+function platformName() {
+  if (isIOS) return isIPad ? 'iPad' : 'iPhone';
+  if (isAndroid) return 'Android';
+  return /Mac/i.test(navigator.platform) ? 'Mac' : /Win/i.test(navigator.platform) ? 'Windows' : 'Ordenador';
+}
+// Como mucho una vez por hora: guarda cuándo se abrió y, si se abre desde el icono (app instalada), en qué dispositivo
+async function reportPresence() {
+  if (!sb || !userId) return;
+  const k = 'barometro:seen:' + userId + (isStandalone() ? ':app' : '');
+  try { if (Date.now() - (+localStorage.getItem(k) || 0) < 3600e3) return; } catch (e) {}
+  const now = new Date().toISOString();
+  const row = { user_id: userId, last_seen_at: now, updated_at: now };
+  if (isStandalone()) Object.assign(row, { installed: true, installed_platform: platformName(), installed_seen_at: now });
+  try { await chk(sb.from('user_prefs').upsert(row)); localStorage.setItem(k, String(Date.now())); } catch (e) {}
+}
 async function connectCloud() {
   let session = null;
   try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
@@ -4317,6 +4342,7 @@ async function connectCloud() {
   renderPushUI(); handleDeepLink();
   await maybeMigrate();
   await syncNow();
+  reportPresence();
 }
 async function boot() {
   maybeShowInstall();
@@ -4399,7 +4425,7 @@ let lastToday = todayYmd();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (todayYmd() !== lastToday) { lastToday = todayYmd(); render(); }
-  if (CLOUD) { if (sb && userId) syncNow(); else if (!sb) reconnect(); } // traer cambios de otros dispositivos
+  if (CLOUD) { if (sb && userId) { syncNow(); reportPresence(); } else if (!sb) reconnect(); } // traer cambios de otros dispositivos
 });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

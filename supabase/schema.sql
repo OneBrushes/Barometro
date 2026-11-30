@@ -223,3 +223,33 @@ alter table public.visits add constraint visits_type_check check (type in ('bar'
 alter table public.places drop constraint if exists places_type_check;
 alter table public.places add constraint places_type_check check (type in ('bar', 'rest', 'club', 'event'));
 alter table public.visits add column if not exists drinks jsonb not null default '{}';
+
+-- v7: saber quién tiene la app instalada (pantalla de inicio / escritorio) y cuándo la abrió por última vez
+alter table public.user_prefs add column if not exists installed boolean not null default false;
+alter table public.user_prefs add column if not exists installed_platform text check (installed_platform is null or char_length(installed_platform) <= 20);
+alter table public.user_prefs add column if not exists installed_seen_at timestamptz;
+alter table public.user_prefs add column if not exists last_seen_at timestamptz;
+
+create or replace function public.admin_overview() returns jsonb
+  language sql security definer set search_path = public, auth, storage stable as $$
+  select jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'storage_bytes', (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o),
+    'users', (select coalesce(jsonb_agg(u order by u.created_at desc), '[]'::jsonb) from (
+      select au.id, au.email, au.created_at, au.last_sign_in_at, au.banned_until,
+             coalesce(au.raw_app_meta_data->>'role', '') as role,
+             (select max(rt.updated_at) from auth.refresh_tokens rt where rt.user_id = au.id::text) as last_refresh,
+             (select max(v.updated_at) from public.visits v where v.user_id = au.id) as last_change,
+             (select count(*) from public.visits v where v.user_id = au.id) as visits,
+             (select count(*) from public.places p where p.user_id = au.id) as places,
+             (select count(*) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as files,
+             (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as file_bytes,
+             (select count(*) from auth.sessions s where s.user_id = au.id) as sessions,
+             (select count(*) from public.push_subscriptions ps where ps.user_id = au.id) as devices,
+             coalesce(up.installed, false) as installed, up.installed_platform, up.installed_seen_at, up.last_seen_at,
+             coalesce(up.morning_reminder, false) as morning_reminder
+      from auth.users au left join public.user_prefs up on up.user_id = au.id) u)
+  )
+$$;
+revoke all on function public.admin_overview() from public, anon, authenticated;
+grant execute on function public.admin_overview() to service_role;

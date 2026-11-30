@@ -112,7 +112,7 @@ function ago(d) {
   const dd = Math.round(s / 86400);
   return dd === 1 ? 'ayer' : `hace ${dd} días`;
 }
-const lastUse = u => [u.last_sign_in_at, u.last_refresh, u.last_change].filter(Boolean).sort().pop() || null;
+const lastUse = u => [u.last_sign_in_at, u.last_refresh, u.last_change, u.last_seen_at].filter(Boolean).sort().pop() || null;
 const banned = u => u.banned_until && new Date(u.banned_until) > new Date();
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
@@ -134,6 +134,7 @@ function render() {
   const week = us.filter(u => lastUse(u) && Date.now() - new Date(lastUse(u)) < 7 * 864e5).length;
   $('#stats').innerHTML = `
     <div class="card stat"><div class="k">Usuarios</div><div class="v">${us.length}</div><div class="s">${week} activos esta semana</div></div>
+    <div class="card stat"><div class="k">App instalada · avisos</div><div class="v">📲 ${us.filter(u => u.installed).length} · 🔔 ${us.filter(u => +u.devices > 0).length}</div><div class="s">de ${us.length} usuarios</div></div>
     <div class="card stat"><div class="k">Base de datos</div><div class="v">${fmtBytes(data.db_bytes)}</div><div class="s">de 500 MB del plan gratis</div>${bar(data.db_bytes, LIMIT_DB)}</div>
     <div class="card stat"><div class="k">Fotos</div><div class="v">${fmtBytes(data.storage_bytes)}</div><div class="s">de 1 GB del plan gratis</div>${bar(data.storage_bytes, LIMIT_FILES)}</div>
     <div class="card stat"><div class="k">Visitas apuntadas</div><div class="v">${us.reduce((a, u) => a + (+u.visits || 0), 0)}</div><div class="s">${us.reduce((a, u) => a + (+u.places || 0), 0)} sitios guardados</div></div>`;
@@ -150,7 +151,8 @@ function render() {
         <div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span></div>
         <div><small>Fotos</small><span>${u.files} · ${fmtBytes(+u.file_bytes)}</span></div>
         <div><small>Sesiones abiertas</small><span>${u.sessions}</span></div>
-        <div><small>Avisos activados</small><span>${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}</span></div>
+        <div><small>App instalada</small><span>${u.installed ? `📲 Sí · ${esc(u.installed_platform || '')}` : 'No consta'}</span>${u.installed ? `<small style="font-weight:600">abierta ${ago(u.installed_seen_at)}</small>` : ''}</div>
+        <div><small>Notificaciones</small><span>${+u.devices ? `🔔 Sí · ${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}` : '🔕 No'}</span>${u.morning_reminder ? '<small style="font-weight:600">con recordatorio por la mañana</small>' : ''}</div>
       </div>
       <div class="actions">
         <button class="btn sm" data-act="password">🔑 Nueva contraseña</button>
