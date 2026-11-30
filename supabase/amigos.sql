@@ -763,3 +763,40 @@ create or replace function public.admin_overview() returns jsonb
 $$;
 revoke all on function public.admin_overview() from public, anon, authenticated;
 grant execute on function public.admin_overview() to service_role;
+
+-- v16 · Panel de administración SIN los gastos de cada persona (escondido a petición del dueño).
+-- Para reactivarlo: volver a ejecutar el bloque v15 de arriba y poner SHOW_GASTOS = true en admin.html.
+create or replace function public.admin_overview() returns jsonb
+  language sql security definer set search_path = public, auth, storage stable as $$
+  select jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'storage_bytes', (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o),
+    'friendships', (select count(*) from public.friendships where status = 'accepted'),
+    'plans_total', (select count(*) from public.plans),
+    'outings_total', (select count(*) from public.outings),
+    'users', (select coalesce(jsonb_agg(u order by u.created_at desc), '[]'::jsonb) from (
+      select au.id, au.email, au.created_at, au.last_sign_in_at, au.banned_until,
+             coalesce(au.raw_app_meta_data->>'role', '') as role,
+             (select max(rt.updated_at) from auth.refresh_tokens rt where rt.user_id = au.id::text) as last_refresh,
+             (select max(v.updated_at) from public.visits v where v.user_id = au.id) as last_change,
+             (select count(*) from public.visits v where v.user_id = au.id) as visits,
+             (select count(*) from public.places p where p.user_id = au.id) as places,
+             (select count(*) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as files,
+             (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o where o.bucket_id = 'tickets' and (storage.foldername(o.name))[1] = au.id::text) as file_bytes,
+             (select count(*) from auth.sessions s where s.user_id = au.id) as sessions,
+             (select count(*) from public.push_subscriptions ps where ps.user_id = au.id) as devices,
+             coalesce(up.installed, false) as installed, up.installed_platform, up.installed_seen_at, up.last_seen_at,
+             coalesce(up.morning_reminder, false) as morning_reminder,
+             coalesce(up.friend_push, true) as friend_push, coalesce(up.tours, '{}') as tours,
+             pr.username, coalesce(pr.searchable, true) as searchable,
+             (select count(*) from public.friendships f where f.status = 'accepted' and (f.a = au.id or f.b = au.id)) as friends,
+             (select count(*) from public.friendships f where f.status = 'pending' and f.b = au.id) as requests_in,
+             (select count(*) from public.outings o where o.owner = au.id) as outings,
+             (select count(*) from public.plans pl where pl.owner = au.id) as plans,
+             (select count(*) from public.posts po where po.owner = au.id) as posts,
+             (select count(*) from public.challenge_members cm where cm.user_id = au.id) as challenges
+      from auth.users au left join public.user_prefs up on up.user_id = au.id left join public.profiles pr on pr.user_id = au.id) u)
+  )
+$$;
+revoke all on function public.admin_overview() from public, anon, authenticated;
+grant execute on function public.admin_overview() to service_role;

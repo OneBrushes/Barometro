@@ -318,6 +318,14 @@ function recentBlock(u) {
 }
 const pl = (n, a, b) => `${n} ${+n === 1 ? a : b}`;
 const dayA = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+// Gastos de cada persona (visitas, este mes, en qué gasta y últimas salidas): ESCONDIDO.
+// Para volver a verlo: poner SHOW_GASTOS = true y volver a crear admin_overview con la versión v15 de supabase/amigos.sql
+// (ahora el servidor ni siquiera envía estos datos).
+const SHOW_GASTOS = false;
+function gastosMeta(u) {
+  return `<div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span>${u.last_visit ? `<small style="font-weight:600">última salida ${dayA(u.last_visit)}</small>` : ''}</div>
+    <div><small>Este mes</small><span>${eurA(u.month_spent)} · ${u.month_visits} ${+u.month_visits === 1 ? 'visita' : 'visitas'}</span></div>`;
+}
 function render() {
   const us = data.users || [];
   const week = us.filter(u => lastUse(u) && Date.now() - new Date(lastUse(u)) < 7 * 864e5).length;
@@ -338,8 +346,7 @@ function render() {
       <div class="meta">
         <div><small>Último uso</small><span title="${esc(fmtDate(lu))}">${ago(lu)}</span></div>
         <div><small>Alta</small><span>${fmtDate(u.created_at)}</span></div>
-        <div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span>${u.last_visit ? `<small style="font-weight:600">última salida ${dayA(u.last_visit)}</small>` : ''}</div>
-        <div><small>Este mes</small><span>${eurA(u.month_spent)} · ${u.month_visits} ${+u.month_visits === 1 ? 'visita' : 'visitas'}</span></div>
+        ${SHOW_GASTOS ? gastosMeta(u) : ''}
         <div><small>Amigos</small><span>${u.username ? `👥 ${u.friends}${+u.requests_in ? ` · ${u.requests_in} ${+u.requests_in === 1 ? 'solicitud' : 'solicitudes'} sin responder` : ''}` : 'Aún no ha elegido usuario'}</span>${u.username && !u.searchable ? '<small style="font-weight:600">no se deja buscar</small>' : ''}</div>
         <div><small>Comparte</small><span>${+u.outings || +u.plans || +u.posts || +u.challenges ? [+u.outings && pl(u.outings, 'salida', 'salidas'), +u.plans && pl(u.plans, 'plan', 'planes'), +u.posts && `${u.posts} en el tablón`, +u.challenges && pl(u.challenges, 'reto', 'retos')].filter(Boolean).join(' · ') : 'Nada todavía'}</span></div>
         <div><small>Tutorial</small><span>${(u.tours || []).includes('forzar-todo') ? 'Pendiente (reactivado)' : (u.tours || []).includes('inicio') ? '✅ Visto' : 'Aún no lo ha visto'}</span></div>
@@ -348,7 +355,7 @@ function render() {
         <div><small>App instalada</small><span>${u.installed ? `📲 Sí · ${esc(u.installed_platform || '')}` : 'No consta'}</span>${u.installed ? `<small style="font-weight:600">abierta ${ago(u.installed_seen_at)}</small>` : ''}</div>
         <div><small>Notificaciones</small><span>${+u.devices ? `🔔 Sí · ${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}` : '🔕 No'}</span>${u.morning_reminder ? '<small style="font-weight:600">con recordatorio por la mañana</small>' : ''}${+u.devices && !u.friend_push ? '<small style="font-weight:600">sin avisos de amigos</small>' : ''}</div>
       </div>
-      ${spendBlock(u)}
+      ${SHOW_GASTOS ? spendBlock(u) : ''}
       <div class="actions">
         <button class="btn sm" data-act="password">🔑 Nueva contraseña</button>
         <button class="btn sm" data-act="recovery">🔗 Enlace para cambiarla</button>
