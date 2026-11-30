@@ -71,6 +71,24 @@ h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .ic .fc{fill:currentColor}.ic .on{stroke:var(--on-accent)}.ic .onb{stroke:#2A1900}.ic .dim{stroke-width:1.2;opacity:.45}
 :is(.btn.primary,.logo) .ic :is(.f,.s,.fs,.ss){fill:currentColor;fill-opacity:.26}:is(.btn.primary,.logo) .ic :is(.on,.onb){stroke:currentColor}
 .logo{color:var(--on-accent)}
+.spend{display:grid;gap:8px;margin:12px 0 2px;padding:12px;border-radius:14px;background:var(--surface-2,rgba(127,127,127,.08))}
+.spend-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.spend-h small{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.spend-h span{font-weight:800;font-size:13.5px}
+.sp-row{display:grid;grid-template-columns:130px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.sp-bar{height:9px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}
+.sp-bar b{display:block;height:100%;border-radius:99px}
+.sp-v{text-align:right;font-variant-numeric:tabular-nums}
+.sp-v small{display:block;font-weight:600;opacity:.65;font-size:11.5px}
+@media (max-width:520px){.sp-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "b b";row-gap:5px}.sp-l{grid-area:l}.sp-v{grid-area:v}.sp-bar{grid-area:b}.sp-day{grid-template-columns:86px minmax(0,1fr) auto}}
+.sp-days{margin-top:4px}
+.sp-days summary{cursor:pointer;font-weight:800;font-size:13px;padding:4px 0}
+.sp-day{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;font-size:13px;font-weight:600;padding:5px 0;border-top:1px solid rgba(127,127,127,.15)}
+.sp-day > b{font-variant-numeric:tabular-nums}
+.sp-w{min-width:0;display:grid;gap:1px}
+.sp-w b{overflow-wrap:anywhere}
+.sp-w small{opacity:.65;font-size:11.5px;overflow-wrap:anywhere}
+.sp-w a{font-size:12px;font-weight:700;color:#F59E0B;text-decoration:none}
 </style>
 </head>
 <body>
@@ -275,6 +293,29 @@ async function load() {
 }
 function bar(v, max) { const p = Math.min(100, v / max * 100); return `<div class="bar ${p > 90 ? 'over' : p > 70 ? 'warn' : ''}"><b style="width:${Math.max(1, p)}%"></b></div>`; }
 const eurA = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
+const SPT = [['bar', '🍺', 'Bares', '#F59E0B'], ['rest', '🍽️', 'Restaurantes', '#E8743B'], ['club', '💃', 'Discotecas', '#8B5CF6'], ['event', '🎟️', 'Eventos', '#3F7FE0']];
+// En qué gasta: una barra por tipo de sitio, con este mes y lo de siempre
+function spendBlock(u) {
+  const m = u.month_by_type || {}, t = u.total_by_type || {}, tot = +u.total_spent || 0;
+  if (!tot && !Object.keys(t).length) return '';
+  const max = Math.max(1, ...SPT.map(([k]) => +(t[k] && t[k].s) || 0));
+  return `<div class="spend"><div class="spend-h"><small>En qué gasta</small><span>${eurA(tot)} en total · ${eurA(u.month_spent)} este mes</span></div>${SPT.filter(([k]) => t[k]).map(([k, e, l, c]) => {
+    const s = +t[k].s || 0, n = +t[k].n || 0, ms = +m[k] || 0;
+    return `<div class="sp-row"><span class="sp-l">${e} ${l}</span><span class="sp-bar"><b style="width:${Math.max(2, s / max * 100)}%;background:${c}"></b></span><span class="sp-v">${eurA(s)}<small>${pl(n, 'visita', 'visitas')}${ms ? ' · ' + eurA(ms) + ' este mes' : ''}</small></span></div>`;
+  }).join('')}${recentBlock(u)}</div>`;
+}
+// Últimas salidas: día, tipo, sitio con su ubicación e importe
+const SP1 = { bar: ['🍺', 'Bar'], rest: ['🍽️', 'Restaurante'], club: ['💃', 'Discoteca'], event: ['🎟️', 'Evento'] };
+function recentBlock(u) {
+  const r = u.recent || []; if (!r.length) return '';
+  return `<details class="sp-days"><summary>Últimas salidas por día</summary>${r.map(x => {
+    const ty = SP1[x.t] || ['', x.t], where = x.n || ty[1];
+    const map = x.la != null ? `https://www.google.com/maps/search/?api=1&query=${x.la}%2C${x.lo}` : x.n ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.n + (x.ad ? ', ' + x.ad : ''))}` : '';
+    return `<div class="sp-day"><span>${new Date(x.d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+      <span class="sp-w"><span>${ty[0]} <b>${esc(where)}</b></span>${x.ad ? `<small>${esc(x.ad)}</small>` : ''}${map ? `<a href="${map}" target="_blank" rel="noopener">📍 Ver en el mapa</a>` : ''}</span>
+      <b>${x.p ? 'sin importe' : +x.a ? eurA(x.a) : 'invitado'}</b></div>`;
+  }).join('')}</details>`;
+}
 const pl = (n, a, b) => `${n} ${+n === 1 ? a : b}`;
 const dayA = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 function render() {
@@ -307,6 +348,7 @@ function render() {
         <div><small>App instalada</small><span>${u.installed ? `📲 Sí · ${esc(u.installed_platform || '')}` : 'No consta'}</span>${u.installed ? `<small style="font-weight:600">abierta ${ago(u.installed_seen_at)}</small>` : ''}</div>
         <div><small>Notificaciones</small><span>${+u.devices ? `🔔 Sí · ${u.devices} ${+u.devices === 1 ? 'dispositivo' : 'dispositivos'}` : '🔕 No'}</span>${u.morning_reminder ? '<small style="font-weight:600">con recordatorio por la mañana</small>' : ''}${+u.devices && !u.friend_push ? '<small style="font-weight:600">sin avisos de amigos</small>' : ''}</div>
       </div>
+      ${spendBlock(u)}
       <div class="actions">
         <button class="btn sm" data-act="password">🔑 Nueva contraseña</button>
         <button class="btn sm" data-act="recovery">🔗 Enlace para cambiarla</button>
