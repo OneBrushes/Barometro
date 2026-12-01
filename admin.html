@@ -326,10 +326,10 @@ function recentBlock(u) {
 }
 const pl = (n, a, b) => `${n} ${+n === 1 ? a : b}`;
 const dayA = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-// Gastos de cada persona (visitas, este mes, en qué gasta y últimas salidas con dónde y con quién): ACTIVADO.
-// Para esconderlo otra vez: poner SHOW_GASTOS = false y crear admin_overview con la versión v17 de supabase/amigos.sql
-// (así el servidor tampoco envía estos datos).
-const SHOW_GASTOS = true;
+// Gastos de cada persona (visitas, este mes, en qué gasta y últimas salidas con dónde y con quién): ESCONDIDO.
+// Para volver a verlo: poner SHOW_GASTOS = true y crear admin_overview con la versión v18 de supabase/amigos.sql
+// (ahora el servidor ni siquiera envía estos datos: está activa la versión v17).
+const SHOW_GASTOS = false;
 function gastosMeta(u) {
   return `<div><small>Visitas · sitios</small><span>${u.visits} · ${u.places}</span>${u.last_visit ? `<small style="font-weight:600">última salida ${dayA(u.last_visit)}</small>` : ''}</div>
     <div><small>Este mes</small><span>${eurA(u.month_spent)} · ${u.month_visits} ${+u.month_visits === 1 ? 'visita' : 'visitas'}</span></div>`;
