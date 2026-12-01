@@ -1,6 +1,6 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v28';
+const CACHE = 'barometro-v29';
 const META = 'barometro-meta'; // aquí deja la app anotado qué icono se ha elegido (ver "Avisos discretos")
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png', './amigos.js'];
 
@@ -15,6 +15,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('.supabase.co')) return; // API y fotos: siempre por red
+  if (/\/admin\.html$/.test(url.pathname)) return; // panel de administración: siempre la versión nueva
 
   // Archivos de la propia app: se responde AL INSTANTE con la copia guardada y, por detrás, se descarga
   // la versión nueva para la próxima vez (si la página principal ha cambiado, se avisa a la app).
