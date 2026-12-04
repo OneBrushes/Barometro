@@ -638,13 +638,21 @@ function tablon() {
       <div class="am-row"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.place)}</div><div class="am-s am-ell">${p.stars ? `<span class="am-stars">${stars(p.stars)}</span> · ` : ''}${esc(p.address || TYPES[p.type].label)}</div></div></div>
       ${(p.photos || []).length ? `<div class="am-photos">${p.photos.map(phImg).join('')}</div>` : ''}
       ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
-      ${(p.with || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${p.with.map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).join(', ')}</div>` : ''}
+      ${(p.with || []).length || (p.with_names || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${(p.with || []).map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).concat((p.with_names || []).map(esc)).join(', ')}</div>` : ''}
       <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}" aria-label="Me gusta">${HEART}${p.likes || ''}</button><button type="button" class="am-like" data-am="postopen" data-id="${p.id}" aria-label="Comentarios">${BUBBLE}${p.comments || ''}</button></div>
       ${p.amount != null ? `<div class="am-row"><span class="am-pill">${ic('dinero')} ${mine ? 'Gastaste' : 'Gastó'} ${eur(+p.amount)}${p.day ? ' · ' + fday(p.day) : ''}</span></div>` : ''}
       <div class="am-row" style="flex-wrap:wrap">${mine ? `<span class="am-s am-grow">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</span><button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`
         : `<button type="button" class="am-btn sm${saved ? '' : ' pri'}" data-am="want" data-id="${p.id}">${saved ? ic('visto') + ' En Quiero ir' : 'Guardar en Quiero ir'}</button>`}
         ${p.lat != null ? `<button type="button" class="am-btn sm" data-am="seemap" data-id="${p.id}">${ic('pin')} Mapa</button>` : ''}${!mine && p.saves ? `<span class="am-s" style="margin-left:auto">${p.saves} lo ${p.saves === 1 ? 'guardó' : 'guardaron'}</span>` : ''}</div></article>`;
   }).join('');
+}
+// Con quién fuiste en una salida: amigos de Barómetro y lo escrito en «Con quién» (Familia, Ana…)
+const companyNames = v => String((v && v.company) || '').split(/,|\by\b|&|\+/i).map(s => s.trim()).filter(s => s && s.length <= 30 && !/^@/.test(s));
+function withCandOf(v) { return v ? (v.friends || []).map(f => ({ k: f.id, id: f.id, u: f.u })).concat(companyNames(v).map(n => ({ k: 'n:' + n, name: n }))) : []; }
+function recVisit(R) {
+  if (R.visitId) return state.visits.find(v => v.id === R.visitId) || null;
+  const vs = visitsAt(R.place && R.place.name);
+  return (R.day && vs.find(v => v.date === R.day)) || vs[0] || null;
 }
 function newRec(pre, extra) { A.rec = { place: pre || null, stars: 5, note: '', aud: 'todos', who: {}, query: '', results: null, spend: false, amount: '', day: '', editId: null, photos: [], showWith: false, withSel: {}, withCand: null, ...(extra || {}) }; loadRecPhotoUrls(); }
 // Previsualización de las fotos de la comida de la visita
@@ -655,11 +663,11 @@ function recSheet() {
   const list = R.query.trim() ? (R.results || []).slice(0, 6) : mine;
   if (R.place && !list.some(p => norm(p.name) === norm(R.place.name))) list.unshift(R.place);
   const ed = !!R.editId, vis = visitsAt(R.place && R.place.name);
-  const cand = R.withCand || sortFriends(friends());
+  const rv = recVisit(R), cand = withCandOf(rv);
   const photoCard = `<section class="am-card"><div class="am-row between"><span class="am-t">Fotos de la comida</span><span class="am-s">${R.photos.length ? 'toca para elegir' : 'opcional'}</span></div>
     <div class="am-photos">${R.photos.map((x, i) => `<button type="button" class="am-ph ${x.on ? 'sel' : 'off'}" data-am="recph" data-i="${i}" aria-pressed="${x.on}"><img ${x.path ? `data-pp="${esc(x.path)}"` : x.key ? `data-rk="${x.key}"${x.url ? ` src="${x.url}"` : ''}` : `src="${x.url}"`} alt="Foto de la comida"></button>`).join('')}<label class="am-ph add">${ic('imagen')}<span>Añadir</span><input type="file" accept="image/*" multiple id="amRFile" hidden></label></div></section>`;
   const withCard = cand.length ? `<section class="am-card"><button type="button" class="am-row between" data-am="recwith" style="width:100%;text-align:left"><span><span class="am-t" style="display:block;font-size:14px">Decir con quién fui</span><span class="am-s">Si lo dejas apagado, nadie sabrá que fuisteis juntos</span></span><span class="am-sw" role="switch" aria-checked="${R.showWith}"></span></button>
-      ${R.showWith ? `<div class="am-chipset">${cand.map(f => `<button type="button" class="am-c" data-am="recwithwho" data-id="${f.id}" aria-pressed="${!!R.withSel[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div><div class="am-s">Solo se nombra a los que marques.</div>` : ''}</section>` : '';
+      ${R.showWith ? `<div class="am-chipset">${cand.map(f => `<button type="button" class="am-c" data-am="recwithwho" data-id="${esc(f.k)}" aria-pressed="${!!R.withSel[f.k]}">${f.u ? av(f.u, 'sm') + '@' + esc(f.u) : esc(f.name)}</button>`).join('')}</div><div class="am-s">Son los que apuntaste en tu salida del ${fday(rv.date)}. Solo se nombra a los que marques.</div>` : ''}</section>` : '';
   const spendCard = `<section class="am-card"><button type="button" class="am-row between" data-am="recspend" style="width:100%;text-align:left"><span><span class="am-t" style="display:block;font-size:14px">Enseñar lo que gastaste</span><span class="am-s">Opcional · enlazado al día que fuiste</span></span><span class="am-sw" role="switch" aria-checked="${R.spend}"></span></button>
       ${R.spend ? `${vis.length ? `<div class="am-chipset">${vis.map(v => `<button type="button" class="am-c" data-am="recvisit" data-v="${v.date}" data-a="${v.amount}" aria-pressed="${R.day === v.date && parseAmount(R.amount) === v.amount}">${fday(v.date)} · ${eur(v.amount)}</button>`).join('')}</div>` : ''}
       <div class="am-input-row"><input class="input am-amt" id="amRAmt" inputmode="decimal" placeholder="0" value="${esc(R.amount)}" aria-label="Lo que gastaste" style="flex:1"><span class="am-t" style="align-self:center">€</span><input class="input" type="date" id="amRDay" value="${esc(R.day)}" max="${todayYmd()}" aria-label="Día" style="width:150px"></div>` : ''}</section>`;
@@ -681,7 +689,7 @@ async function publishPost(p, stars, note, audience, spend, extra = {}) {
   const id = uid();
   const paths = extra.blobs && extra.blobs.length ? await uploadPostPhotos(id, extra.blobs) : [];
   return rpc('post_create', { p: { id, place: p.name.slice(0, 60), type: p.type || 'bar', address: p.address || '', lat: p.lat, lon: p.lon, stars: stars || null, note: (note || '').slice(0, 140), audience: audience || null,
-    amount: spend ? spend.amount : null, visit_date: spend ? spend.day : null, photos: paths, with_users: extra.with || [] } });
+    amount: spend ? spend.amount : null, visit_date: spend ? spend.day : null, photos: paths, with_users: extra.with || [], with_names: extra.names || [] } });
 }
 // Tus visitas en ese sitio, para enlazar lo que gastaste a un día
 function visitsAt(name) { return name ? state.visits.filter(v => !v.pending && norm(v.place) === norm(name)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6) : []; }
@@ -697,7 +705,7 @@ function postSheet() {
   return sheetWrap(esc(p.place), `${mine ? 'Tu recomendación' : 'Recomienda @' + esc(p.u)}${p.stars ? ` · <span class="am-stars">${stars(p.stars)}</span>` : ''}`,
     `${(p.photos || []).length ? `<div class="am-photos big">${p.photos.map(phImg).join('')}</div>` : ''}
     ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
-    ${(p.with || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${p.with.map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).join(', ')}</div>` : ''}
+    ${(p.with || []).length || (p.with_names || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${(p.with || []).map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).concat((p.with_names || []).map(esc)).join(', ')}</div>` : ''}
     <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}">${HEART}${p.liked ? 'Te gusta' : 'Me gusta'}</button><span class="am-s">${p.likes ? 'Le gusta a ' + (likers.length ? likers.join(', ') + (p.likes > likers.length ? ` y ${p.likes - likers.length} más` : '') : p.likes) : 'Aún no le gusta a nadie'}</span></div>
     <div class="am-lbl" style="margin-top:6px">Comentarios</div>
     <div style="display:grid;gap:10px">${P.comments == null ? '<p class="am-s"><span class="spinner sm"></span> Cargando…</p>' : P.comments.length ? P.comments.map(c => `<div class="am-cm">${avId(c.by, 'sm')}<div style="min-width:0"><div class="am-bub"><b>${c.by === userId ? 'Tú' : '@' + esc(c.u || uOf(c.by))}</b>${c.body ? `<span>${esc(c.body)}</span>` : ''}${c.photo ? phImg(c.photo) : ''}</div><small>${ago(c.at)}</small>${c.by === userId || mine ? `<button type="button" class="link-btn" data-am="cmdel" data-id="${c.id}" style="font-size:11.5px;margin-left:6px">Borrar</button>` : ''}</div></div>`).join('') : '<p class="am-s">Sé el primero en comentar.</p>'}</div>
@@ -737,14 +745,45 @@ function friendWants() {
   const mine = new Set(state.places.filter(p => p.want).map(p => norm(p.name)));
   return ((A.st && A.st.wants) || []).map(w => ({ ...w, me2: mine.has(norm(w.place)) }));
 }
+const FBK = { metoo: ['Yo también quiero ir', 'también quiere ir'], good: ['Fui y me gustó', 'fue y le gustó'], bad: ['Fui y no me gustó', 'fue y no le gustó'], join: ['Cuenta conmigo, yo voy', 'dice: cuenta conmigo'] };
 function wantRow(w) {
-  return `<div class="am-li">${av(w.u)}<div class="am-grow"><div class="am-t">@${esc(w.u)} <span class="am-s">quiere ir a</span></div><div class="am-t am-ell" style="font-size:14px">${esc(w.place)}</div><div class="am-s am-ell">${esc(w.address || TYPES[w.type].label)}${w.me2 ? ' · <b>tú también</b>' : ''}</div></div>${w.me2
+  const fb = (w.fb || []).filter(x => x.by !== userId), mineFb = (w.fb || []).find(x => x.by === userId);
+  return `<div class="am-li" style="align-items:flex-start">${av(w.u)}<button type="button" class="am-grow" data-am="wopen" data-o="${w.owner}" data-p="${esc(w.place)}" style="text-align:left;min-width:0"><div class="am-t">@${esc(w.u)} <span class="am-s">quiere ir a</span></div><div class="am-t" style="font-size:14px;overflow-wrap:anywhere">${esc(w.place)}</div><div class="am-s" style="overflow-wrap:anywhere">${esc(w.address || TYPES[w.type].label)}${w.me2 ? ' · <b>tú también</b>' : ''}${mineFb ? ` · <b>${FBK[mineFb.kind][0]}</b>` : ''}${fb.length ? ` · ${fb.length} ${fb.length === 1 ? 'opinión' : 'opiniones'}` : ''}</div></button>${w.me2 || (mineFb && mineFb.kind === 'join')
     ? `<button type="button" class="am-btn pri sm" data-am="wquedar" data-o="${w.owner}" data-p="${esc(w.place)}">${ic('calendario')} Quedar</button>`
-    : `<button type="button" class="am-btn sm" data-am="wme2" data-o="${w.owner}" data-p="${esc(w.place)}">Yo también</button>`}</div>`;
+    : `<button type="button" class="am-btn sm" data-am="wopen" data-o="${w.owner}" data-p="${esc(w.place)}">Opinar</button>`}</div>`;
 }
 function wantsCard(max) {
   const list = friendWants().slice(0, max || 20); if (!list.length || !ME()) return '';
   return `<section class="am-card"><div class="am-row between"><span class="am-t">Tus amigos quieren ir</span>${max ? `<button type="button" class="am-btn sm" data-am="seewants">${ic('mapa')} Mapa</button>` : ''}</div><div class="am-list">${list.map(wantRow).join('')}</div></section>`;
+}
+// Ficha del «Quiero ir» de un amigo: qué dicen los demás y qué le dices tú
+function openWant(owner, place) {
+  A.wd = { owner, place, list: null, kind: null, note: '' };
+  openSheet(wantDetailSheet, { live: false });
+  rpc('want_feedback', { p_owner: owner, p_place: place }).then(l => { if (A.wd && A.wd.owner === owner) { A.wd.list = l || []; const m = A.wd.list.find(x => x.by === userId); if (m) { A.wd.kind = m.kind; A.wd.note = m.note || ''; } renderSheet(); } }).catch(() => { if (A.wd) { A.wd.list = []; renderSheet(); } });
+}
+function fbList(list, forOwner) {
+  if (list == null) return '<p class="am-s"><span class="spinner sm"></span> Cargando…</p>';
+  if (!list.length) return `<p class="am-s">${forOwner ? 'Aún no te ha dicho nada nadie.' : 'Aún nadie ha opinado. Sé el primero.'}</p>`;
+  return list.map(x => `<div class="am-li" style="align-items:flex-start">${avId(x.by, 'sm')}<div class="am-grow"><div class="am-t" style="font-size:14px">${x.by === userId ? 'Tú' : '@' + esc(x.u || uOf(x.by))} <span class="am-s">${x.by === userId ? FBK[x.kind][0].toLowerCase() : FBK[x.kind][1]}</span></div>${x.note ? `<div class="am-s" style="overflow-wrap:anywhere">«${esc(x.note)}»</div>` : ''}</div>${forOwner && (x.kind === 'join' || x.kind === 'metoo') ? `<button type="button" class="am-btn pri sm" data-am="wquedar2" data-id="${x.by}">${ic('calendario')} Quedar</button>` : ''}</div>`).join('');
+}
+function wantDetailSheet() {
+  const W = A.wd, w = friendWants().find(x => x.owner === W.owner && x.place === W.place) || { owner: W.owner, u: uOf(W.owner), place: W.place, type: 'bar' };
+  const others = (W.list || []).filter(x => x.by !== userId);
+  return sheetWrap(esc(w.place), `@${esc(w.u)} quiere ir`,
+    `${mapCard({ place: w.place, address: w.address, lat: w.lat, lon: w.lon })}
+    <section class="am-card"><div class="am-t">Lo que dicen tus amigos</div><div class="am-list">${fbList(W.list == null ? null : others, false)}</div></section>
+    <section class="am-card"><div class="am-t">¿Y tú?</div><div class="am-opts">${Object.keys(FBK).map(k => `<button type="button" class="am-opt" data-am="wkind" data-v="${k}" aria-pressed="${W.kind === k}"><b>${FBK[k][0]}</b><small>${k === 'metoo' ? 'Se añade también a tu «Quiero ir»' : k === 'join' ? `A @${esc(w.u)} le llega que vas con él` : k === 'good' ? 'Le animas a ir' : 'Le avisas antes de que vaya'}</small></button>`).join('')}</div>
+      <input class="input" id="amWNote" maxlength="140" placeholder="Añade algo (opcional): qué pedir, por qué no…" value="${esc(W.note)}"></section>`,
+    `${W.list && W.list.some(x => x.by === userId) ? '<button type="button" class="btn soft" data-am="wclear" style="flex:0 0 auto">Quitar</button>' : ''}<button type="button" class="btn primary" data-am="wsend" ${W.kind ? '' : 'disabled'}>Enviar a @${esc(w.u)}</button>`);
+}
+// En la ficha de un sitio tuyo: lo que te dicen tus amigos de tu «Quiero ir»
+async function placeFeedback(p) {
+  const el = $('#pmFb'); if (!el) return;
+  if (!ready() || !ME() || !p.want) { el.innerHTML = ''; return; }
+  if (!p.wantAud || p.wantAud === 'yo') { el.innerHTML = `<button type="button" class="btn soft" data-am="wshare" data-id="${p.id}" style="width:100%;margin-top:8px">${ic('grupo')} Compartir con tus amigos que quieres ir</button>`; return; }
+  el.innerHTML = `<section class="am-card" style="margin-top:10px"><div class="am-row between"><span class="am-t">Lo que te dicen tus amigos</span><button type="button" class="am-btn sm" data-am="wshare" data-id="${p.id}">${p.wantAud === 'todos' ? 'Lo ven todos' : 'Lo ven algunos'}</button></div><div class="am-list" id="pmFbList">${fbList(null, true)}</div></section>`;
+  try { const l = await rpc('want_feedback', { p_owner: userId, p_place: p.name }); const box = $('#pmFbList'); if (box) box.innerHTML = fbList(l || [], true); } catch (e) {}
 }
 function renderWantsBox() { const el = $('#amWantsBox'); if (!el) return; const h = wantsCard(0); if (el.dataset.sig !== h) { el.dataset.sig = h; el.innerHTML = h ? `<div style="margin-top:12px">${h}</div>` : ''; } }
 
@@ -936,7 +975,7 @@ function formSync() {
   const B = form.board || (form.board = { on: false, stars: form.rating || 4, note: '' });
   $('#amBoardOn').checked = B.on; $('#amBoardBody').hidden = !B.on;
   $('#amBoardSpend').checked = !!B.spend;
-  $('#amBoardWithL').hidden = !fr.length; $('#amBoardWith').checked = !!B.with;
+  $('#amBoardWithL').hidden = !(fr.length || companyEl.value.trim()); $('#amBoardWith').checked = !!B.with;
   { const t = parseAmount(amountEl.value), s = t > 0 ? computeShare(t).amount : 0; $('#amBoardSpendT').textContent = s > 0 ? `Enseñar lo que he gastado (${eur(s)})` : 'Enseñar lo que he gastado'; }
   $$('#amBoardStars [data-bstar]').forEach(b => b.classList.toggle('on', +b.dataset.bstar <= B.stars));
   if (document.activeElement !== $('#amBoardNote')) $('#amBoardNote').value = B.note;
@@ -987,7 +1026,7 @@ function afterSave(v, ctx) {
   if (B && B.on) {
     const pl = v.placeId && placeById(v.placeId);
     Promise.all((v.foodPhotos || []).map(visitPhotoBlob)).then(bl => publishPost({ name: v.place || TYPES[v.type].label, type: v.type, address: pl ? pl.address : '', lat: pl ? pl.lat : null, lon: pl ? pl.lon : null }, B.stars, B.note, null, B.spend && v.amount > 0 ? { amount: v.amount, day: v.date } : null,
-      { blobs: bl.filter(Boolean), with: B.with ? (v.friends || []).map(f => f.id) : [] }))
+      { blobs: bl.filter(Boolean), with: B.with ? (v.friends || []).map(f => f.id) : [], names: B.with ? companyNames(v) : [] }))
       .then(() => { refreshSoon(); setTimeout(() => toast(`${IC.favorito} Compartido en el tablón de tus amigos`), 2800); }).catch(netErr);
   }
   if (!ctx.isNew || v.outingId || !v.friends || !v.friends.length) return;
@@ -1342,6 +1381,7 @@ function onInput(e) {
   else if (id === 'amRSearch') { A.rec.query = t.value; clearTimeout(A.searchT); const q = t.value.trim(); if (!q) { renderRecList(); return; } A.searchT = setTimeout(async () => { try { const r = await searchPlaces(q); if (A.rec && A.rec.query.trim() === q) { A.rec.results = r.map(x => ({ name: x.name, type: x.type, lat: x.lat, lon: x.lon, address: x.address })); renderRecList(); } } catch (err) {} }, 420); }
   else if (id === 'amRNote') A.rec.note = t.value;
   else if (id === 'amCText' && A.post) A.post.draft = t.value;
+  else if (id === 'amWNote' && A.wd) A.wd.note = t.value;
   else if (id === 'amRAmt') A.rec.amount = t.value;
   else if (id === 'amRDay') A.rec.day = t.value;
   else if (id === 'amRetoT') A.reto.title = t.value;
@@ -1360,7 +1400,7 @@ document.addEventListener('focusout', e => { if (e.target.id === 'amNExtra' && e
 /* ---------- Toques ---------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-am]'); if (!b) return;
-  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox')) return;
+  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb')) return;
   const act = b.dataset.am, id = b.dataset.id, v = b.dataset.v;
   const p = id ? planById(id) : null, o = id ? ((A.st && A.st.outings) || []).find(x => x.id === id) : null;
   switch (act) {
@@ -1416,7 +1456,7 @@ document.addEventListener('click', async e => {
     // Tablón
     case 'recommend': newRec(); openSheet(recSheet, { live: false }); break;
     case 'board': { const x = state.visits.find(z => z.id === id), pl = x && x.placeId && placeById(x.placeId); newRec(x ? { name: x.place || TYPES[x.type].label, type: x.type, lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, address: pl ? pl.address : '' } : null, x ? { amount: amountToInput(x.amount), day: x.date, photos: (x.foodPhotos || []).map(key => ({ key, on: true })),
-        withCand: (x.friends || []).map(f => ({ id: f.id, u: f.u })), withSel: Object.fromEntries((x.friends || []).map(f => [f.id, true])) } : null); if (x && x.rating) A.rec.stars = x.rating; closeSheet(); setTimeout(() => openSheet(recSheet, { live: false }), 260); break; }
+        visitId: x.id, withSel: Object.fromEntries(withCandOf(x).map(c => [c.k, true])) } : null); if (x && x.rating) A.rec.stars = x.rating; closeSheet(); setTimeout(() => openSheet(recSheet, { live: false }), 260); break; }
     case 'recplace': try { A.rec.place = JSON.parse(b.dataset.p); } catch (err) {} if (A.rec.spend) { const vv = visitsAt(A.rec.place.name)[0]; A.rec.amount = vv ? amountToInput(vv.amount) : ''; A.rec.day = vv ? vv.date : ''; } renderSheet(); break;
     case 'recstar': A.rec.stars = +v; renderSheet(); break;
     case 'recaud': A.rec.aud = v; renderSheet(); break;
@@ -1427,30 +1467,30 @@ document.addEventListener('click', async e => {
       if (R.spend) { const a = parseAmount(R.amount); if (!(a >= 0) || !String(R.amount).trim()) { toast('Pon lo que gastaste o quita esa opción'); break; } spend = { amount: round2(a), day: R.day || null }; }
       b.disabled = true;
       try {
-        const withIds = R.showWith ? Object.keys(R.withSel).filter(k => R.withSel[k]) : [];
+        const wsel = R.showWith ? Object.keys(R.withSel).filter(k => R.withSel[k]) : [], withIds = wsel.filter(k => UUID_RE.test(k)), withNames = wsel.filter(k => k.startsWith('n:')).map(k => k.slice(2));
         const sel = R.photos.filter(x => x.on);
         b.textContent = sel.some(x => !x.path) ? 'Subiendo fotos…' : 'Guardando…';
         const blobs = (await Promise.all(sel.filter(x => !x.path).map(x => x.blob ? x.blob : visitPhotoBlob(x.key)))).filter(Boolean);
         if (R.editId) {
           const newPaths = blobs.length ? await uploadPostPhotos(R.editId, blobs) : [];
           await rpc('post_update', { pid: R.editId, p: { stars: R.stars || null, note: (R.note || '').slice(0, 140), audience: aud, amount: spend ? spend.amount : null, visit_date: spend ? spend.day : null,
-            photos: sel.filter(x => x.path).map(x => x.path).concat(newPaths), with_users: withIds } });
+            photos: sel.filter(x => x.path).map(x => x.path).concat(newPaths), with_users: withIds, with_names: withNames } });
           closeSheet(); toast('✓ Recomendación actualizada');
         }
-        else { await publishPost(R.place, R.stars, R.note, aud, spend, { blobs, with: withIds }); closeSheet(); toast(`${IC.favorito} Publicado en el tablón`); }
+        else { await publishPost(R.place, R.stars, R.note, aud, spend, { blobs, with: withIds, names: withNames }); closeSheet(); toast(`${IC.favorito} Publicado en el tablón`); }
         A.sub = 'tablon'; await refresh(true);
       } catch (err) { b.disabled = false; netErr(err); }
       break;
     }
     case 'postedit': { const post = A.st.posts.find(x => x.id === id); if (!post) break;
       newRec({ name: post.place, type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }, { editId: id, stars: post.stars || 0, note: post.note || '', aud: post.audience ? 'elegir' : 'todos', who: Object.fromEntries((post.audience || []).map(x => [x, true])),
-        photos: (post.photos || []).map(path => ({ path, on: true })), showWith: !!(post.with && post.with.length), withSel: Object.fromEntries((post.with || []).map(w => [w.id, true])),
+        photos: (post.photos || []).map(path => ({ path, on: true })), showWith: !!((post.with && post.with.length) || (post.with_names && post.with_names.length)), withSel: Object.fromEntries((post.with || []).map(w => [w.id, true]).concat((post.with_names || []).map(n => ['n:' + n, true]))),
         spend: post.amount != null, amount: post.amount != null ? amountToInput(+post.amount) : '', day: post.day || '' });
       openSheet(recSheet, { live: false }); break; }
     case 'recspend': { const R = A.rec; R.spend = !R.spend; if (R.spend && !String(R.amount).trim()) { const v = visitsAt(R.place && R.place.name)[0]; if (v) { R.amount = amountToInput(v.amount); R.day = v.date; } } renderSheet(); break; }
     case 'recvisit': A.rec.day = v; A.rec.amount = amountToInput(+b.dataset.a); renderSheet(); break;
     case 'recph': { const x = A.rec.photos[+b.dataset.i]; x.on = !x.on; renderSheet(); break; }
-    case 'recwith': A.rec.showWith = !A.rec.showWith; renderSheet(); break;
+    case 'recwith': { const R = A.rec; R.showWith = !R.showWith; if (R.showWith && !Object.keys(R.withSel).some(k => R.withSel[k])) withCandOf(recVisit(R)).forEach(c => R.withSel[c.k] = true); renderSheet(); break; }
     case 'recwithwho': A.rec.withSel[id] = !A.rec.withSel[id]; renderSheet(); break;
     case 'postdel': if (A.sheet && A.delAsk !== id) { A.delAsk = id; b.textContent = '¿Seguro?'; break; } A.delAsk = null; try { await rpc('post_delete', { pid: id }); closeSheet(); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
     case 'want': { const post = A.st.posts.find(x => x.id === id); if (!post) break; let pl = state.places.find(x => norm(x.name) === norm(post.place)); if (!pl) { const pid = ensurePlace(post.place, { type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }); pl = placeById(pid); } if (pl && !pl.want) { pl.want = true; savePlace(pl); renderPlaces(); scheduleMap(); } post.saved = true; renderView(); toast(`${IC.quiero} Guardado en «Quiero ir»`); rpc('post_save', { pid: id, p_on: true }).catch(() => {}); break; }
@@ -1504,6 +1544,20 @@ document.addEventListener('click', async e => {
     case 'wwho': A.wantP.who[id] = !A.wantP.who[id]; renderSheet(); break;
     case 'wsave': { const W = A.wantP, p = placeById(W.id); if (p) { p.wantAud = W.aud; p.wantWho = W.aud === 'elegir' ? Object.keys(W.who).filter(k => W.who[k]) : []; savePlace(p); }
       closeSheet(); toast(W.aud === 'yo' ? 'Solo lo ves tú' : W.aud === 'todos' ? `${IC.grupo} Tus amigos ya ven que quieres ir` : `${IC.grupo} Lo ven los amigos que elegiste`); break; }
+    case 'wopen': openWant(b.dataset.o, b.dataset.p); break;
+    case 'wkind': A.wd.kind = v; renderSheet(); break;
+    case 'wsend': case 'wclear': {
+      const W = A.wd, kind = act === 'wclear' ? '' : W.kind, w = friendWants().find(x => x.owner === W.owner && x.place === W.place);
+      b.disabled = true;
+      try {
+        await rpc('want_react', { p_owner: W.owner, p_place: W.place, p_kind: kind, p_note: W.note || '' });
+        if (kind === 'metoo' && w) { const pid = ensurePlace(w.place, { type: w.type, lat: w.lat, lon: w.lon, address: w.address || '' }), pl = placeById(pid); if (!pl.want) { pl.want = true; pl.wantAud = lsGet(ck('wantAud'), 'todos'); pl.wantWho = []; savePlace(pl); renderPlaces(); scheduleMap(); } }
+        flushPush(); closeSheet(); toast(kind ? `Le llega a @${uOf(W.owner)}` : 'Opinión quitada'); refresh(true);
+      } catch (err) { b.disabled = false; netErr(err); }
+      break;
+    }
+    case 'wquedar2': { const p = placeById(pmId); closeModal(placeModal); openQuedar({ place: p ? { name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '' } : null, with: { [id]: true } }); break; }
+    case 'wshare': { const p = placeById(id); if (p) { closeModal(placeModal); wantAudience(p); } break; }
     case 'wme2': { const w = friendWants().find(x => x.owner === b.dataset.o && x.place === b.dataset.p); if (!w) break;
       const pid = ensurePlace(w.place, { type: w.type, lat: w.lat, lon: w.lon, address: w.address || '' }), p = placeById(pid);
       p.want = true; p.wantAud = lsGet(ck('wantAud'), 'todos'); p.wantWho = []; savePlace(p); renderPlaces(); scheduleMap();
@@ -1705,7 +1759,7 @@ window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
   openQuedar, openUrl,
   canShare: () => ready() && !!ME(),
-  openShare, formSync, afterSave, calMarks, onDay, mapPins, sharer, wantAudience,
+  openShare, formSync, afterSave, calMarks, onDay, mapPins, sharer, wantAudience, placeFeedback,
   onDebtPaid(v, d) { if (!v.outingId || !String(d.who).startsWith('@')) return; const f = (v.friends || []).find(x => '@' + x.u === d.who); if (f) rpc('outing_paid', { oid: v.outingId, member: f.id, p_paid: !!d.paid }).catch(() => {}); }
 };
 resetIfUserChanged();

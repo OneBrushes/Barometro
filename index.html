@@ -241,6 +241,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .ratio u{display:block;height:100%;background:var(--s-club);transition:width .5s var(--ease)}
 .ratio s{display:block;height:100%;background:var(--s-event);transition:width .5s var(--ease)}
 .ratio em{display:block;height:100%;background:var(--s-cafe);transition:width .5s var(--ease)}
+.split.split3{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 .split.split3{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:10px;font-size:13px}
@@ -342,7 +343,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .date-overlay{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;font-size:16px}
 .date-edit{font-size:13px;color:var(--faint);margin-left:6px;vertical-align:2px}
 .day-title:focus-within h3{outline:3px solid var(--accent-ring);outline-offset:3px;border-radius:6px}
-.sheet-head h3{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.sheet-head h3{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
 .sheet-head p{font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
 .close-btn{width:36px;height:36px;border-radius:50%;background:var(--surface-2);font-size:16px;display:grid;place-items:center;flex-shrink:0;color:var(--muted)}
 .sheet-body{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 20px;-webkit-overflow-scrolling:touch}
@@ -370,7 +371,8 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .form>*,.more-body>*,.tline,.split{min-width:0}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.seg .type-btn{font-size:clamp(9.5px,2.65vw,11.5px);letter-spacing:-.02em;padding-inline:1px;white-space:nowrap}
+.seg .type-btn{font-size:clamp(9px,calc((100vw - 60px) / 30),11.5px)!important;letter-spacing:-.03em;padding-inline:0;white-space:nowrap;min-width:0;overflow:hidden}
+@media (min-width:700px){.seg .type-btn{font-size:11.5px!important}}
 .seg .type-btn{font-size:11.5px;letter-spacing:-.02em;padding:0 2px;border-radius:16px}
 .type-btn{height:66px;border-radius:18px;border:2px solid var(--border);background:var(--surface-2);font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .18s var(--ease);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .type-btn span{font-size:24px;line-height:1}
@@ -553,6 +555,8 @@ button.srow:hover{background:var(--surface-2)}
 .pmap.dark-tiles .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .pin span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:17px;border:2px solid var(--accent)}
 .pin.fav span{border-color:#FFB800;background:#FFF6D6}
+.pin.shared span{border-color:#14B8C4;background:#E3FAFB;box-shadow:0 0 0 3px rgba(20,184,196,.28),0 2px 8px rgba(0,0,0,.3)}
+.shared-tag{color:#0E9AA5;font-weight:800}
 .leaflet-popup-content{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:13px}
 
 /* Resumen del año */
@@ -1036,7 +1040,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
             <div class="k">Visitas</div>
             <div class="v" id="sVisits">0</div>
             <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><em id="rCafe" style="width:0"></em><s id="rEvent" style="width:0"></s></div>
-            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sCafes" hidden></span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
+            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sCafes"></span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
           </div>
           <div class="stat"><div class="k">Visitas / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
           <div class="stat"><div class="k">Gasto medio</div><div class="v" id="sAvg">—</div><div class="s">por visita</div></div>
@@ -1128,10 +1132,10 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
       <div class="form">
         <div class="draft-banner" id="draftBanner" hidden><span><i data-ic="lapiz"></i> Borrador recuperado</span><button type="button" class="link-btn" id="draftDiscard">Descartar</button></div>
         <div class="seg" role="group" aria-label="Tipo de sitio">
+          <button type="button" class="type-btn" data-type="cafe" aria-pressed="false"><span><i data-ic="cafeteria"></i></span>Cafetería</button>
           <button type="button" class="type-btn" data-type="bar" aria-pressed="true"><span>🍺</span>Bar</button>
           <button type="button" class="type-btn" data-type="rest" aria-pressed="false"><span>🍽️</span>Restaurante</button>
           <button type="button" class="type-btn" data-type="club" aria-pressed="false"><span>💃</span>Discoteca</button>
-          <button type="button" class="type-btn" data-type="cafe" aria-pressed="false"><span><i data-ic="cafeteria"></i></span>Cafetería</button>
           <button type="button" class="type-btn" data-type="event" aria-pressed="false"><span>🎟️</span>Evento</button>
         </div>
         <div class="amount-wrap">
@@ -1632,7 +1636,7 @@ new MutationObserver(muts => {
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
 const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' }, club: { icon: '💃', label: 'Discoteca' }, event: { icon: '🎟️', label: 'Evento' }, cafe: { icon: IC.cafeteria, label: 'Cafetería' } };
-const TYPE_KEYS = ['bar', 'rest', 'cafe', 'club', 'event'];
+const TYPE_KEYS = ['cafe', 'bar', 'rest', 'club', 'event'];
 const TYPE_PLURAL = { bar: 'bares', rest: 'restaurantes', cafe: 'cafeterías', club: 'discotecas', event: 'eventos' };
 // Bebidas que se apuntan con un "+" (cerveza en tres medidas y vino tinto o blanco)
 const DRINKS = [
@@ -1648,6 +1652,9 @@ function cleanDrinks(o) {
   return out;
 }
 const cleanType = x => TYPE_KEYS.includes(x) ? x : 'bar';
+// Para el semáforo, una cafetería cuenta como media salida y una discoteca como dos
+const visitWeight = v => v.type === 'cafe' ? 0.5 : v.type === 'club' ? 2 : 1;
+const weightOf = vs => vs.reduce((a, v) => a + visitWeight(v), 0);
 const topType = types => TYPE_KEYS.reduce((a, b) => ((types[b] || 0) > (types[a] || 0) ? b : a), 'bar');
 const osmType = am => /nightclub/.test(am || '') ? 'club' : /restaurant|fast_food|food_court/.test(am || '') ? 'rest' : 'bar';
 const HEAT = [15, 35, 70]; // límites de intensidad del heatmap (€ por día)
@@ -2000,7 +2007,7 @@ function monthStats(y, m) {
   const bars = vs.filter(v => v.type === 'bar').length, clubs = vs.filter(v => v.type === 'club').length, events = vs.filter(v => v.type === 'event').length, cafes = vs.filter(v => v.type === 'cafe').length;
   const elapsedDays = isFuture ? 0 : isCurrent ? now.getDate() : daysIn(y, m);
   const weeks = Math.max(1, elapsedDays / 7);
-  const perWeek = elapsedDays ? vs.length / weeks : 0;
+  const perWeek = elapsedDays ? weightOf(vs) / weeks : 0;
   // Sitio más visitado
   const pm = new Map();
   vs.forEach(v => { if (!v.place) return; const k = norm(v.place); const e = pm.get(k) || { name: v.place, n: 0, total: 0 }; e.n++; e.total += v.amount; pm.set(k, e); });
@@ -2102,7 +2109,6 @@ function renderSummary() {
   $('#sClubs').textContent = `💃 ${st.clubs} ${st.clubs === 1 ? 'discoteca' : 'discotecas'}`;
   $('#rEvent').style.width = pc(st.events);
   $('#rCafe').style.width = pc(st.cafes);
-  $('#sCafes').hidden = !st.cafes;
   $('#sCafes').textContent = `${IC.cafeteria} ${st.cafes} ${st.cafes === 1 ? 'cafetería' : 'cafeterías'}`;
   $('#sEvents').textContent = `🎟️ ${st.events} ${st.events === 1 ? 'evento' : 'eventos'}`;
   const dt = drinkTotals(st.vs);
@@ -2124,7 +2130,7 @@ function renderSummary() {
 
   // Límites de gasto por tipo (fijos): bares 100 €, restaurantes 250 €
   const overList = [], warnList = [];
-  $('#sLimits').innerHTML = TYPE_KEYS.map(t => {
+  $('#sLimits').innerHTML = TYPE_KEYS.slice().sort((a, b) => (LIMITS[a] ? 0 : 1) - (LIMITS[b] ? 0 : 1)).map(t => {
     if (!LIMITS[t]) return `<div class="lim nolimit"><div class="lim-head"><span>${TYPES[t].icon} ${cap(TYPE_PLURAL[t])}</span>
       <span><b>${eur(st.spend[t])}</b> · sin límite</span></div></div>`;
     const spent = st.spend[t], lim = LIMITS[t], pct = Math.min(100, spent / lim * 100);
@@ -2141,7 +2147,7 @@ function renderSummary() {
   el.className = 'card verdict ' + v.cls;
   el.innerHTML = `<div class="v-row"><div class="v-emoji">${v.ic}</div><div>
       <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg.replace(/\s*[^\p{L}\s,.]+$/u, '')}</div>
-      <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin}`}</div>
+      <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin} · cafetería cuenta ½ y discoteca 2`}</div>
     </div></div>
     ${overList.map(o => `<div class="alert">💸<div>Límite de ${TYPE_PLURAL[o.t]} superado
       <span>${eur(o.spent)} este mes, ${eur(o.spent - o.lim)} por encima de los ${eur(o.lim)}.</span></div></div>`).join('')}
@@ -3665,7 +3671,7 @@ function renderStreak() {
     big = `💪 Llevas ${s.current} ${s.current === 1 ? 'día' : 'días'} sin salir`;
     sub = s.current >= s.best ? '¡Es tu récord del año! 🏆' : `Tu récord este año: ${s.best} días`;
   }
-  const w = weekStats(), wcls = w.n > RULES.redMin ? 'red' : w.n >= RULES.greenMax ? 'amber' : 'green';
+  const w = weekStats(), wcls = w.w > RULES.redMin ? 'red' : w.w >= RULES.greenMax ? 'amber' : 'green';
   $('#streakCard').innerHTML = `<div class="streak-big">${big}</div><div class="streak-sub">${sub}</div>
     <div class="week-line"><span class="pill ${wcls}">📅 Esta semana: ${w.n} ${w.n === 1 ? 'salida' : 'salidas'}</span><span>${eur(w.spent)} gastados</span></div>`;
   renderDebtCard();
@@ -3798,7 +3804,7 @@ function renderPlaces() {
   const shown = placesShowAll ? list : list.slice(0, 6);
   $('#placeList').innerHTML = shown.map(s => `<div class="prow" data-place="${esc(s.p.id)}" role="button" tabindex="0" aria-label="Ver ${esc(s.p.name)}">
       <div class="vi">${TYPES[s.p.type].icon}</div>
-      <div class="vm"><b>${esc(s.p.name)}</b><small>${s.p.want && !s.count ? '📌 Aún no has ido' + (s.p.address ? ' · ' + esc(s.p.address) : '') : `${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ` · ★ ${fmtNum(s.avg, 1)}` : ''}`}</small></div>
+      <div class="vm"><b>${esc(s.p.name)}</b><small>${s.p.want && !s.count ? '📌 Aún no has ido' + (s.p.wantAud && s.p.wantAud !== 'yo' ? ' · <span class="shared-tag">compartido con amigos</span>' : '') + (s.p.address ? ' · ' + esc(s.p.address) : '') : `${s.count} ${s.count === 1 ? 'visita' : 'visitas'} · ${eur(s.total)}${s.avg ? ` · ★ ${fmtNum(s.avg, 1)}` : ''}`}</small></div>
       ${placeFilterMode === 'want' ? `<button type="button" class="pfav" data-unwant="${esc(s.p.id)}" aria-label="Quitar de Quiero ir" title="Quitar">✕</button>` : ''}
       <button type="button" class="pfav${s.p.favorite ? ' on' : ''}" data-fav="${esc(s.p.id)}" aria-label="${s.p.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}" title="Favorito">${s.p.favorite ? '★' : '☆'}</button>
       <a class="pgo" href="${esc(mapsUrl(s.p))}" target="_blank" rel="noopener" aria-label="Abrir en Google Maps" title="Abrir en Google Maps">${PIN_SVG}</a>
@@ -3822,16 +3828,17 @@ function renderPlaceModal() {
   const vs = state.visits.filter(v => v.placeId === p.id).sort((a, b) => b.date.localeCompare(a.date));
   const rated = vs.filter(v => v.rating), avg = rated.length ? rated.reduce((a, v) => a + v.rating, 0) / rated.length : null;
   $('#pmTitle').textContent = p.name;
+  setTimeout(() => { if (window.Amigos) Amigos.placeFeedback(p); }, 0);
   $('#pmSub').textContent = `${TYPES[p.type].label} · ${vs.length} ${vs.length === 1 ? 'visita' : 'visitas'} · ${eur(sum(vs))}${avg ? ' · ★ ' + fmtNum(avg, 1) : ''}`;
   $('#pmFav').textContent = p.favorite ? '★ En favoritos' : '☆ Añadir a favoritos';
   $('#pmMaps').href = mapsUrl(p);
   $('#pmBody').innerHTML = `<div class="form">
     <div class="field"><label for="pmName">Nombre</label><input class="input" id="pmName" value="${esc(p.name)}" maxlength="60" autocapitalize="words"></div>
     <div class="seg small-seg" role="group" aria-label="Tipo">
+      <button type="button" class="type-btn" data-ptype="cafe" aria-pressed="${p.type === 'cafe'}"><span>${IC.cafeteria}</span>Cafetería</button>
       <button type="button" class="type-btn" data-ptype="bar" aria-pressed="${p.type === 'bar'}"><span>🍺</span>Bar</button>
       <button type="button" class="type-btn" data-ptype="rest" aria-pressed="${p.type === 'rest'}"><span>🍽️</span>Restaurante</button>
       <button type="button" class="type-btn" data-ptype="club" aria-pressed="${p.type === 'club'}"><span>💃</span>Discoteca</button>
-      <button type="button" class="type-btn" data-ptype="cafe" aria-pressed="${p.type === 'cafe'}"><span>${IC.cafeteria}</span>Cafetería</button>
       <button type="button" class="type-btn" data-ptype="event" aria-pressed="${p.type === 'event'}"><span>🎟️</span>Evento</button>
     </div>
     <div class="loc-box">
@@ -3844,6 +3851,7 @@ function renderPlaceModal() {
       <div class="pm-results" id="pmResults"></div>
     </div>
     <button type="button" class="btn soft" id="pmWant">${p.want ? '📌 Está en tu lista "Quiero ir" · quitar' : '📌 Añadir a "Quiero ir"'}</button>
+    <div id="pmFb"></div>
     <div class="field"><label for="pmNote">Nota del sitio</label><input class="input" id="pmNote" value="${esc(p.note)}" maxlength="200" placeholder="Pedir la tortilla, reservar los viernes…"></div>
     ${(() => { const ks = vs.flatMap(v => v.foodPhotos || []).slice(0, 12); return ks.length ? `<div class="section-title"><span>Fotos de la comida</span></div><div class="pm-gallery">${ks.map(k => `<img data-gkey="${k}" alt="Foto de la comida">`).join('')}</div>` : ''; })()}
     <div class="section-title"><span>Tus visitas</span></div>
@@ -3904,7 +3912,7 @@ if ('IntersectionObserver' in window) {
 } else mapVisible = true;
 function pinIcon(p, count, big) {
   const badge = count > 1 ? `<b class="pin-badge">${count > 99 ? '99+' : count}</b>` : '';
-  return L.divIcon({ className: 'pin' + (p.favorite ? ' fav' : '') + (big ? ' big' : ''), html: `<span>${p.favorite ? '⭐' : p.want && !count ? '📌' : TYPES[p.type].icon}</span>${badge}`,
+  return L.divIcon({ className: 'pin' + (p.favorite ? ' fav' : '') + (p.want && p.wantAud && p.wantAud !== 'yo' ? ' shared' : '') + (big ? ' big' : ''), html: `<span>${p.favorite ? '⭐' : p.want && !count ? '📌' : TYPES[p.type].icon}</span>${badge}`,
                      iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
 }
 async function renderMap() {
@@ -3978,7 +3986,7 @@ function yearStats(y) {
   let longest = 0, prev = null;
   for (const d of days) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(`${y}-01-01`, d)); prev = d; }
   longest = Math.max(longest, prev ? daysBetween(prev, end) : elapsed);
-  const perWeek = count / Math.max(1, elapsed / 7);
+  const perWeek = weightOf(vs) / Math.max(1, elapsed / 7);
   const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), cafesV = vs.filter(v => v.type === 'cafe'), eventsV = vs.filter(v => v.type === 'event');
   const timed = vs.filter(v => v.duration > 0);
   return { y, vs, total, count, daysOut: days.length, months, worst, calm, places, top: places[0] || null, bestRated: rated[0] || null,
@@ -4496,13 +4504,13 @@ function weekStartYmd(d = new Date()) { const x = new Date(d.getFullYear(), d.ge
 function weekStats() {
   const s = weekStartYmd(), e = todayYmd();
   const vs = state.visits.filter(v => v.date >= s && v.date <= e);
-  return { n: vs.length, spent: sum(vs) };
+  return { n: vs.length, w: weightOf(vs), spent: sum(vs) };
 }
 function weekAlerts(date, isNew) {
   if (!isNew || date < weekStartYmd() || date > todayYmd()) return [];
-  const n = weekStats().n;
-  if (n === 3) return ['⚠️ Esta semana llevas 3 salidas'];
-  if (n > 3) return [`🚨 Esta semana llevas ${n} salidas`];
+  const w = weekStats().w;
+  if (w > RULES.redMin) return [`🚨 Esta semana llevas ${fmtNum(w, Number.isInteger(w) ? 0 : 1)} salidas`];
+  if (w >= 3) return ['⚠️ Esta semana llevas 3 salidas'];
   return [];
 }
 

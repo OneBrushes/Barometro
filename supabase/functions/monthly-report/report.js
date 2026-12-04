@@ -38,7 +38,9 @@ export function monthRange(y, m) {
 export function buildReport(visits, period) {
   const vs = visits.filter(v => +String(v.date).slice(8, 10) <= period.days);
   const count = vs.length;
-  const perWeek = count / Math.max(1, period.days / 7);
+  // Para el semáforo, una cafetería cuenta como media salida y una discoteca como dos
+  const weighted = vs.reduce((a, v) => a + (v.type === 'cafe' ? 0.5 : v.type === 'club' ? 2 : 1), 0);
+  const perWeek = weighted / Math.max(1, period.days / 7);
   const spend = { bar: 0, rest: 0, club: 0, event: 0, cafe: 0 };
   for (const v of vs) spend[['rest', 'club', 'event', 'cafe'].includes(v.type) ? v.type : 'bar'] += +v.amount || 0;
   const color = perWeek < RULES.greenMax ? 'green' : perWeek <= RULES.redMin ? 'amber' : 'red';
