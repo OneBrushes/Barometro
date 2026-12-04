@@ -253,7 +253,7 @@ function afterState() {
   if (document.body.dataset.tab === 'amigos') renderView();
   if (A.sheet && A.sheet.live && !A.sheet.el.contains(document.activeElement)) renderSheet();
   formSync();
-  autoAccept(); retryOutings(); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
+  autoAccept(); backfillSharer(); retryOutings(); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
   if (A.mapOn() && typeof scheduleMap === 'function') scheduleMap();
 }
 
@@ -370,7 +370,7 @@ function saveOuting(o, share, claims) {
   const v = sanitizeVisit({ id: uid(), date: o.date, type: o.type, amount: round2(share || 0), place: o.place || '', createdAt: Date.now(),
     total: +o.total > 0 ? +o.total : null, people: Math.max(ppl.length + (o.split === 'night' ? (o.items || []).length : 0), 1),
     split: o.split === 'equal' || o.split === 'night' ? 'equal' : o.split === 'items' ? 'items' : null,
-    friends: ppl.filter(m => m.id !== userId).map(m => ({ id: m.id, u: m.u || uOf(m.id) })), outingId: o.id, moment: null });
+    friends: ppl.filter(m => m.id !== userId).map(m => ({ id: m.id, u: m.u || uOf(m.id), ...(m.id === o.owner ? { o: 1 } : {}) })), outingId: o.id, moment: null });
   if (o.split === 'night') v.debts = nightCalc(o).tr.filter(t => t.to === userId).map(t => ({ who: t.from === userId ? 'Tú' : typeof t.from === 'string' && UUID_RE.test(t.from) ? '@' + uOf(t.from) : String(t.from), amount: round2(t.v), paid: false }));
   if (v.place) v.placeId = ensurePlace(v.place, { type: v.type, lat: o.lat, lon: o.lon, address: o.address || '' });
   state.visits.push(v); persist(); sync.push({ kind: 'upsert', v: { ...v } });
@@ -729,6 +729,28 @@ function retryOutings() {
   Object.keys(q).forEach(vid => { const v = state.visits.find(x => x.id === vid); if (!v || v.outingId) { delete q[vid]; lsSet(ck('outq'), q); return; } createOuting(v, q[vid]); });
 }
 
+/* ---------- Quién te compartió una salida ---------- */
+function sharer(v) {
+  if (!v || !v.friends || !v.friends.length) return null;
+  const f = v.friends.find(x => x.o); if (f) return f;
+  if (!v.outingId) return null;
+  const o = ((A.st && A.st.outings) || []).find(x => x.id === v.outingId);
+  if (!o || o.owner === userId) return null;
+  return v.friends.find(x => x.id === o.owner) || { id: o.owner, u: uOf(o.owner) };
+}
+// Salidas recibidas antes de guardar quién las compartió: se completa una vez
+function backfillSharer() {
+  let n = 0;
+  for (const v of state.visits) {
+    if (!v.outingId || !v.friends || !v.friends.length || v.friends.some(x => x.o)) continue;
+    const o = ((A.st && A.st.outings) || []).find(x => x.id === v.outingId);
+    if (!o || o.owner === userId) continue;
+    const f = v.friends.find(x => x.id === o.owner);
+    if (f) { f.o = 1; n++; sync.push({ kind: 'upsert', v: { ...v } }); }
+  }
+  if (n) { persist(); render(); }
+}
+
 /* ---------- Formulario de Nueva visita ---------- */
 function formSync() {
   const box = $('#amBox'), board = $('#amBoard'); if (!box) return;
@@ -743,7 +765,7 @@ function formSync() {
   $('#amPick').innerHTML = `${ic('grupo')} ${fr.length ? 'Cambiar amigos' : 'Elegir amigos'}`;
   const split = fr.length && form.split !== 'guest' && !locked;
   $('#amSplit').hidden = !split;
-  if (locked) $('#amChips').insertAdjacentHTML('beforeend', `<span class="am-s" style="align-self:center">Salida compartida</span>`);
+  if (locked) { const ow = sharer(existing); $('#amChips').insertAdjacentHTML('beforeend', `<span class="am-s" style="align-self:center">${ow ? `Te la compartió <b>@${esc(ow.u)}</b>` : 'La compartiste tú'}</span>`); }
   if (split) {
     const total = parseAmount(amountEl.value);
     $$('#amSplit [data-amsplit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amsplit === form.amSplit)));
@@ -828,7 +850,7 @@ function shareSheet() {
   const fr = sortFriends(friends()), sel = fr.filter(f => S.with[f.id]), n = 1 + sel.length, base = v.total || v.amount, part = round2(base / n), rep = S.mode === 'repartir';
   const names = sel.map(f => '@' + f.u);
   return sheetWrap('Compartir la salida', `${esc(v.place || TYPES[v.type].label)} · ${fday(v.date)} · ${eur(base)}`,
-    `${v.outingId ? `<div class="am-info">${ic('visto')}<span>Ya la compartiste con ${(v.friends || []).map(f => '@' + esc(f.u)).join(', ')}.</span></div>` : `<section class="am-card"><div class="am-t">¿Con quién fuiste?</div>${fr.length ? `<div class="am-chipset">${fr.map(f => `<button type="button" class="am-c" data-am="shwith" data-id="${f.id}" aria-pressed="${!!S.with[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : `<div class="am-s">Aún no tienes amigos en Barómetro.</div><button type="button" class="am-btn" data-am="add">${ic('usuario')} Añadir amigos</button>`}</section>
+    `${v.outingId ? (() => { const ow = sharer(v), others = (v.friends || []).filter(f => !ow || f.id !== ow.id); return `<div class="am-info">${ic('visto')}<span>${ow ? `Te la compartió <b>@${esc(ow.u)}</b>${others.length ? `. También fueron ${others.map(f => '@' + esc(f.u)).join(', ')}` : ''}.` : `Ya la compartiste con ${(v.friends || []).map(f => '@' + esc(f.u)).join(', ')}.`}</span></div>`; })() : `<section class="am-card"><div class="am-t">¿Con quién fuiste?</div>${fr.length ? `<div class="am-chipset">${fr.map(f => `<button type="button" class="am-c" data-am="shwith" data-id="${f.id}" aria-pressed="${!!S.with[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : `<div class="am-s">Aún no tienes amigos en Barómetro.</div><button type="button" class="am-btn" data-am="add">${ic('usuario')} Añadir amigos</button>`}</section>
     <section class="am-card"><div class="am-t">¿Qué compartes?</div><div class="am-opts">
       <button type="button" class="am-opt" data-am="shmode" data-v="juntos" aria-pressed="${!rep}"><b>Solo que fuimos juntos</b><small>A cada uno le llega la salida y pone su propio importe.</small></button>
       <button type="button" class="am-opt" data-am="shmode" data-v="repartir" aria-pressed="${rep}"><b>Repartir la cuenta</b><small>${n > 1 ? `${eur(base)} entre ${n}: ${eur(part)} cada uno` : 'Elige al menos a un amigo'}</small></button></div>
@@ -1469,7 +1491,7 @@ window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
   openQuedar, openUrl,
   canShare: () => ready() && !!ME(),
-  openShare, formSync, afterSave, calMarks, onDay, mapPins,
+  openShare, formSync, afterSave, calMarks, onDay, mapPins, sharer,
   onDebtPaid(v, d) { if (!v.outingId || !String(d.who).startsWith('@')) return; const f = (v.friends || []).find(x => '@' + x.u === d.who); if (f) rpc('outing_paid', { oid: v.outingId, member: f.id, p_paid: !!d.paid }).catch(() => {}); }
 };
 resetIfUserChanged();

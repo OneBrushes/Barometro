@@ -1699,7 +1699,7 @@ function sanitizeVisit(v) {
     moment: ['manana', 'mediodia', 'tarde', 'noche'].includes(v.moment) ? v.moment : null,
     duration: +v.duration > 0 && +v.duration <= 1440 ? Math.round(+v.duration) : null,
     pending: !!v.pending,
-    friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20) })) : [],
+    friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20), ...(f.o ? { o: 1 } : {}) })) : [],
     outingId: v.outingId && UUID_RE.test(String(v.outingId)) ? String(v.outingId) : null
   };
 }
@@ -4221,6 +4221,7 @@ function visitSub(v) {
   if (v.foodPhotos && v.foodPhotos.length) parts.push('📸 ' + v.foodPhotos.length);
   if (v.total && v.split === 'equal') parts.push(esc(`${eur(v.total)} entre ${v.people}`));
   else if (v.total && v.split === 'items') parts.push(esc(`lo tuyo de ${eur(v.total)}`));
+  if (v.friends && v.friends.length) { const ow = window.Amigos ? Amigos.sharer(v) : (v.friends.find(f => f.o) || null); parts.push(ow ? esc(`👥 te la compartió @${ow.u}`) : esc('👥 con ' + v.friends.map(f => '@' + f.u).join(', '))); }
   if (v.company) parts.push(esc('con ' + v.company));
   if (v.note) parts.push(esc(v.note));
   if (v.tags && v.tags.length) parts.push(esc(v.tags.join(', ')));
