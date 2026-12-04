@@ -1473,3 +1473,36 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+
+-- v25 · Revisión general
+-- Horas de los planes: solo 00:00–23:59 (una hora como 25:00 rompía el aviso de una hora antes para todos)
+update public.plans set time = null where time is not null and time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+alter table public.plans drop constraint if exists plans_time_check;
+alter table public.plans drop constraint if exists plans_time_ok;
+alter table public.plans add constraint plans_time_ok check (time is null or time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');
+create or replace function public.plans_due_soon() returns table (plan_id uuid, plan_place text, plan_time text, plan_members uuid[])
+  language plpgsql security definer set search_path = public as $$
+begin
+  return query
+  with due as (
+    update public.plans pl set reminded_1h = true
+     where pl.status = 'open' and not pl.reminded_1h and pl.day is not null and pl.time is not null
+       and (case when pl.time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then ((pl.day + pl.time::time) at time zone 'Europe/Madrid') end) between now() and now() + interval '65 minutes'
+    returning pl.id as pid, pl.place as pplace, pl.time as ptime)
+  select d.pid, d.pplace, d.ptime, coalesce((select array_agg(m.user_id) from public.plan_members m where m.plan_id = d.pid and m.response = 'yes'), '{}')
+    from due d;
+end $$;
+revoke all on function public.plans_due_soon() from public, anon, authenticated;
+grant execute on function public.plans_due_soon() to service_role;
+-- Recomprimir: cambia una foto concreta de tu publicación sin tocar el resto (ni ediciones hechas mientras tanto)
+create or replace function public.post_photo_replace(pid uuid, p_old text, p_new text) returns boolean language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if split_part(p_new, '/', 1) <> _me()::text then return false; end if;
+  update public.posts set photos = array_replace(photos, p_old, p_new) where id = pid and owner = _me() and p_old = any(photos);
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function public.post_photo_replace(uuid, text, text) from public, anon;
+grant execute on function public.post_photo_replace(uuid, text, text) to authenticated;

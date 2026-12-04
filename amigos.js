@@ -274,7 +274,7 @@ function countUp(root, still) {
     requestAnimationFrame(step);
   });
 }
-const sortFriends = list => list.slice().sort((a, b) => timesWith(b.id) - timesWith(a.id) || a.u.localeCompare(b.u));
+const sortFriends = list => { const n = {}; for (const v of state.visits) for (const f of v.friends || []) n[f.id] = (n[f.id] || 0) + 1; return list.slice().sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || a.u.localeCompare(b.u)); };
 function timesWith(id) { let n = 0; for (const v of state.visits) if (v.friends && v.friends.some(f => f.id === id)) n++; return n; }
 
 /* ---------- Datos del servidor ---------- */
@@ -294,13 +294,14 @@ async function refresh(force, minAge = 15000) {
       if (uid !== userId) return;
       A.st = st; A.t = Date.now(); lsSet(ck('st'), st);
       afterState();
-    } catch (e) { console.warn('amigos', e); }
+    } catch (e) { console.warn('amigos', e); A.fail = Date.now(); }
     finally { A.p = null; }
   })();
   return A.p;
 }
 function afterState() {
   const st = A.st || {};
+  for (const k of ['outings', 'plans', 'challenges']) (st[k] || []).forEach(x => { if (!x.members) x.members = []; }); // un reto sin miembros llega como null
   [st.me].concat(st.friends || [], st.req_in || []).forEach(x => { if (x && x.u) { if (x.avatar) AVU[x.u] = avUrl(x.avatar); else delete AVU[x.u]; } });
   updateBadge(); renderInicio(); renderSettings();
   $('#fabQuedar').hidden = !ready();
@@ -310,7 +311,8 @@ function afterState() {
   if (document.body.dataset.tab === 'amigos') renderView();
   if (A.sheet && A.sheet.live && !A.sheet.el.contains(document.activeElement)) renderSheet();
   formSync();
-  autoAccept(); backfillSharer(); retryOutings(); setTimeout(recompressMine, 4000); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
+  if (A.t) { autoAccept(); backfillSharer(); retryOutings(); setTimeout(recompressMine, 4000); }
+  try { updateChallengeColor(); } catch (e) { console.warn('retos', e); } maybeTour(); maybeAskUsername(); handleUrl();
   renderWantsBox();
   if (A.mapOn() && typeof scheduleMap === 'function') scheduleMap();
 }
@@ -422,7 +424,7 @@ function outCard(o, i) {
   const tr = o.split === 'night' ? nightCalc(o).tr.filter(t => t.from === userId || t.to === userId) : [];
   return `<section class="am-card hl" style="--i:${i}"><div class="am-lbl">${o.split === 'night' ? 'Cuentas de la noche' : o.split === 'treat' ? 'Te han invitado' : 'Te han añadido a una salida'}</div>
     <div class="am-row">${av(uOf(o.owner))}<div class="am-grow"><div class="am-t am-ell">@${esc(uOf(o.owner))} · ${esc(o.place || TYPES[o.type].label)}</div><div class="am-s">${fday(o.date)}${others.length ? ' · también ' + others.map(m => '@' + esc(m.u)).join(', ') : ''} · ${what}</div></div></div>
-    ${tr.map(t => `<div class="am-settle">${avId(t.from, 'sm')}<span class="am-arrow">→</span>${avId(t.to, 'sm')}<span class="am-grow am-s"><b>${nmId(t.from)}</b> ${t.from === userId ? 'pagas' : 'paga'} a <b>${nmId(t.to)}</b></span><b class="am-eur">${eur(t.v)}</b></div>`).join('')}
+    ${tr.map(t => `<div class="am-settle">${pAv(t.from, 'sm')}<span class="am-arrow">→</span>${pAv(t.to, 'sm')}<span class="am-grow am-s"><b>${esc(pName(t.from))}</b> ${t.from === userId ? 'pagas' : 'paga'} a <b>${esc(pName(t.to))}</b></span><b class="am-eur">${eur(t.v)}</b></div>`).join('')}
     ${share == null ? `<div class="am-input-row"><input class="input am-amt" id="amOutAmt-${o.id}" inputmode="decimal" placeholder="Tu importe" aria-label="Tu importe"><span class="am-t" style="align-self:center">€</span></div>` : ''}
     <div class="am-btns">${o.split === 'items' ? `<button type="button" class="am-btn pri" data-am="tkopen" data-id="${o.id}">${ic('ticket')} Marcar lo mío</button>` : `<button type="button" class="am-btn pri" data-am="outok" data-id="${o.id}">${ic('calendario')} Guardar en mi calendario</button>`}<button type="button" class="am-btn" data-am="outno" data-id="${o.id}">No fui</button></div></section>`;
 }
@@ -623,15 +625,20 @@ async function sendPlan() {
 }
 
 /* ---------- Fotos del tablón ---------- */
-const PH = {};
+const PH = {}, PHwait = new Set(), PHfail = {};
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg>';
 const BUBBLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-4.5 4v-4H4z" stroke-linejoin="round"/></svg>';
 const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
-const phImg = path => { const c = PH[path] && PH[path].exp > Date.now() ? PH[path].u : ''; return `<span class="am-ph"><img data-pp="${esc(path)}"${c ? ` src="${esc(c)}"` : ''} alt="Foto de la comida"></span>`; };
+const phImg = path => { const c = PH[path] && PH[path].exp > Date.now() ? PH[path].u : ''; return `<span class="am-ph"><img data-pp="${esc(path)}"${c ? ` src="${esc(c)}"` : ''} alt="Foto de la comida" loading="lazy" decoding="async"></span>`; };
 async function fillPhotos(root) {
   const imgs = [...(root || document).querySelectorAll('img[data-pp]')]; if (!imgs.length || !ready()) return;
-  const need = [...new Set(imgs.map(i => i.dataset.pp))].filter(p => !(PH[p] && PH[p].exp > Date.now()));
-  if (need.length) try { const { data } = await sb.storage.from('post-photos').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) PH[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
+  // Sin repetir peticiones: ni las que ya están en camino ni, durante un minuto, las que fallaron
+  const need = [...new Set(imgs.map(i => i.dataset.pp))].filter(p => !(PH[p] && PH[p].exp > Date.now()) && !PHwait.has(p) && !(PHfail[p] > Date.now()));
+  if (need.length) {
+    need.forEach(p => PHwait.add(p));
+    try { const { data } = await sb.storage.from('post-photos').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) PH[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
+    need.forEach(p => { PHwait.delete(p); if (!PH[p]) PHfail[p] = Date.now() + 60e3; });
+  } else if (imgs.some(i => PHwait.has(i.dataset.pp))) await new Promise(r => setTimeout(r, 600));
   imgs.forEach(i => { const e = PH[i.dataset.pp]; if (e && i.src !== e.u) i.src = e.u; });
 }
 async function toPostBlob(b) {
@@ -670,9 +677,13 @@ async function recompressMine() {
   try {
     let saved = 0;
     for (const p of ((A.st && A.st.posts) || []).filter(x => x.owner === userId && (x.photos || []).some(f => !/\.webp$/i.test(f)))) {
-      const out = [], old = [];
-      for (const f of p.photos) { const r = /\.webp$/i.test(f) ? null : await recompressOne(f).catch(() => null); if (r) { out.push(r.np); old.push(f); saved += r.before - r.after; } else out.push(f); }
-      if (old.length) { await rpc('post_update', { pid: p.id, p: { stars: p.stars, note: p.note, audience: p.audience, amount: p.amount, visit_date: p.day, photos: out } }); sb.storage.from('post-photos').remove(old).catch(() => {}); }
+      for (const f of p.photos) {
+        if (/\.webp$/i.test(f)) continue;
+        const r = await recompressOne(f).catch(() => null); if (!r) continue;
+        const done = await rpc('post_photo_replace', { pid: p.id, p_old: f, p_new: r.np }).catch(() => false);
+        sb.storage.from('post-photos').remove([done ? f : r.np]).catch(() => {}); // si no se cambió, se quita la copia nueva
+        if (done) saved += r.before - r.after;
+      }
     }
     for (const c of (await rpc('my_comment_photos')) || []) {
       const r = await recompressOne(c.photo).catch(() => null);
@@ -779,9 +790,10 @@ function postSheet() {
     `<div class="am-composer" style="flex:1"><label class="am-cbtn" aria-label="Añadir una foto">${ic('camara')}<input type="file" accept="image/*" id="amCFile" hidden></label><input class="input" id="amCText" type="text" maxlength="300" placeholder="Escribe un comentario…" value="${esc(P.draft)}" autocomplete="off"><button type="button" class="am-cbtn send" data-am="csend" aria-label="Enviar">${SEND}</button></div>`);
 }
 async function sendComment() {
-  const P = A.post; if (!P) return;
+  const P = A.post; if (!P || P.sending) return;
   const body = (P.draft || '').trim(); if (!body && !P.photo) { toast('Escribe algo o añade una foto'); return; }
   const btn = A.sheet && A.sheet.el.querySelector('[data-am="csend"]'); if (btn) btn.disabled = true;
+  P.sending = true;
   try {
     let path = null;
     if (P.photo) { const r = await uploadPostPhotos(P.id, [P.photo.blob], 'c'); path = r[0] || null; }
@@ -791,6 +803,7 @@ async function sendComment() {
     const p = A.st.posts.find(x => x.id === P.id); if (p) p.comments = P.comments.length;
     renderSheet(); const sb2 = A.sheet && A.sheet.el.querySelector('.sheet-body'); if (sb2) sb2.scrollTop = sb2.scrollHeight;
   } catch (e) { netErr(e); if (btn) btn.disabled = false; }
+  finally { P.sending = false; }
 }
 
 /* ---------- Quiero ir compartido ---------- */
@@ -959,8 +972,11 @@ async function saveNight() {
 }
 
 /* ---------- Crear y reintentar salidas compartidas ---------- */
+const outSending = new Set();
 async function createOuting(v, payload) {
   const q = lsGet(ck('outq'), {}); q[v.id] = payload; lsSet(ck('outq'), q);
+  if (outSending.has(v.id)) return null;
+  outSending.add(v.id);
   try {
     const id = await rpc('outing_create', { p: payload });
     const x = state.visits.find(z => z.id === v.id); if (x) { x.outingId = id; persist(); sync.push({ kind: 'upsert', v: { ...x } }); }
@@ -969,6 +985,7 @@ async function createOuting(v, payload) {
     if (payload.planId) rpc('plan_link_outing', { pid: payload.planId, oid: id }).catch(() => {});
     return id;
   } catch (e) { console.warn('outing', e); return null; }
+  finally { outSending.delete(v.id); }
 }
 function retryOutings() {
   const q = lsGet(ck('outq'), {});
@@ -1492,7 +1509,7 @@ function onInput(e) {
   else if (id === 'amQTime' && t.value) { A.q.time = t.value; updQWhen(); }
   else if (id === 'amPickQ') { A.pick.q = t.value; A.pick.res = null; $('#amPickList').innerHTML = pickList(); userSearch(t.value, res => { if (A.pick && A.pick.q === t.value) { A.pick.res = res; $('#amPickList').innerHTML = pickList(); } }); }
   else if (id === 'amAddQ') { A.add.q = t.value; A.add.res = null; $('#amAddList').innerHTML = addList(); userSearch(t.value, res => { if (A.add && A.add.q === t.value) { A.add.res = res; $('#amAddList').innerHTML = addList(); } }); }
-  else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
+  else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); if (!p) return; const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
   else if (id === 'amRSearch') { A.rec.query = t.value; clearTimeout(A.searchT); const q = t.value.trim(); if (!q) { renderRecList(); return; } A.searchT = setTimeout(async () => { try { const r = await searchPlaces(q); if (A.rec && A.rec.query.trim() === q) { A.rec.results = r.map(x => ({ name: x.name, type: x.type, lat: x.lat, lon: x.lon, address: x.address })); renderRecList(); } } catch (err) {} }, 420); }
   else if (id === 'amRNote') A.rec.note = t.value;
   else if (id === 'amCText' && A.post) A.post.draft = t.value;
@@ -1513,11 +1530,18 @@ document.addEventListener('keydown', e => {
 document.addEventListener('focusout', e => { if (e.target.id === 'amNExtra' && e.target.value.trim() && A.night) { const n = e.target.value.trim().slice(0, 20); if (!A.night.people.includes(n)) { A.night.people.push(n); setTimeout(renderSheet, 0); } } });
 
 /* ---------- Toques ---------- */
+const PLAN_ACTS = new Set(['rsvp', 'vote', 'pollclose']);
+const ONCE_ACTS = new Set(['reqok', 'outno', 'pollclose', 'retosave', 'postdel', 'cmdel', 'rsvp']);
+const BUSY = new Set();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-am]'); if (!b) return;
   if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb')) return;
   const act = b.dataset.am, id = b.dataset.id, v = b.dataset.v;
   const p = id ? planById(id) : null, o = id ? ((A.st && A.st.outings) || []).find(x => x.id === id) : null;
+  if (PLAN_ACTS.has(act) && !p) { toast('Ese plan ya no está'); refresh(true); return; }
+  const busyKey = ONCE_ACTS.has(act) ? act + ':' + (id || '') : null;
+  if (busyKey) { if (BUSY.has(busyKey)) return; BUSY.add(busyKey); setTimeout(() => BUSY.delete(busyKey), 10000); }
+  try {
   switch (act) {
     case 'close': closeSheet(); break;
     case 'sub': A.sub = v; A.anim = true; renderView(); break;
@@ -1530,7 +1554,7 @@ document.addEventListener('click', async e => {
     case 'friend': { const f = friends().find(x => x.id === id); if (f) { A.fid = id; openSheet(() => { const x = friends().find(z => z.id === A.fid); return x ? friendSheet(x) : ''; }); } break; }
     case 'unfriend': if (A.unfAsk !== id) { A.unfAsk = id; renderSheet(); break; } try { await rpc('friend_remove', { other: id }); closeSheet(); toast('Amigo quitado'); refresh(true); } catch (err) { netErr(err); } break;
     case 'quedarwith': closeSheet(); setTimeout(() => openQuedar({ with: { [id]: true } }), 280); break;
-    case 'remind': { const f = friends().find(x => x.u === b.dataset.u); const items = allDebts().filter(d => !d.paid && norm(d.who) === norm('@' + f.u)); const total = items.reduce((a, d) => a + d.amount, 0); const text = `Hola @${f.u} 👋 Te recuerdo los ${eur(total)} de ${items.map(d => `${d.v.place || TYPES[d.v.type].label} (${fday(d.v.date)})`).join(', ')} 🍻`; try { if (navigator.share) { await navigator.share({ text }); break; } } catch (err) { if (err && err.name === 'AbortError') break; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); break; }
+    case 'remind': { const f = friends().find(x => x.u === b.dataset.u); if (!f) break; const items = allDebts().filter(d => !d.paid && norm(d.who) === norm('@' + f.u)); const total = items.reduce((a, d) => a + d.amount, 0); const text = `Hola @${f.u} 👋 Te recuerdo los ${eur(total)} de ${items.map(d => `${d.v.place || TYPES[d.v.type].label} (${fday(d.v.date)})`).join(', ')} 🍻`; try { if (navigator.share) { await navigator.share({ text }); break; } } catch (err) { if (err && err.name === 'AbortError') break; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); break; }
     case 'dayopen': closeSheet(); setTimeout(() => openDay(v, { focus: false }), 250); break;
     // Salidas compartidas
     case 'outok': {
@@ -1541,12 +1565,12 @@ document.addEventListener('click', async e => {
     case 'outno': try { await rpc('outing_respond', { oid: id, accept: false }); flushPush(); toast('Hecho: no se apunta'); refresh(true); } catch (err) { netErr(err); } break;
     case 'tkopen': A.tk = null; A.tkId = id; openSheet(() => { const x = ((A.st && A.st.outings) || []).find(z => z.id === A.tkId); return x ? ticketSheet(x) : ''; }, { live: false }); break;
     case 'tk': { const i = +b.dataset.i, m = A.tk.mine, k = m.indexOf(i); if (k >= 0) m.splice(k, 1); else m.push(i); A.pop = i; renderSheet(); A.pop = null; break; }
-    case 'tkdone': { const x = ((A.st && A.st.outings) || []).find(z => z.id === id); const share = ticketCalc(x, A.tk.mine)[userId] || 0; const claims = A.tk.mine.slice().sort((a, c) => a - c); if (x.owner === userId || state.visits.some(z => z.outingId === x.id)) { rpc('outing_mine', { oid: x.id, p_claims: claims, p_share: share }).then(refreshSoon).catch(netErr); const mv = state.visits.find(z => z.outingId === x.id); if (mv && mv.amount !== share) { mv.amount = share; persist(); sync.push({ kind: 'upsert', v: { ...mv } }); render(); } } else saveOuting(x, share, claims); closeSheet(); toast(`${IC.ticket} Tu parte: ${eur(share)}`); break; }
+    case 'tkdone': { const x = ((A.st && A.st.outings) || []).find(z => z.id === id); if (!x) { closeSheet(); break; } const share = ticketCalc(x, A.tk.mine)[userId] || 0; const claims = A.tk.mine.slice().sort((a, c) => a - c); if (x.owner === userId || state.visits.some(z => z.outingId === x.id)) { rpc('outing_mine', { oid: x.id, p_claims: claims, p_share: share }).then(refreshSoon).catch(netErr); const mv = state.visits.find(z => z.outingId === x.id); if (mv && mv.amount !== share) { mv.amount = share; persist(); sync.push({ kind: 'upsert', v: { ...mv } }); render(); } } else saveOuting(x, share, claims); closeSheet(); toast(`${IC.ticket} Tu parte: ${eur(share)}`); break; }
     // Planes
     case 'quedar': openQuedar(); break;
     case 'plan': openPlan(id); break;
     case 'rsvp': try { const m = p.members.find(x => x.id === userId), prev = m && m.r; if (m) m.r = v; afterState(); await rpc('plan_rsvp', { pid: id, resp: v }); flushPush(); toast(v === 'yes' ? `${IC.visto} ¡Vas! Le llega a @${uOf(p.owner)}` : prev === 'yes' ? `Te has rajado 😅 Le llega a @${uOf(p.owner)}` : `Le llega a @${uOf(p.owner)} que no puedes`); refresh(true); } catch (err) { netErr(err); } break;
-    case 'vote': { const m = p.members.find(x => x.id === userId); const i = +b.dataset.i; const vs = (m.votes || []).map(Number); const k = vs.indexOf(i); if (k >= 0) vs.splice(k, 1); else vs.push(i); m.votes = vs; if (A.sheet) renderSheet(); renderView(); updateBadge(); rpc('plan_vote', { pid: id, p_votes: vs }).catch(netErr); break; }
+    case 'vote': { const m = p.members.find(x => x.id === userId); if (!m) break; const i = +b.dataset.i; const vs = (m.votes || []).map(Number); const k = vs.indexOf(i); if (k >= 0) vs.splice(k, 1); else vs.push(i); m.votes = vs; if (A.sheet) renderSheet(); renderView(); updateBadge(); rpc('plan_vote', { pid: id, p_votes: vs }).catch(netErr); break; }
     case 'pollclose': { const c = p.options.map((x, k) => ({ k, n: p.members.filter(m => (m.votes || []).map(Number).includes(k)).length, d: x.d + x.t })).sort((a, c2) => c2.n - a.n || a.d.localeCompare(c2.d))[0]; try { await rpc('plan_close', { pid: id, idx: c.k }); flushPush(); const op = p.options[c.k]; toast(`${IC.calendario} Plan cerrado: ${fwhen(op.d, op.t)}. A todos les llega la invitación.`); refresh(true); } catch (err) { netErr(err); } break; }
     case 'planeditopen': A.planEdit = A.planEdit === id ? null : id; renderSheet(); break;
     case 'planedit': { const d = $('#amEdDay').value, t = $('#amEdTime').value; if (!d || !t) break; try { await rpc('plan_edit', { pid: id, p_day: d, p_time: t }); flushPush(); A.planEdit = null; toast('A todos les llega el cambio'); await refresh(true); renderSheet(); } catch (err) { netErr(err); } break; }
@@ -1607,7 +1631,7 @@ document.addEventListener('click', async e => {
     case 'recph': { const x = A.rec.photos[+b.dataset.i]; x.on = !x.on; renderSheet(); break; }
     case 'recwith': { const R = A.rec; R.showWith = !R.showWith; if (R.showWith && !Object.keys(R.withSel).some(k => R.withSel[k])) withCandOf(recVisit(R)).forEach(c => R.withSel[c.k] = true); renderSheet(); break; }
     case 'recwithwho': A.rec.withSel[id] = !A.rec.withSel[id]; renderSheet(); break;
-    case 'postdel': if (A.sheet && A.delAsk !== id) { A.delAsk = id; b.textContent = '¿Seguro?'; break; } A.delAsk = null; try { await rpc('post_delete', { pid: id }); closeSheet(); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
+    case 'postdel': if (A.sheet && A.delAsk !== id) { A.delAsk = id; b.textContent = '¿Seguro?'; break; } A.delAsk = null; try { const gone = ((A.st.posts.find(x => x.id === id) || {}).photos || []).filter(f => f.startsWith(userId + '/')); await rpc('post_delete', { pid: id }); if (gone.length) sb.storage.from('post-photos').remove(gone).catch(() => {}); closeSheet(); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
     case 'want': { const post = A.st.posts.find(x => x.id === id); if (!post) break; let pl = state.places.find(x => norm(x.name) === norm(post.place)); if (!pl) { const pid = ensurePlace(post.place, { type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }); pl = placeById(pid); } if (pl && !pl.want) { pl.want = true; savePlace(pl); renderPlaces(); scheduleMap(); } post.saved = true; renderView(); toast(`${IC.quiero} Guardado en «Quiero ir»`); rpc('post_save', { pid: id, p_on: true }).catch(() => {}); break; }
     case 'seemap': { const post = A.st.posts.find(x => x.id === id); lsSet('barometro:amigos:mapfr', true); setTab('mapa'); setTimeout(() => { if (typeof lmap !== 'undefined' && lmap && post) lmap.setView([post.lat, post.lon], 16); }, 700); break; }
     // Retos
@@ -1650,11 +1674,14 @@ document.addEventListener('click', async e => {
     case 'like': { const post = A.st.posts.find(x => x.id === id); if (!post) break; post.liked = !post.liked; post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
       const meU = ME().u; post.likers = (post.likers || []).filter(u => u !== meU).concat(post.liked ? [meU] : []);
       A.likePop = post.liked ? id : null; if (A.sheet && A.sheet.fn === postSheet) renderSheet(); renderView(); A.likePop = null;
-      rpc('post_like', { pid: id, p_on: post.liked }).then(() => { if (post.liked) flushPush(); }).catch(netErr); break; }
+      A.likeT = A.likeT || {}; clearTimeout(A.likeT[id]);
+      A.likeT[id] = setTimeout(() => { const on = post.liked; if (on === post.sentLike) return; rpc('post_like', { pid: id, p_on: on }).then(() => { post.sentLike = on; if (on) flushPush(); }).catch(netErr); }, 450);
+      if (post.sentLike === undefined) post.sentLike = !post.liked;
+      break; }
     case 'postopen': openPost(id); break;
     case 'csend': sendComment(); break;
     case 'cphotodel': A.post.photo = null; renderSheet(); break;
-    case 'cmdel': try { await rpc('post_comment_delete', { cid: id }); A.post.comments = await rpc('post_comments_list', { pid: A.post.id }); const post = A.st.posts.find(x => x.id === A.post.id); if (post) post.comments = A.post.comments.length; renderSheet(); renderView(); } catch (err) { netErr(err); } break;
+    case 'cmdel': try { const cph = ((A.post && A.post.comments) || []).find(c => c.id === id); await rpc('post_comment_delete', { cid: id }); if (cph && cph.photo && cph.photo.startsWith(userId + '/')) sb.storage.from('post-photos').remove([cph.photo]).catch(() => {}); A.post.comments = await rpc('post_comments_list', { pid: A.post.id }); const post = A.st.posts.find(x => x.id === A.post.id); if (post) post.comments = A.post.comments.length; renderSheet(); renderView(); } catch (err) { netErr(err); } break;
     // Quiero ir
     case 'waud': A.wantP.aud = v; if (v !== 'yo') lsSet(ck('wantAud'), v); renderSheet(); break;
     case 'wwho': A.wantP.who[id] = !A.wantP.who[id]; renderSheet(); break;
@@ -1682,8 +1709,10 @@ document.addEventListener('click', async e => {
     case 'wquedar': { const w = friendWants().find(x => x.owner === b.dataset.o && x.place === b.dataset.p); if (!w) break; closeSheet(); openQuedar({ place: { name: w.place, type: w.type, lat: w.lat, lon: w.lon, address: w.address || '' }, with: { [w.owner]: true } }); break; }
     case 'seewants': setTab('mapa'); setTimeout(() => { const el = $('#amWantsBox'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 350); break;
   }
+  } finally { if (busyKey) BUSY.delete(busyKey); }
 });
 async function saveAfter(p) {
+  if (!p || !A.after) { closeSheet(); return; }
   const S = A.after, came = p.members.filter(m => m.id !== userId && S.with[m.id]), n = 1 + came.length, amt = parseAmount(S.amount);
   if (!(amt >= 0) || !String(S.amount).trim()) { const i = $('#amAfterAmt'); if (i) { i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); } toast('Pon cuánto fue la cuenta'); return; }
   const split = S.split && n > 1, mine = split ? round2(amt / n) : amt;
@@ -1868,7 +1897,7 @@ setInterval(() => { if (!document.hidden && document.body.dataset.tab === 'amigo
 let lastUid = userId;
 setInterval(() => {
   if (userId !== lastUid) { lastUid = userId; resetIfUserChanged(); afterState(); refresh(true); }
-  else if (ready() && !A.t && !A.p) refresh(true);   // la cuenta acaba de estar lista (arranque rápido)
+  else if (ready() && !A.t && !A.p && Date.now() - (A.fail || 0) > 15000) refresh(true);   // la cuenta acaba de estar lista (arranque rápido)
 }, 700);
 
 window.Amigos = {

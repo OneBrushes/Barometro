@@ -1655,6 +1655,7 @@ const cleanType = x => TYPE_KEYS.includes(x) ? x : 'bar';
 // Para el semáforo, una cafetería cuenta como media salida y una discoteca como dos
 const visitWeight = v => v.type === 'cafe' ? 0.5 : v.type === 'club' ? 2 : 1;
 const weightOf = vs => vs.reduce((a, v) => a + visitWeight(v), 0);
+const zeroTypes = () => Object.fromEntries(TYPE_KEYS.map(k => [k, 0]));
 const topType = types => TYPE_KEYS.reduce((a, b) => ((types[b] || 0) > (types[a] || 0) ? b : a), 'bar');
 const osmType = am => /nightclub/.test(am || '') ? 'club' : /restaurant|fast_food|food_court/.test(am || '') ? 'rest' : 'bar';
 const HEAT = [15, 35, 70]; // límites de intensidad del heatmap (€ por día)
@@ -1696,8 +1697,9 @@ function parseAmount(s) {
   return /^-?\d*\.?\d+$/.test(s) && isFinite(n) ? round2(n) : NaN;
 }
 const amountToInput = a => Number.isInteger(a) ? String(a) : a.toFixed(2).replace('.', ',');
+const LONG_FMT = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 function longDate(key) {
-  return cap(new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(parseYmd(key)));
+  return cap(LONG_FMT.format(parseYmd(key)));
 }
 function withTimeout(p, ms) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -1990,7 +1992,7 @@ function placeStats() {
   for (const v of state.visits) {
     if (!v.place) continue;
     const k = norm(v.place);
-    const e = map.get(k) || { name: v.place, count: 0, last: 0, types: { bar: 0, rest: 0, club: 0 } };
+    const e = map.get(k) || { name: v.place, count: 0, last: 0, types: zeroTypes() };
     e.count++; e.types[v.type]++;
     if (v.createdAt >= e.last) { e.last = v.createdAt; e.name = v.place; }
     map.set(k, e);
@@ -2303,7 +2305,13 @@ function renderSuggestions() {
 }
 function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 
-async function saveForm(opts = {}) {
+let savingForm = false;
+async function saveForm(opts = {}) { // dos toques en «Guardar» no crean dos visitas
+  if (savingForm) return;
+  savingForm = true; localVersion++; // una descarga a mitad de guardado no pisa esta visita
+  try { await saveFormNow(opts); } finally { savingForm = false; }
+}
+async function saveFormNow(opts = {}) {
   const ticket = parseAmount(amountEl.value);
   const pending = !(ticket > 0) && form.split !== 'guest';
   if (pending && !opts.allowPending) {
@@ -2355,9 +2363,14 @@ async function saveForm(opts = {}) {
 }
 
 let undoData = null;
+const deletingIds = new Set();
 async function deleteVisit(id) {
-  const i = state.visits.findIndex(v => v.id === id); if (i < 0) return;
-  const v = state.visits[i];
+  const v = state.visits.find(v => v.id === id); if (!v || deletingIds.has(id)) return; // dos toques seguidos no borran otra visita
+  deletingIds.add(id);
+  try { await deleteVisitNow(v); } finally { deletingIds.delete(id); }
+}
+async function deleteVisitNow(v) {
+  const id = v.id;
   let blob = null;
   if (v.hasPhoto) { try { blob = await withTimeout(photos.blob(v.id), 4000); await photos.del(v.id); } catch (e) {} }
   const food = [];
@@ -2365,6 +2378,7 @@ async function deleteVisit(id) {
     try { const b = await withTimeout(photos.blob(k), 4000); if (b) food.push([k, b]); await photos.del(k); } catch (e) {}
     sync.push({ kind: 'photoDel', id: k });
   }
+  const i = state.visits.indexOf(v); if (i < 0) return; // ya no está (p. ej. la trajo de nuevo la nube)
   state.visits.splice(i, 1); persist();
   sync.push({ kind: 'delete', id });
   undoData = { v, blob, food };
@@ -2506,7 +2520,7 @@ async function openViewer({ visitId = null, url = null }) {
   $('#viewerActions').hidden = !visitId;
   const v = visitId && state.visits.find(x => x.id === visitId);
   $('#viewerTitle').textContent = v ? `${v.place || TYPES[v.type].label} · ${eur(v.amount)}` : 'Foto de la cuenta';
-  viewer.hidden = false; openStack.push(viewer); document.body.classList.add('locked');
+  viewer.hidden = false; if (!openStack.includes(viewer)) openStack.push(viewer); document.body.classList.add('locked');
   requestAnimationFrame(() => requestAnimationFrame(() => viewer.classList.add('open')));
 }
 function closeViewer() {
@@ -2698,16 +2712,20 @@ const sync = {
   queue: [], p: null, timer: null,
   load() { try { this.queue = JSON.parse(localStorage.getItem(queueKey()) || '[]'); } catch (e) { this.queue = []; } },
   save() { if (userId) try { localStorage.setItem(queueKey(), JSON.stringify(this.queue)); } catch (e) {} },
+  saveSoon() { if (this.ss) return; this.ss = true; queueMicrotask(() => { this.ss = false; this.save(); }); }, // muchas operaciones seguidas: se guarda una vez
+
   push(op) {
     if (!CLOUD || !userId) return;
     // Si ya hay una subida pendiente del mismo elemento (y no se está enviando ahora), se sustituye
     const key = o => o.kind === 'upsert' ? 'v:' + o.v.id : o.kind === 'placeUpsert' ? 'p:' + o.p.id : o.kind === 'note' ? 'n:' + o.date : null;
     const k = key(op);
+    // Deshacer un borrado que aún no se había subido: se anula ese borrado para que no se ejecute después
+    if (op.kind === 'upsert') this.queue = this.queue.filter((o, idx) => !(o.kind === 'delete' && o.id === op.v.id && (idx > 0 || !this.p)));
     if (k) {
       const i = this.queue.findIndex(o => key(o) === k);
-      if (i > 0 || (i === 0 && !this.p)) { this.queue[i] = op; this.save(); this.kick(); return; }
+      if (i > 0 || (i === 0 && !this.p)) { this.queue[i] = op; this.saveSoon(); this.kick(); return; }
     }
-    this.queue.push(op); this.save(); this.kick();
+    this.queue.push(op); this.saveSoon(); this.kick();
   },
   kick(delay = 60) { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), delay); syncUI(); },
   flush() {
@@ -2754,7 +2772,7 @@ async function pull() {
     const all = async (table, cols) => {
       let rows = [];
       for (let from = 0; ; from += 1000) {
-        const data = await chk(sb.from(table).select(cols).order(table === 'day_notes' ? 'date' : 'created_at').range(from, from + 999));
+        const data = await chk(sb.from(table).select(cols).order(table === 'day_notes' ? 'date' : 'created_at').order(table === 'day_notes' ? 'date' : 'id').range(from, from + 999));
         rows = rows.concat(data || []);
         if (!data || data.length < 1000) break;
       }
@@ -2776,7 +2794,8 @@ async function pull() {
     if (before !== snap()) { render(); if (!dayModal.hidden && !form.id) renderDayList(); }
   } catch (e) { /* sin conexión: seguimos con la copia local */ }
 }
-async function syncNow() { const ok = await sync.flush(); if (ok) await pull(); }
+let lastSyncAt = 0;
+async function syncNow() { lastSyncAt = Date.now(); const ok = await sync.flush(); if (ok) await pull(); }
 
 /* ---------- Acceso ---------- */
 let authMode = 'login', recovering = false;
@@ -2931,7 +2950,7 @@ async function maybeMigrate() {
 async function startSession(user, { offline = false } = {}) {
   if (!user || userId === user.id) { hideAuth(); return; }
   userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin';
-  userSince = /^\d{4}-\d{2}-\d{2}/.test(user.created_at || '') ? user.created_at.slice(0, 10) : null;
+  userSince = /^\d{4}-\d{2}-\d{2}/.test(user.created_at || '') ? ymd(new Date(user.created_at)) : null; // día local, no el de UTC
   if (userSince) try { localStorage.setItem('barometro:since:' + userId, userSince); } catch (e) {}
   try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
   state = loadState(); sync.load(); linkPlaces();
@@ -3615,7 +3634,7 @@ function formExtras(share, type) {
 }
 
 /* ---------- Avisos al 80 % y al 100 % del límite ---------- */
-function spendByType(monthPrefix) { const o = { bar: 0, rest: 0, club: 0, event: 0 }; for (const v of state.visits) if (v.date.startsWith(monthPrefix)) o[v.type] += v.amount; return o; }
+function spendByType(monthPrefix) { const o = zeroTypes(); for (const v of state.visits) if (v.date.startsWith(monthPrefix)) o[v.type] += v.amount; return o; }
 function checkLimitAlerts(before, date) {
   const mp = date.slice(0, 7);
   if (mp !== todayYmd().slice(0, 7)) return [];
@@ -3737,7 +3756,7 @@ let evoState = { data: [], geom: [] };
 function renderEvo() {
   const host = $('#evoChart'), data = evoData();
   const W = Math.max(220, Math.floor(host.clientWidth || 320)), H = 200, padL = 40, padR = 6, padT = 24, padB = 24;
-  const tot = d => d.bar + d.rest + d.club + d.event;
+  const tot = d => d.bar + d.rest + (d.cafe || 0) + d.club + d.event;
   const max = niceMax(Math.max(...data.map(tot)));
   const plotH = H - padT - padB, cw = (W - padL - padR) / data.length, bw = Math.max(8, Math.min(34, cw * 0.62));
   const yS = v => padT + plotH * (1 - v / max), base = yS(0);
@@ -3771,7 +3790,7 @@ function renderEvo() {
 function showEvoTip(i) {
   const d = evoState.data[i], g = evoState.geom[i]; if (!d) return;
   const tip = $('#evoTip');
-  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>${d.cafe ? `<i style="background:var(--s-cafe)"></i>Cafeterías ${eur(d.cafe)}<br>` : ''}<i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br><i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
+  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>${d.cafe ? `<i style="background:var(--s-cafe)"></i>Cafeterías ${eur(d.cafe)}<br>` : ''}<i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br><i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>Total <b>${eur(d.bar + d.rest + (d.cafe || 0) + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
   tip.hidden = false;
   const W = $('#evoChart').clientWidth, half = tip.offsetWidth / 2;
   tip.style.left = Math.min(W - half - 4, Math.max(half + 4, g.cx)) + 'px';
@@ -3913,8 +3932,12 @@ $('#pmBody').addEventListener('click', async e => {
 });
 
 let lmap = null, lmarkers = null;
-async function loadLeaflet() {
-  if (window.L) return;
+let leafletP = null;
+function loadLeaflet() { // una sola carga aunque se pida varias veces a la vez
+  if (window.L) return Promise.resolve();
+  return leafletP || (leafletP = loadLeafletNow().catch(e => { leafletP = null; throw e; }));
+}
+async function loadLeafletNow() {
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LEAFLET_CSS; document.head.appendChild(l);
   await withTimeout(loadScript(LEAFLET_JS), 15000);
 }
@@ -4077,7 +4100,7 @@ function buildSlides(s) {
   sl.push({ t: 5, html: `<p class="wr-text wr-in">${kinds.length > 2 ? '¿Dónde se fue el dinero?' : 'Bares contra restaurantes'}</p>
     <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length >= 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k, name]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${name} · ${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
     ${kinds.length > 2 ? '' : `<div class="wr-split wr-in" style="--d:.5s"><i style="width:${pb}%"></i></div>`}
-    <p class="wr-small wr-in" style="--d:.7s">${fav[0] === '🎟️' ? 'Lo tuyo son los planazos 🎟️' : fav[0] === '💃' ? 'Lo tuyo es la pista de baile 💃' : fav[0] === '🍺' ? 'Eres más de barra 🍻' : 'Eres más de mantel 🍽️'}</p>` });
+    <p class="wr-small wr-in" style="--d:.7s">${fav[0] === '🎟️' ? 'Lo tuyo son los planazos 🎟️' : fav[0] === '💃' ? 'Lo tuyo es la pista de baile 💃' : fav[0] === '🍺' ? 'Eres más de barra 🍻' : fav[0] === IC.cafeteria ? 'Lo tuyo es el café con calma ☕' : 'Eres más de mantel 🍽️'}</p>` });
   if (s.topMoment || s.minutes) {
     const M = MOMENTS[s.topMoment && s.topMoment[0]];
     sl.push({ t: 0, html: `<p class="wr-text wr-in">Tu momento favorito</p>
@@ -4109,7 +4132,7 @@ function buildSlides(s) {
   sl.push({ t: 0, last: true, html: `<p class="wr-kicker wr-in">Mi ${s.y} en el bar</p>
     <div class="wr-card wr-in" style="--d:.15s">
       <div class="wide"><small>He gastado</small><b>${eur(s.total)}</b></div>
-      <div class="wide"><small>Por tipo</small><div class="wr-types">${[['🍺', s.bars], ['🍽️', s.rests], ['💃', s.clubs], ['🎟️', s.events]].map(([ic, k]) => `<span>${ic}<b>${eurShort(k.total)}</b></span>`).join('')}</div></div>
+      <div class="wide"><small>Por tipo</small><div class="wr-types">${[['🍺', s.bars], ['🍽️', s.rests], ...(s.cafes && s.cafes.n ? [['☕', s.cafes]] : []), ['💃', s.clubs], ['🎟️', s.events]].map(([ic, k]) => `<span>${ic}<b>${eurShort(k.total)}</b></span>`).join('')}</div></div>
       <div><small>Visitas</small><b>${s.count}</b></div>
       <div><small>Días de salida</small><b>${s.daysOut}</b></div>
       ${s.top ? `<div class="wide"><small>Mi sitio</small><b>${esc(s.top.name)}</b></div>` : ''}
@@ -4220,7 +4243,7 @@ async function shareYear(plain) {
   x.fillStyle = th.ac; x.font = `800 170px ${font}`; x.fillText(eur(s.total), 80, 850);
   const rows = [
     ['Visitas · días de salida', `${s.count} · ${s.daysOut}`],
-    ['Por tipo', `🍺 ${eurShort(s.bars.total)}   🍽️ ${eurShort(s.rests.total)}   💃 ${eurShort(s.clubs.total)}   🎟️ ${eurShort(s.events.total)}`],
+    ['Por tipo', `🍺 ${eurShort(s.bars.total)}   🍽️ ${eurShort(s.rests.total)}   💃 ${eurShort(s.clubs.total)}   🎟️ ${eurShort(s.events.total)}${s.cafes && s.cafes.n ? '   ☕ ' + eurShort(s.cafes.total) : ''}`],
     s.top && ['Mi sitio', s.top.name], ['Mes más caro', cap(MONTHS[s.worst.m])],
     ['Racha sin salir', `${s.longest} días`], [`Veredicto ${plain ? s.verdict.emoji : s.verdict.ic}`, `${perWk(s.perWeek)} visitas/semana`]
   ].filter(Boolean);
@@ -5253,7 +5276,7 @@ let lastToday = todayYmd();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (todayYmd() !== lastToday) { lastToday = todayYmd(); render(); }
-  if (CLOUD) { if (sb && userId) { syncNow(); reportPresence(); } else if (!sb) reconnect(); } // traer cambios de otros dispositivos
+  if (CLOUD) { if (sb && userId) { if (Date.now() - lastSyncAt > 30000) syncNow(); else sync.flush(); reportPresence(); } else if (!sb) reconnect(); } // traer cambios de otros dispositivos
 });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
