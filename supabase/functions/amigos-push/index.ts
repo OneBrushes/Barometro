@@ -4,6 +4,7 @@
 //  - Llamada de pg_cron (cabecera x-cron-secret):
 //      {"mode":"flush"}  envía los avisos que se quedaron sin enviar (la app se cerró antes de llamar)
 //      {"mode":"plans"}  recordatorio de los planes de hoy y "¿al final fuisteis?" de los de ayer
+//      {"mode":"soon"}   aviso una hora antes de cada plan, a los que van
 // Se despliega con --no-verify-jwt: la autorización se comprueba aquí dentro.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
@@ -54,6 +55,15 @@ Deno.serve(async (req) => {
       const { data, error } = await q.select('id,target,title,body,url');
       if (error) throw error;
       for (const r of data ?? []) msgs.push({ target: r.target, title: r.title, body: r.body, url: r.url, tag: 'amigos-' + r.id });
+    }
+
+    if (cron && body?.mode === 'soon') {
+      // Una hora antes de un plan, a los que van
+      const { data: due, error } = await admin.rpc('plans_due_soon');
+      if (error) throw error;
+      for (const p of (due ?? []) as { plan_id: string; plan_place: string; plan_time: string; plan_members: string[] }[]) {
+        for (const uid of p.plan_members ?? []) msgs.push({ target: uid, title: `En una hora: ${p.plan_place}`, body: `A las ${p.plan_time}. ¡Que vaya bien!`, url: `./?plan=${p.plan_id}`, tag: `plan-1h-${p.plan_id}` });
+      }
     }
 
     if (cron && body?.mode === 'plans') {

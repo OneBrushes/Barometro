@@ -68,3 +68,19 @@ select cron.schedule(
   );
   $job$
 );
+
+-- Amigos: aviso una hora antes de cada plan (cada 5 minutos; solo llama a la función si hay alguno a punto)
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-amigos-1h';
+select cron.schedule(
+  'barometro-amigos-1h',
+  '*/5 * * * *',
+  $job$
+  select net.http_post(
+    url := 'https://__PROJECT_REF__.supabase.co/functions/v1/amigos-push',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '__CRON_SECRET__'),
+    body := '{"mode":"soon"}'::jsonb,
+    timeout_milliseconds := 30000
+  ) where exists (select 1 from public.plans pl where pl.status = 'open' and not pl.reminded_1h and pl.day is not null and pl.time is not null
+                   and ((pl.day + pl.time::time) at time zone 'Europe/Madrid') between now() and now() + interval '65 minutes');
+  $job$
+);

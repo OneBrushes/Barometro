@@ -39,8 +39,8 @@ export function buildReport(visits, period) {
   const vs = visits.filter(v => +String(v.date).slice(8, 10) <= period.days);
   const count = vs.length;
   const perWeek = count / Math.max(1, period.days / 7);
-  const spend = { bar: 0, rest: 0, club: 0, event: 0 };
-  for (const v of vs) spend[['rest', 'club', 'event'].includes(v.type) ? v.type : 'bar'] += +v.amount || 0;
+  const spend = { bar: 0, rest: 0, club: 0, event: 0, cafe: 0 };
+  for (const v of vs) spend[['rest', 'club', 'event', 'cafe'].includes(v.type) ? v.type : 'bar'] += +v.amount || 0;
   const color = perWeek < RULES.greenMax ? 'green' : perWeek <= RULES.redMin ? 'amber' : 'red';
   const emoji = { green: '🟢', amber: '🟠', red: '🔴' }[color];
   const verdict = { green: 'muy bien, sigue así 💪', amber: 'ojo, hay que controlarlo ⚠️', red: 'modo adicto activado 🚨' }[color];
@@ -53,6 +53,7 @@ export function buildReport(visits, period) {
     `🍺 ${eur(spend.bar)} de ${eur(LIMITS.bar)} · 🍽️ ${eur(spend.rest)} de ${eur(LIMITS.rest)}`,
     `💃 ${eur(spend.club)} de ${eur(LIMITS.club)} · 🎟️ ${eur(spend.event)} en eventos`
   ];
+  if (spend.cafe) lines.push(`☕ ${eur(spend.cafe)} en cafeterías`);
   if (over.length) lines.push(`💸 Te has pasado del límite en ${over.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
   return { title, body: lines.join('\n'), color, perWeek, count, spend, over, url: './' };
 }

@@ -296,7 +296,7 @@ async function load() {
 }
 function bar(v, max) { const p = Math.min(100, v / max * 100); return `<div class="bar ${p > 90 ? 'over' : p > 70 ? 'warn' : ''}"><b style="width:${Math.max(1, p)}%"></b></div>`; }
 const eurA = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
-const SPT = [['bar', '🍺', 'Bares', '#F59E0B'], ['rest', '🍽️', 'Restaurantes', '#E8743B'], ['club', '💃', 'Discotecas', '#8B5CF6'], ['event', '🎟️', 'Eventos', '#3F7FE0']];
+const SPT = [['bar', '🍺', 'Bares', '#F59E0B'], ['rest', '🍽️', 'Restaurantes', '#E8743B'], ['cafe', '☕', 'Cafeterías', '#8A5A2E'], ['club', '💃', 'Discotecas', '#8B5CF6'], ['event', '🎟️', 'Eventos', '#3F7FE0']];
 // En qué gasta: una barra por tipo de sitio, con este mes y lo de siempre
 function spendBlock(u) {
   const m = u.month_by_type || {}, t = u.total_by_type || {}, tot = +u.total_spent || 0;
@@ -308,7 +308,7 @@ function spendBlock(u) {
   }).join('')}${recentBlock(u)}</div>`;
 }
 // Últimas salidas: día, tipo, sitio con su ubicación e importe
-const SP1 = { bar: ['🍺', 'Bar'], rest: ['🍽️', 'Restaurante'], club: ['💃', 'Discoteca'], event: ['🎟️', 'Evento'] };
+const SP1 = { bar: ['🍺', 'Bar'], rest: ['🍽️', 'Restaurante'], cafe: ['☕', 'Cafetería'], club: ['💃', 'Discoteca'], event: ['🎟️', 'Evento'] };
 function recentBlock(u) {
   const r = u.recent || []; if (!r.length) return '';
   return `<details class="sp-days"><summary>Últimas salidas por día</summary>${r.map(x => {

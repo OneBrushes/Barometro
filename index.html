@@ -240,6 +240,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .ratio i{display:block;height:100%;background:var(--accent-2);opacity:.45;transition:width .5s var(--ease)}
 .ratio u{display:block;height:100%;background:var(--s-club);transition:width .5s var(--ease)}
 .ratio s{display:block;height:100%;background:var(--s-event);transition:width .5s var(--ease)}
+.ratio em{display:block;height:100%;background:var(--s-cafe);transition:width .5s var(--ease)}
 
 .split{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 .split.split3{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:10px;font-size:13px}
@@ -368,7 +369,8 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 /* Formulario */
 .form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .form>*,.more-body>*,.tline,.split{min-width:0}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.seg .type-btn{font-size:clamp(9.5px,2.65vw,11.5px);letter-spacing:-.02em;padding-inline:1px;white-space:nowrap}
 .seg .type-btn{font-size:11.5px;letter-spacing:-.02em;padding:0 2px;border-radius:16px}
 .type-btn{height:66px;border-radius:18px;border:2px solid var(--border);background:var(--surface-2);font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .18s var(--ease);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .type-btn span{font-size:24px;line-height:1}
@@ -484,9 +486,9 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .btn.secondary{width:100%;background:var(--surface-2);font-weight:800;height:52px}
 
 /* ---------- Colores de las series del gráfico (validados, también para daltonismo) ---------- */
-:root{--s-bar:#E08A00;--s-rest:#7C5CFC;--s-club:#E0457B;--s-event:#008A17}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6}}
-:root[data-theme="dark"]{--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6}
+:root{--s-bar:#E08A00;--s-rest:#7C5CFC;--s-club:#E0457B;--s-event:#008A17;--s-cafe:#8A5A2E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6;--s-cafe:#C08A57}}
+:root[data-theme="dark"]{--s-bar:#D28E05;--s-rest:#9887EF;--s-club:#E24D8B;--s-event:#1E9AA6;--s-cafe:#C08A57}
 
 /* ---------- Secciones bajo el calendario ---------- */
 .extra{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -521,7 +523,7 @@ button.srow:hover{background:var(--surface-2)}
 .chart .mx{font-size:11px;fill:var(--muted);font-weight:700}
 .chart .mx.cur{fill:var(--text);font-weight:800}
 .chart .val{font-size:11.5px;fill:var(--text);font-weight:800}
-.chart .s-bar{fill:var(--s-bar)}.chart .s-rest{fill:var(--s-rest)}.chart .s-club{fill:var(--s-club)}.chart .s-event{fill:var(--s-event)}
+.chart .s-bar{fill:var(--s-bar)}.chart .s-rest{fill:var(--s-rest)}.chart .s-club{fill:var(--s-club)}.chart .s-event{fill:var(--s-event)}.chart .s-cafe{fill:var(--s-cafe)}
 .chart .hit{fill:transparent;cursor:pointer}
 .chart .hit:hover{fill:color-mix(in srgb, var(--text) 5%, transparent)}
 .chart-tip{position:absolute;z-index:3;pointer-events:auto;background:var(--toast-bg);color:var(--toast-fg);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600;line-height:1.45;box-shadow:var(--shadow-lg);white-space:nowrap;transform:translate(-50%,-100%)}
@@ -530,7 +532,7 @@ button.srow:hover{background:var(--surface-2)}
 .chart-tip button{display:block;margin-top:5px;color:var(--toast-action);font-weight:800;font-size:12.5px;padding:0}
 .legend2{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.sw.s-bar{background:var(--s-bar)}.sw.s-rest{background:var(--s-rest)}.sw.s-club{background:var(--s-club)}.sw.s-event{background:var(--s-event)}
+.sw.s-bar{background:var(--s-bar)}.sw.s-rest{background:var(--s-rest)}.sw.s-club{background:var(--s-club)}.sw.s-event{background:var(--s-event)}.sw.s-cafe{background:var(--s-cafe)}
 .evo-table table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .evo-table th,.evo-table td{padding:6px 3px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--border)}
 .evo-table th:first-child,.evo-table td:first-child{text-align:left}
@@ -918,7 +920,7 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 .tab .dot{position:absolute;top:5px;right:calc(50% - 20px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--surface)}
 .tab .dot:empty{display:none}
 .fab-backdrop{background:rgba(22,14,4,.46);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
-#fabQuedar[hidden],.am-box[hidden],.am-board[hidden],#amTicket[hidden],#amPick[hidden],#amBoardBody[hidden],#amSplit[hidden],#amSettings[hidden]{display:none!important}
+#fabQuedar[hidden],.am-box[hidden],.am-board[hidden],#amTicket[hidden],#amPick[hidden],#amBoardBody[hidden],#amSplit[hidden],#amSettings[hidden],#amPay[hidden],#amInv[hidden],#sCafes[hidden],.toggle-line[hidden]{display:none!important}
 #fabQuedar{--fab-dy:197px}
 .fabs.open #fabQuedar{transition-delay:.1s}
 body[data-tab="mapa"] .layout > .cal,body[data-tab="mapa"] .layout > .side,body[data-tab="mapa"] .extra > :not(.places-sec){display:none}
@@ -1033,8 +1035,8 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div class="stat wide">
             <div class="k">Visitas</div>
             <div class="v" id="sVisits">0</div>
-            <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><s id="rEvent" style="width:0"></s></div>
-            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
+            <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><em id="rCafe" style="width:0"></em><s id="rEvent" style="width:0"></s></div>
+            <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sCafes" hidden></span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
           </div>
           <div class="stat"><div class="k">Visitas / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
           <div class="stat"><div class="k">Gasto medio</div><div class="v" id="sAvg">—</div><div class="s">por visita</div></div>
@@ -1047,7 +1049,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
     <div class="extra">
       <section class="card sec" aria-label="Evolución del gasto">
         <div class="sec-head"><h3>Evolución</h3>
-          <div class="legend2"><span><i class="sw s-bar"></i>Bares</span><span><i class="sw s-rest"></i>Restaurantes</span><span><i class="sw s-club"></i>Discotecas</span><span><i class="sw s-event"></i>Eventos</span></div></div>
+          <div class="legend2"><span><i class="sw s-bar"></i>Bares</span><span><i class="sw s-rest"></i>Restaurantes</span><span><i class="sw s-cafe"></i>Cafeterías</span><span><i class="sw s-club"></i>Discotecas</span><span><i class="sw s-event"></i>Eventos</span></div></div>
         <p class="sec-sub" id="evoSub">Gasto de los últimos 12 meses</p>
         <div class="chart" id="evoChart"><div class="chart-tip" id="evoTip" hidden></div><div id="evoSvg"></div></div>
         <button type="button" class="link-btn" id="evoTableBtn">Ver como tabla</button>
@@ -1066,6 +1068,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div class="msugg" id="wantSugg" hidden></div>
         </div>
         <div id="placeMapWrap"><div class="pmap" id="placeMap"></div><p class="sec-sub" id="mapNote"></p></div>
+        <div id="amWantsBox"></div>
         <div class="plist" id="placeList"></div>
       </section>
 
@@ -1128,6 +1131,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <button type="button" class="type-btn" data-type="bar" aria-pressed="true"><span>🍺</span>Bar</button>
           <button type="button" class="type-btn" data-type="rest" aria-pressed="false"><span>🍽️</span>Restaurante</button>
           <button type="button" class="type-btn" data-type="club" aria-pressed="false"><span>💃</span>Discoteca</button>
+          <button type="button" class="type-btn" data-type="cafe" aria-pressed="false"><span><i data-ic="cafeteria"></i></span>Cafetería</button>
           <button type="button" class="type-btn" data-type="event" aria-pressed="false"><span>🎟️</span>Evento</button>
         </div>
         <div class="amount-wrap">
@@ -1164,6 +1168,24 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div class="msugg" id="mapSugg" hidden></div>
           <div class="chips sugg" id="placeSugg" style="margin-top:8px"></div>
         </div>
+        <div class="timing">
+          <div class="tline"><span class="label">Momento</span>
+            <div class="pills" id="moments" role="group" aria-label="Momento del día">
+              <button type="button" data-moment="manana" aria-pressed="false">☕ Mañana</button>
+              <button type="button" data-moment="mediodia" aria-pressed="false">☀️ Mediodía</button>
+              <button type="button" data-moment="tarde" aria-pressed="false">🌇 Tarde</button>
+              <button type="button" data-moment="noche" aria-pressed="false">🌙 Noche</button>
+            </div></div>
+          <div class="tline"><span class="label">Tiempo</span>
+            <div class="pills" id="durations" role="group" aria-label="Cuánto tiempo estuviste">
+              <button type="button" data-dur="45" aria-pressed="false">‹1 h</button>
+              <button type="button" data-dur="90" aria-pressed="false">1–2 h</button>
+              <button type="button" data-dur="150" aria-pressed="false">2–3 h</button>
+              <button type="button" data-dur="210" aria-pressed="false">3 h+</button>
+            </div></div>
+          <div class="dur-auto" id="durAuto" hidden></div>
+          <div class="tline"><span class="label">Bebidas</span><div class="pills drinks" id="drinks" role="group" aria-label="Bebidas: toca para sumar una"></div></div>
+        </div>
         <div class="split">
           <span class="label">Somos</span>
           <div class="people" id="people" role="group" aria-label="Personas que pagan">
@@ -1188,6 +1210,19 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
               <button type="button" class="am-opt" data-amsplit="items" aria-pressed="false"><b>Por lo que tomó cada uno</b><small>Cada uno marca lo suyo en el ticket</small></button>
             </div>
             <button type="button" class="btn primary" id="amTicket" hidden style="width:100%;margin-top:10px"><i data-ic="ticket"></i> Abrir el ticket y marcar lo mío</button>
+            <div id="amPay" hidden style="margin-top:12px">
+              <p class="am-q">¿Quién ha pagado?</p>
+              <div class="am-opts" style="margin-top:8px">
+                <button type="button" class="am-opt" data-ampay="each" aria-pressed="true"><b>Cada uno su parte</b><small>Nadie debe nada a nadie</small></button>
+                <button type="button" class="am-opt" data-ampay="me" aria-pressed="false"><b>Pagué yo, me devuelven su parte</b><small id="amPayMe">Lo que te deben va a «Quién me debe»</small></button>
+                <button type="button" class="am-opt" data-ampay="treat" aria-pressed="false"><b>Invito yo · corre de mi cuenta</b><small>A ellos les sale gratis y que les has invitado tú</small></button>
+              </div>
+            </div>
+          </div>
+          <div id="amInv" hidden>
+            <p class="am-q">¿Quién te ha invitado?</p>
+            <div class="am-chips" id="amInvChips" style="margin-top:8px"></div>
+            <p class="am-s" id="amInvNote" style="margin-top:8px;font-size:12.5px;color:var(--muted);font-weight:600"></p>
           </div>
         </div>
         <div class="share-info" id="shareInfo" hidden></div>
@@ -1196,24 +1231,6 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div class="debt-list" id="debtList" hidden></div>
         </div>
         <button type="button" class="btn soft share-visit" id="shareVisit" hidden>👥 Compartir con amigos</button>
-        <div class="timing">
-          <div class="tline"><span class="label">Bebidas</span><div class="pills drinks" id="drinks" role="group" aria-label="Bebidas: toca para sumar una"></div></div>
-          <div class="tline"><span class="label">Momento</span>
-            <div class="pills" id="moments" role="group" aria-label="Momento del día">
-              <button type="button" data-moment="manana" aria-pressed="false">☕ Mañana</button>
-              <button type="button" data-moment="mediodia" aria-pressed="false">☀️ Mediodía</button>
-              <button type="button" data-moment="tarde" aria-pressed="false">🌇 Tarde</button>
-              <button type="button" data-moment="noche" aria-pressed="false">🌙 Noche</button>
-            </div></div>
-          <div class="tline"><span class="label">Tiempo</span>
-            <div class="pills" id="durations" role="group" aria-label="Cuánto tiempo estuviste">
-              <button type="button" data-dur="45" aria-pressed="false">‹1 h</button>
-              <button type="button" data-dur="90" aria-pressed="false">1–2 h</button>
-              <button type="button" data-dur="150" aria-pressed="false">2–3 h</button>
-              <button type="button" data-dur="210" aria-pressed="false">3 h+</button>
-            </div></div>
-          <div class="dur-auto" id="durAuto" hidden></div>
-        </div>
         <div id="itemsBox" hidden>
           <button type="button" class="btn soft items-toggle" id="itemsToggle">🧾 Marcar lo que he tomado yo</button>
           <div class="items" id="itemsList" hidden></div>
@@ -1523,6 +1540,7 @@ const ICONS = {
   cerca: '<circle cx="12" cy="12" r="6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/><circle class="f" cx="12" cy="12" r="2.3"/>',
   aqui: '<circle class="fs" cx="12" cy="12" r="2.6"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10"/>',
   casa: '<path class="ss" d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
+  cafeteria: '<path class="f" style="--c:var(--i-cafe)" d="M3.5 9.5L5 4.5h14l1.5 5a2.1 2.1 0 0 1-4.2 0 2.1 2.1 0 0 1-4.3 0 2.1 2.1 0 0 1-4.3 0 2.1 2.1 0 0 1-4.2 0z"/><path d="M3.5 9.5L5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.1 2.1 0 0 0 4.2 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.3 0 2.1 2.1 0 0 0 4.2 0"/><path d="M5 11.8V20h14v-8.2"/><path d="M9.2 14h5v1.6a2.5 2.5 0 0 1-5 0z"/><path d="M14.2 14.6h.6a1 1 0 0 1 0 2h-.8"/>',
   mapa: '<path class="s" d="M9 4.5l6 2v13l-6-2z"/><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/>',
   favorito: '<path class="fs" style="--c:var(--i-oro)" ' + IC_STAR,
   estrella: '<path class="fc" ' + IC_STAR,
@@ -1613,9 +1631,9 @@ new MutationObserver(muts => {
   for (const m of muts) { if (m.type === 'characterData') iconizeText(m.target); else m.addedNodes.forEach(iconize); }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
-const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' }, club: { icon: '💃', label: 'Discoteca' }, event: { icon: '🎟️', label: 'Evento' } };
-const TYPE_KEYS = ['bar', 'rest', 'club', 'event'];
-const TYPE_PLURAL = { bar: 'bares', rest: 'restaurantes', club: 'discotecas', event: 'eventos' };
+const TYPES = { bar: { icon: '🍺', label: 'Bar' }, rest: { icon: '🍽️', label: 'Restaurante' }, club: { icon: '💃', label: 'Discoteca' }, event: { icon: '🎟️', label: 'Evento' }, cafe: { icon: IC.cafeteria, label: 'Cafetería' } };
+const TYPE_KEYS = ['bar', 'rest', 'cafe', 'club', 'event'];
+const TYPE_PLURAL = { bar: 'bares', rest: 'restaurantes', cafe: 'cafeterías', club: 'discotecas', event: 'eventos' };
 // Bebidas que se apuntan con un "+" (cerveza en tres medidas y vino tinto o blanco)
 const DRINKS = [
   { k: 'b25', icon: IC.cana, label: '25 cl', name: 'cerveza de 25 cl', cl: 25 },
@@ -1688,7 +1706,7 @@ function sanitizeVisit(v) {
     note: String(v.note || '').trim().slice(0, 200), hasPhoto: !!v.hasPhoto, createdAt: +v.createdAt || Date.now(),
     total: v.total != null && isFinite(+v.total) && +v.total > 0 ? round2(+v.total) : null,
     people: Math.max(1, Math.min(50, parseInt(v.people, 10) || 1)),
-    split: ['equal', 'items', 'guest'].includes(v.split) ? v.split : null,
+    split: ['equal', 'items', 'guest', 'treat'].includes(v.split) ? v.split : null,
     foodPhotos: Array.isArray(v.foodPhotos) ? v.foodPhotos.filter(k => UUID_RE.test(String(k))).slice(0, 12) : [],
     drinks: cleanDrinks(v.drinks),
     debts: Array.isArray(v.debts) ? v.debts.filter(d => d && +d.amount > 0).slice(0, 20).map(d => ({ who: String(d.who || '').trim().slice(0, 40) || 'Alguien', amount: round2(+d.amount), paid: !!d.paid })) : [],
@@ -1699,7 +1717,7 @@ function sanitizeVisit(v) {
     moment: ['manana', 'mediodia', 'tarde', 'noche'].includes(v.moment) ? v.moment : null,
     duration: +v.duration > 0 && +v.duration <= 1440 ? Math.round(+v.duration) : null,
     pending: !!v.pending,
-    friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20), ...(f.o ? { o: 1 } : {}) })) : [],
+    friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20), ...(f.o ? { o: 1 } : {}), ...(f.inv ? { inv: 1 } : {}) })) : [],
     outingId: v.outingId && UUID_RE.test(String(v.outingId)) ? String(v.outingId) : null
   };
 }
@@ -1707,7 +1725,8 @@ function sanitizePlace(p) {
   const num = x => (x === null || x === undefined || x === '' || !isFinite(+x)) ? null : +x;
   return { id: String(p.id), name: String(p.name || '').trim().slice(0, 60) || 'Sin nombre', type: cleanType(p.type),
     lat: num(p.lat), lon: num(p.lon), address: String(p.address || '').slice(0, 120), osmId: p.osmId ? String(p.osmId).slice(0, 40) : null,
-    favorite: !!p.favorite, want: !!p.want, note: String(p.note || '').trim().slice(0, 200), createdAt: +p.createdAt || Date.now() };
+    favorite: !!p.favorite, want: !!p.want, note: String(p.note || '').trim().slice(0, 200), createdAt: +p.createdAt || Date.now(),
+    wantAud: ['yo', 'todos', 'elegir'].includes(p.wantAud) ? p.wantAud : 'yo', wantWho: Array.isArray(p.wantWho) ? p.wantWho.filter(x => UUID_RE.test(String(x))).slice(0, 50) : [] };
 }
 function sanitizeNotes(o) {
   const out = {};
@@ -1978,7 +1997,7 @@ function monthStats(y, m) {
   const isFuture = y > curY || (y === curY && m > curM);
   const vs = monthVisits(y, m);
   const total = sum(vs);
-  const bars = vs.filter(v => v.type === 'bar').length, clubs = vs.filter(v => v.type === 'club').length, events = vs.filter(v => v.type === 'event').length;
+  const bars = vs.filter(v => v.type === 'bar').length, clubs = vs.filter(v => v.type === 'club').length, events = vs.filter(v => v.type === 'event').length, cafes = vs.filter(v => v.type === 'cafe').length;
   const elapsedDays = isFuture ? 0 : isCurrent ? now.getDate() : daysIn(y, m);
   const weeks = Math.max(1, elapsedDays / 7);
   const perWeek = elapsedDays ? vs.length / weeks : 0;
@@ -1989,8 +2008,8 @@ function monthStats(y, m) {
   // Mes anterior (mismo periodo si es el mes en curso)
   const pY = m === 0 ? y - 1 : y, pM = m === 0 ? 11 : m - 1;
   const pv = monthVisits(pY, pM, isCurrent ? now.getDate() : 31);
-  const spend = { bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), event: sum(vs.filter(v => v.type === 'event')) };
-  return { vs, total, spend, count: vs.length, bars, rests: vs.length - bars - clubs - events, clubs, events, perWeek, elapsedDays, weeks, isCurrent, isFuture, top,
+  const spend = { bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), cafe: sum(vs.filter(v => v.type === 'cafe')), event: sum(vs.filter(v => v.type === 'event')) };
+  return { vs, total, spend, count: vs.length, bars, rests: vs.length - bars - clubs - events - cafes, clubs, events, cafes, perWeek, elapsedDays, weeks, isCurrent, isFuture, top,
            prev: { total: sum(pv), count: pv.length, month: MONTHS[pM], samePeriod: isCurrent } };
 }
 function verdictFor(st) {
@@ -2082,6 +2101,9 @@ function renderSummary() {
   $('#rBar').style.width = pc(st.bars); $('#rRest').style.width = pc(st.rests); $('#rClub').style.width = pc(st.clubs);
   $('#sClubs').textContent = `💃 ${st.clubs} ${st.clubs === 1 ? 'discoteca' : 'discotecas'}`;
   $('#rEvent').style.width = pc(st.events);
+  $('#rCafe').style.width = pc(st.cafes);
+  $('#sCafes').hidden = !st.cafes;
+  $('#sCafes').textContent = `${IC.cafeteria} ${st.cafes} ${st.cafes === 1 ? 'cafetería' : 'cafeterías'}`;
   $('#sEvents').textContent = `🎟️ ${st.events} ${st.events === 1 ? 'evento' : 'eventos'}`;
   const dt = drinkTotals(st.vs);
   $('#drinksStat').hidden = !(dt.beers || dt.wines);
@@ -2620,9 +2642,10 @@ const fromRow = r => sanitizeVisit({
   friends: r.friends, outingId: r.outing_id
 });
 const placeToRow = p => ({ id: p.id, user_id: userId, name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '',
-  osm_id: p.osmId, favorite: !!p.favorite, want: !!p.want, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString() });
+  osm_id: p.osmId, favorite: !!p.favorite, want: !!p.want, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString(),
+  want_aud: p.wantAud || 'yo', want_who: p.wantWho || [] });
 const fromPlaceRow = r => sanitizePlace({ id: r.id, name: r.name, type: r.type, lat: r.lat, lon: r.lon, address: r.address, osmId: r.osm_id,
-  favorite: r.favorite, want: r.want, note: r.note, createdAt: Date.parse(r.created_at) || Date.now() });
+  favorite: r.favorite, want: r.want, note: r.note, createdAt: Date.parse(r.created_at) || Date.now(), wantAud: r.want_aud, wantWho: r.want_who });
 async function chk(p) {
   const r = await p;
   if (r && r.error) throw Object.assign(new Error(r.error.message || 'error'), { status: +(r.error.status || r.error.statusCode || r.status || 0) });
@@ -2733,7 +2756,7 @@ async function pull() {
     };
     const [rows, prows, nrows] = await Promise.all([
       all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id'),
-      all('places', 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at'),
+      all('places', 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at,want_aud,want_who'),
       all('day_notes', 'date,note')
     ]);
     if (owner !== userId || ver !== localVersion || sync.queue.length) return;
@@ -3081,7 +3104,8 @@ function poiType(value) {
   value = value || '';
   if (/^(nightclub|stripclub)$/.test(value)) return 'club';
   if (/^(restaurant|fast_food|food_court)$/.test(value)) return 'rest';
-  if (/^(bar|pub|biergarten|cafe|ice_cream|wine|alcohol|brewery|winery|distillery)$/.test(value)) return 'bar';
+  if (/^(cafe|coffee_shop|bakery|pastry|ice_cream|tea)$/.test(value)) return 'cafe';
+  if (/^(bar|pub|biergarten|wine|alcohol|brewery|winery|distillery)$/.test(value)) return 'bar';
   if (EVENT_KINDS.test(value)) return 'event';
   return null; // se queda con el tipo que tengas elegido
 }
@@ -3317,7 +3341,7 @@ async function handleMapsLink(url, target) {
   try {
     const p = await resolveMapsLink(url);
     if (target === 'form') { pickPlace(p); toast(`📍 ${p.name}: sitio y ubicación listos`); }
-    else if (target === 'want') { const id = ensurePlace(p.name, { type: p.type || 'bar', lat: p.lat, lon: p.lon, address: p.address, osmId: p.osmId }); const pl = placeById(id); pl.want = true; savePlace(pl); renderPlaces(); toast(`📌 ${pl.name} añadido a "Quiero ir"`); }
+    else if (target === 'want') { const id = ensurePlace(p.name, { type: p.type || 'bar', lat: p.lat, lon: p.lon, address: p.address, osmId: p.osmId }); const pl = placeById(id); pl.want = true; savePlace(pl); renderPlaces(); toast(`📌 ${pl.name} añadido a "Quiero ir"`); if (window.Amigos) Amigos.wantAudience(pl); }
     else {
       const pl = placeById(pmId); if (!pl) return;
       Object.assign(pl, { lat: p.lat, lon: p.lon, address: p.address || pl.address, osmId: p.osmId || pl.osmId });
@@ -3441,6 +3465,7 @@ $('#foodInput').addEventListener('change', async e => {
 
 /* ---------- Cuenta dividida y "lo mío" del ticket ---------- */
 function computeShare(total) {
+  if (form.payer === 'treat' && form.friends && form.friends.length && form.amSplit === 'equal' && form.split !== 'guest' && total > 0) return { amount: total, total, people: form.people, split: 'treat' };
   if (form.amSplit === 'each' && form.friends && form.friends.length && form.split !== 'guest') return { amount: total, total: null, people: form.people, split: null };
   if (form.split === 'guest') return { amount: 0, total: total > 0 ? total : null, people: form.people, split: 'guest' };
   if (form.split === 'items') {
@@ -3463,6 +3488,7 @@ function renderShare() {
     info.innerHTML = `🎁 Te han invitado: <b>0 €</b> para ti${total > 0 ? ` · cuenta de ${eur(total)}` : ''}`;
     $('#itemsBox').hidden = true;
     renderDebts();
+    if (window.Amigos) Amigos.formSync();
     return;
   }
   const split = form.people > 1 || form.split === 'fixed' || (form.split === 'items' && form.items.some(i => i.on));
@@ -3544,7 +3570,7 @@ function resetFormExtras() {
   renderTiming();
   companyEl.value = '';
   form.fav = null; renderMapSugg(null); setTimeout(warmArea, 300); resetFood();
-  form.debts = []; form.paidAll = false; form.friends = []; form.amSplit = 'equal'; form.board = null;
+  form.debts = []; form.paidAll = false; form.friends = []; form.amSplit = 'equal'; form.board = null; form.payer = 'each'; form.invBy = null;
   $('#moreBox').open = false; $('#itemsList').hidden = true; $('#nearSugg').hidden = true;
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
   maybeAutoNearby();
@@ -3564,6 +3590,7 @@ function loadFormExtras(v, openDetails) {
   form.food = (v.foodPhotos || []).map(key => ({ key })); renderFood();
   form.debts = (v.debts || []).map(d => ({ ...d })); form.paidAll = form.debts.length > 0;
   form.friends = (v.friends || []).map(f => ({ ...f })); form.amSplit = v.friends && v.friends.length && !v.total && v.people > 1 ? 'each' : v.split === 'items' ? 'items' : 'equal'; form.board = null;
+  form.payer = v.split === 'treat' ? 'treat' : (v.debts || []).length ? 'me' : 'each'; form.invBy = ((v.friends || []).find(f => f.inv) || {}).id || null;
   $('#moreBox').open = !!(openDetails || v.rating || v.company || v.note || (v.tags && v.tags.length));
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
 }
@@ -3576,7 +3603,7 @@ function formExtras(share, type) {
   if (placeId) { const pl = placeById(placeId); if (pl && pl.want) { pl.want = false; sync.push({ kind: 'placeUpsert', p: { ...pl } }); form.wantDone = pl.name; } }
   return { total: share.total, people: share.people, split: share.split, placeId, rating: form.rating,
            company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration,
-           debts: share.split === 'guest' ? [] : formDebts(), drinks: cleanDrinks(form.drinks), friends: (form.friends || []).map(f => ({ id: f.id, u: f.u })) };
+           debts: share.split === 'guest' || share.split === 'treat' ? [] : formDebts(), drinks: cleanDrinks(form.drinks), friends: (form.friends || []).map(f => ({ id: f.id, u: f.u, ...(f.o ? { o: 1 } : {}), ...(share.split === 'guest' && f.id === form.invBy ? { inv: 1 } : {}) })) };
 }
 
 /* ---------- Avisos al 80 % y al 100 % del límite ---------- */
@@ -3673,7 +3700,7 @@ function evoData() {
     let m = view.m - i, y = view.y;
     while (m < 0) { m += 12; y--; }
     const vs = monthVisits(y, m);
-    out.push({ y, m, bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), event: sum(vs.filter(v => v.type === 'event')) });
+    out.push({ y, m, bar: sum(vs.filter(v => v.type === 'bar')), rest: sum(vs.filter(v => v.type === 'rest')), club: sum(vs.filter(v => v.type === 'club')), event: sum(vs.filter(v => v.type === 'event')), cafe: sum(vs.filter(v => v.type === 'cafe')) });
   }
   return out;
 }
@@ -3706,7 +3733,7 @@ function renderEvo() {
   data.forEach((d, i) => {
     const x = padL + cw * i + (cw - bw) / 2, cur = d.y === view.y && d.m === view.m, total = tot(d);
     // Apilado: bares abajo, restaurantes en medio, discotecas arriba (2 px de separación entre tramos)
-    const segs = [['bar', 's-bar'], ['rest', 's-rest'], ['club', 's-club'], ['event', 's-event']].map(([k, cls]) => ({ h: plotH * d[k] / max, cls })).filter(s => s.h > 0);
+    const segs = [['bar', 's-bar'], ['rest', 's-rest'], ['cafe', 's-cafe'], ['club', 's-club'], ['event', 's-event']].map(([k, cls]) => ({ h: plotH * d[k] / max, cls })).filter(s => s.h > 0);
     let y0 = base;
     segs.forEach((s, j) => { const last = j === segs.length - 1; svg += barPath(x, y0 - s.h, bw, s.h, last ? 4 : 0, s.cls); y0 -= s.h + (last ? 0 : 2); });
     const top = y0;
@@ -3725,7 +3752,7 @@ function renderEvo() {
 function showEvoTip(i) {
   const d = evoState.data[i], g = evoState.geom[i]; if (!d) return;
   const tip = $('#evoTip');
-  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br><i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br><i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
+  tip.innerHTML = `<b>${cap(MONTHS[d.m])} ${d.y}</b><br><i style="background:var(--s-bar)"></i>Bares ${eur(d.bar)}<br><i style="background:var(--s-rest)"></i>Restaurantes ${eur(d.rest)}<br>${d.cafe ? `<i style="background:var(--s-cafe)"></i>Cafeterías ${eur(d.cafe)}<br>` : ''}<i style="background:var(--s-club)"></i>Discotecas ${eur(d.club)}<br><i style="background:var(--s-event)"></i>Eventos ${eur(d.event)}<br>Total <b>${eur(d.bar + d.rest + d.club + d.event)}</b><button type="button" data-goto="${i}">Ver en el calendario ›</button>`;
   tip.hidden = false;
   const W = $('#evoChart').clientWidth, half = tip.offsetWidth / 2;
   tip.style.left = Math.min(W - half - 4, Math.max(half + 4, g.cx)) + 'px';
@@ -3743,8 +3770,8 @@ $('#evoTip').addEventListener('click', e => {
   $('.cal').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 function renderEvoTable() {
-  const rows = evoState.data.slice().reverse().map(d => `<tr><td>${cap(MONTHS[d.m])} ${d.y}</td><td>${eur(d.bar)}</td><td>${eur(d.rest)}</td><td>${eur(d.club)}</td><td>${eur(d.event)}</td><td><b>${eur(d.bar + d.rest + d.club + d.event)}</b></td></tr>`).join('');
-  $('#evoTable').innerHTML = `<table><thead><tr><th>Mes</th><th title="Bares">🍺</th><th title="Restaurantes">🍽️</th><th title="Discotecas">💃</th><th title="Eventos">🎟️</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = evoState.data.slice().reverse().map(d => `<tr><td>${cap(MONTHS[d.m])} ${d.y}</td><td>${eur(d.bar)}</td><td>${eur(d.rest)}</td><td>${eur(d.cafe || 0)}</td><td>${eur(d.club)}</td><td>${eur(d.event)}</td><td><b>${eur(d.bar + d.rest + (d.cafe || 0) + d.club + d.event)}</b></td></tr>`).join('');
+  $('#evoTable').innerHTML = `<table><thead><tr><th>Mes</th><th title="Bares">🍺</th><th title="Restaurantes">🍽️</th><th title="Cafeterías">${IC.cafeteria}</th><th title="Discotecas">💃</th><th title="Eventos">🎟️</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 $('#evoTableBtn').addEventListener('click', () => {
   const t = $('#evoTable'); t.hidden = !t.hidden;
@@ -3804,6 +3831,7 @@ function renderPlaceModal() {
       <button type="button" class="type-btn" data-ptype="bar" aria-pressed="${p.type === 'bar'}"><span>🍺</span>Bar</button>
       <button type="button" class="type-btn" data-ptype="rest" aria-pressed="${p.type === 'rest'}"><span>🍽️</span>Restaurante</button>
       <button type="button" class="type-btn" data-ptype="club" aria-pressed="${p.type === 'club'}"><span>💃</span>Discoteca</button>
+      <button type="button" class="type-btn" data-ptype="cafe" aria-pressed="${p.type === 'cafe'}"><span>${IC.cafeteria}</span>Cafetería</button>
       <button type="button" class="type-btn" data-ptype="event" aria-pressed="${p.type === 'event'}"><span>🎟️</span>Evento</button>
     </div>
     <div class="loc-box">
@@ -3951,12 +3979,12 @@ function yearStats(y) {
   for (const d of days) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(`${y}-01-01`, d)); prev = d; }
   longest = Math.max(longest, prev ? daysBetween(prev, end) : elapsed);
   const perWeek = count / Math.max(1, elapsed / 7);
-  const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), eventsV = vs.filter(v => v.type === 'event');
+  const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), cafesV = vs.filter(v => v.type === 'cafe'), eventsV = vs.filter(v => v.type === 'event');
   const timed = vs.filter(v => v.duration > 0);
   return { y, vs, total, count, daysOut: days.length, months, worst, calm, places, top: places[0] || null, bestRated: rated[0] || null,
            topTag: countOf(vs.flatMap(v => v.tags || [])), topCompany: countOf(vs.map(v => v.company).filter(Boolean)),
            topMoment: countOf(vs.map(v => v.moment).filter(Boolean)), minutes: timed.reduce((a, v) => a + v.duration, 0), timedCount: timed.length,
-           longest, perWeek, avg: count ? total / count : 0, bars: { n: bars.length, total: sum(bars) }, rests: { n: rests.length, total: sum(rests) }, clubs: { n: clubsV.length, total: sum(clubsV) }, events: { n: eventsV.length, total: sum(eventsV) }, drinks: drinkTotals(vs),
+           longest, perWeek, avg: count ? total / count : 0, bars: { n: bars.length, total: sum(bars) }, rests: { n: rests.length, total: sum(rests) }, clubs: { n: clubsV.length, total: sum(clubsV) }, events: { n: eventsV.length, total: sum(eventsV) }, cafes: { n: cafesV.length, total: sum(cafesV) }, drinks: drinkTotals(vs),
            verdict: verdictFor({ perWeek, isFuture: false }) };
 }
 
@@ -4019,10 +4047,10 @@ function buildSlides(s) {
     <div class="wr-months wr-in" style="--d:.55s">${s.months.map((m, i) => `<div><b class="${m.m === s.worst.m ? 'top' : ''}" style="height:${Math.max(3, m.total / maxM * 100)}%;animation-delay:${.6 + i * .04}s"></b><small>${MONTHS[m.m][0].toUpperCase()}</small></div>`).join('')}</div>
     <p class="wr-small wr-in" style="--d:1.1s">Y el más tranquilo: ${MONTHS[s.calm.m]}, con ${eur(s.calm.total)} 😇</p>` });
   const pb = s.total ? s.bars.total / s.total * 100 : 50;
-  const kinds = [['🍺', s.bars, 'Bares'], ['🍽️', s.rests, 'Restaurantes'], ['💃', s.clubs, 'Discotecas'], ['🎟️', s.events, 'Eventos']];
+  const kinds = [['🍺', s.bars, 'Bares'], ['🍽️', s.rests, 'Restaurantes'], ['💃', s.clubs, 'Discotecas'], ['🎟️', s.events, 'Eventos']].concat(s.cafes && s.cafes.n ? [[IC.cafeteria, s.cafes, 'Cafeterías']] : []);
   const fav = kinds.reduce((a, b) => (b[1].total > a[1].total ? b : a));
   sl.push({ t: 5, html: `<p class="wr-text wr-in">${kinds.length > 2 ? '¿Dónde se fue el dinero?' : 'Bares contra restaurantes'}</p>
-    <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length === 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k, name]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${name} · ${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
+    <div class="wr-vs wr-in${kinds.length === 3 ? ' three' : kinds.length >= 4 ? ' four' : ''}" style="--d:.2s">${kinds.map(([ic, k, name]) => `<div><span>${ic}</span><b>${eur(k.total)}</b><small>${name} · ${pl(k.n, 'visita', 'visitas')}</small></div>`).join('')}</div>
     ${kinds.length > 2 ? '' : `<div class="wr-split wr-in" style="--d:.5s"><i style="width:${pb}%"></i></div>`}
     <p class="wr-small wr-in" style="--d:.7s">${fav[0] === '🎟️' ? 'Lo tuyo son los planazos 🎟️' : fav[0] === '💃' ? 'Lo tuyo es la pista de baile 💃' : fav[0] === '🍺' ? 'Eres más de barra 🍻' : 'Eres más de mantel 🍽️'}</p>` });
   if (s.topMoment || s.minutes) {
@@ -4217,11 +4245,12 @@ function visitSub(v) {
   if (v.moment && MOMENTS[v.moment]) parts.push(MOMENTS[v.moment].icon + ' ' + MOMENTS[v.moment].label);
   if (v.duration) parts.push('⏱️ ' + fmtHours(v.duration));
   if (drinksShort(v.drinks)) parts.push(drinksShort(v.drinks));
-  if (v.split === 'guest') parts.push('🎁 Invitado' + (v.total ? ' · ' + esc(eur(v.total)) : ''));
+  if (v.split === 'guest') { const by = (v.friends || []).find(f => f.inv) || (window.Amigos && v.outingId ? Amigos.sharer(v) : null); parts.push('🎁 ' + (by ? esc(`Te invitó @${by.u}`) : 'Invitado') + (v.total ? ' · ' + esc(eur(v.total)) : '')); }
+  if (v.split === 'treat') parts.push('🎁 Invitaste tú' + (v.total ? ' · ' + esc(eur(v.total)) : ''));
   if (v.foodPhotos && v.foodPhotos.length) parts.push('📸 ' + v.foodPhotos.length);
   if (v.total && v.split === 'equal') parts.push(esc(`${eur(v.total)} entre ${v.people}`));
   else if (v.total && v.split === 'items') parts.push(esc(`lo tuyo de ${eur(v.total)}`));
-  if (v.friends && v.friends.length) { const ow = window.Amigos ? Amigos.sharer(v) : (v.friends.find(f => f.o) || null); parts.push(ow ? esc(`👥 te la compartió @${ow.u}`) : esc('👥 con ' + v.friends.map(f => '@' + f.u).join(', '))); }
+  if (v.friends && v.friends.length && v.split !== 'guest') { const ow = window.Amigos ? Amigos.sharer(v) : (v.friends.find(f => f.o) || null); parts.push(ow ? esc(`👥 te la compartió @${ow.u}`) : esc('👥 con ' + v.friends.map(f => '@' + f.u).join(', '))); }
   if (v.company) parts.push(esc('con ' + v.company));
   if (v.note) parts.push(esc(v.note));
   if (v.tags && v.tags.length) parts.push(esc(v.tags.join(', ')));
@@ -4385,7 +4414,10 @@ function syncDebtRows() {
 function renderDebts() {
   const box = $('#debtsBox');
   const total = parseAmount(amountEl.value);
-  const show = total > 0 && form.split !== 'guest' && !(form.amSplit === 'each' && form.friends && form.friends.length) && (form.people > 1 || form.split === 'items' || form.split === 'fixed');
+  const fp = !!(form.friends && form.friends.length && form.amSplit === 'equal');
+  if (fp) form.paidAll = form.payer === 'me';
+  const show = total > 0 && form.split !== 'guest' && !(form.amSplit === 'each' && form.friends && form.friends.length) && !(fp && form.payer === 'treat') && (form.people > 1 || form.split === 'items' || form.split === 'fixed');
+  $('#paidAll').closest('label').hidden = fp;
   box.hidden = !show;
   $('#shareVisit').hidden = !(form.id && CLOUD && userId);
   if (!show) return;
@@ -4547,11 +4579,13 @@ $('#wantSugg').addEventListener('click', e => {
   const p = placeById(id); p.want = true; savePlace(p);
   $('#wantInput').value = ''; $('#wantSugg').hidden = true;
   renderPlaces(); toast(`📌 ${p.name} añadido a "Quiero ir"`);
+  if (window.Amigos) Amigos.wantAudience(p);
 });
 function toggleWant(id) {
   const p = placeById(id); if (!p) return;
   p.want = !p.want; savePlace(p); renderPlaces(); if (!placeModal.hidden) renderPlaceModal();
   toast(p.want ? `📌 ${p.name} en "Quiero ir"` : `${p.name} quitado de "Quiero ir"`);
+  if (p.want && window.Amigos) Amigos.wantAudience(p);
 }
 
 /* =========================================================
