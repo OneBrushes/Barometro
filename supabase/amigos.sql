@@ -1454,3 +1454,22 @@ begin
   ) into res;
   return res;
 end $$;
+
+-- v24 · Recomprimir fotos ya subidas: cada app recomprime las suyas (de sus publicaciones y comentarios)
+create or replace function public.my_comment_photos() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'photo', c.photo)), '[]') from public.post_comments c
+   where c.user_id = auth.uid() and c.photo is not null and c.photo not like '%.webp'
+$$;
+create or replace function public.comment_photo_set(cid uuid, p_path text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if split_part(p_path, '/', 1) <> _me()::text then return; end if;
+  update public.post_comments set photo = p_path where id = cid and user_id = _me();
+end $$;
+do $$
+declare f text;
+begin
+  foreach f in array array['my_comment_photos()', 'comment_photo_set(uuid,text)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;

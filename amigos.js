@@ -160,7 +160,8 @@ textarea.input{height:auto;padding:12px 14px;line-height:1.4;resize:none}
 .am-ph.off{opacity:.38}
 .am-ph.add{border:1.5px dashed var(--faint);display:grid;place-items:center;align-content:center;gap:4px;color:var(--muted);font-weight:800;font-size:12px;width:96px;cursor:pointer}
 .am-ph.add .ic{font-size:22px}
-.am-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.am-acts{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.am-acts .am-btn.sm{flex:none}
 .am-like{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:11px;background:var(--surface-2);font-weight:800;font-size:13px;flex:none}
 .am-like svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .am-like.on{color:#E5484D;background:color-mix(in srgb,#E5484D 13%,transparent)}
@@ -191,8 +192,9 @@ textarea.input{height:auto;padding:12px 14px;line-height:1.4;resize:none}
 .am-lb-slide img{max-width:100%;max-height:100%;object-fit:contain;transform:scale(.96);transition:transform .3s var(--ease)}
 .am-lb.open .am-lb-slide img{transform:none}
 .am-lb-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff;font-weight:800;font-size:14px;z-index:2}
-.am-lb-x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px}
-.am-lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:22px;font-weight:700;z-index:2}
+.am-lb-x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;padding:0}
+.am-lb-x svg,.am-lb-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.am-lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;padding:0;z-index:2}
 .am-lb-nav.prev{left:10px}.am-lb-nav.next{right:10px}
 .am-lb-nav[hidden]{display:none}
 .am-lb-dots{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:6px}
@@ -308,7 +310,7 @@ function afterState() {
   if (document.body.dataset.tab === 'amigos') renderView();
   if (A.sheet && A.sheet.live && !A.sheet.el.contains(document.activeElement)) renderSheet();
   formSync();
-  autoAccept(); backfillSharer(); retryOutings(); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
+  autoAccept(); backfillSharer(); retryOutings(); setTimeout(recompressMine, 4000); updateChallengeColor(); maybeTour(); maybeAskUsername(); handleUrl();
   renderWantsBox();
   if (A.mapOn() && typeof scheduleMap === 'function') scheduleMap();
 }
@@ -652,6 +654,36 @@ async function uploadPostPhotos(postId, blobs, pre = '') {
   }
   return out;
 }
+// Fotos subidas antes de comprimirlas: tu app las recomprime una vez, en segundo plano
+async function recompressOne(path) {
+  const d = await sb.storage.from('post-photos').download(path); if (d.error || !d.data) return null;
+  const blob = await toPostBlob(d.data);
+  if (!(blob.size < d.data.size * 0.9)) return null;               // ya estaba ligera: no se toca
+  const parts = path.split('/'), name = parts.pop().replace(/\.[a-z]+$/i, ''), ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+  const np = parts.concat(name + 'z.' + ext).join('/');
+  const up = await sb.storage.from('post-photos').upload(np, blob, { contentType: blob.type, upsert: true });
+  return up.error ? null : { np, before: d.data.size, after: blob.size };
+}
+async function recompressMine() {
+  if (!ready() || !ME() || A.recompBusy || lsGet(ck('recomp'), 0) >= 1) return;
+  A.recompBusy = true;
+  try {
+    let saved = 0;
+    for (const p of ((A.st && A.st.posts) || []).filter(x => x.owner === userId && (x.photos || []).some(f => !/\.webp$/i.test(f)))) {
+      const out = [], old = [];
+      for (const f of p.photos) { const r = /\.webp$/i.test(f) ? null : await recompressOne(f).catch(() => null); if (r) { out.push(r.np); old.push(f); saved += r.before - r.after; } else out.push(f); }
+      if (old.length) { await rpc('post_update', { pid: p.id, p: { stars: p.stars, note: p.note, audience: p.audience, amount: p.amount, visit_date: p.day, photos: out } }); sb.storage.from('post-photos').remove(old).catch(() => {}); }
+    }
+    for (const c of (await rpc('my_comment_photos')) || []) {
+      const r = await recompressOne(c.photo).catch(() => null);
+      if (r) { await rpc('comment_photo_set', { cid: c.id, p_path: r.np }); sb.storage.from('post-photos').remove([c.photo]).catch(() => {}); saved += r.before - r.after; }
+    }
+    lsSet(ck('recomp'), 1);
+    if (saved > 0) { console.info('Fotos recomprimidas: ' + Math.round(saved / 1024) + ' KB menos'); refresh(true); }
+  } catch (e) { console.warn('recomprimir', e); }
+  finally { A.recompBusy = false; }
+}
+
 // Una foto de la comida de una visita (está en el móvil o, si no, en la nube)
 async function visitPhotoBlob(key) {
   let b = await photos.get(key).catch(() => null);
@@ -662,7 +694,7 @@ async function visitPhotoBlob(key) {
 /* ---------- Tablón ---------- */
 function tablon() {
   const posts = (A.st && A.st.posts) || [];
-  let h = `<p class="am-s" style="margin:0 2px">Sitios que recomiendan tus amigos. Dale me gusta, comenta o guárdalo en «Quiero ir».</p>` + wantsCard(3);
+  let h = `<p class="am-s" style="margin:0 2px">Sitios que recomiendan tus amigos. Dale me gusta, comenta o guárdalo en «Quiero ir».</p>`;
   if (!posts.length) return h + `<div class="am-card am-empty">${ic('favorito')}<div class="am-t">Aún no hay recomendaciones</div><div class="am-s">Recomienda un sitio que te guste o márcalo al guardar una visita.</div><button type="button" class="am-btn pri" data-am="recommend">${ic('favorito')} Recomendar un sitio</button></div>`;
   return h + posts.map((p, i) => {
     const mine = p.owner === userId, saved = p.saved || state.places.some(x => x.want && norm(x.name) === norm(p.place));
@@ -671,11 +703,13 @@ function tablon() {
       ${(p.photos || []).length ? `<div class="am-photos">${p.photos.map(phImg).join('')}</div>` : ''}
       ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
       ${(p.with || []).length || (p.with_names || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${(p.with || []).map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).concat((p.with_names || []).map(esc)).join(', ')}</div>` : ''}
-      <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}" aria-label="Me gusta">${HEART}${p.likes || ''}</button><button type="button" class="am-like" data-am="postopen" data-id="${p.id}" aria-label="Comentarios">${BUBBLE}${p.comments || ''}</button></div>
       ${p.amount != null ? `<div class="am-row"><span class="am-pill">${ic('dinero')} ${mine ? 'Gastaste' : 'Gastó'} ${eur(+p.amount)}${p.day ? ' · ' + fday(p.day) : ''}</span></div>` : ''}
-      <div class="am-row" style="flex-wrap:wrap">${mine ? `<span class="am-s am-grow">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</span><button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`
-        : `<button type="button" class="am-btn sm${saved ? '' : ' pri'}" data-am="want" data-id="${p.id}">${saved ? ic('visto') + ' En tu Quiero ir' : ic('quiero') + ' Quiero ir'}</button>`}
-        ${p.lat != null ? `<button type="button" class="am-btn sm" data-am="seemap" data-id="${p.id}">${ic('pin')} Mapa</button>` : ''}${!mine && p.saves ? `<span class="am-s" style="margin-left:auto">${p.saves} lo ${p.saves === 1 ? 'guardó' : 'guardaron'}</span>` : ''}</div></article>`;
+      <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}" aria-label="Me gusta">${HEART}${p.likes || ''}</button><button type="button" class="am-like" data-am="postopen" data-id="${p.id}" aria-label="Comentarios">${BUBBLE}${p.comments || ''}</button>
+        <span class="am-grow"></span>
+        ${mine ? `<button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`
+          : `<button type="button" class="am-btn sm${saved ? '' : ' pri'}" data-am="want" data-id="${p.id}">${saved ? ic('visto') + ' En tu Quiero ir' : ic('quiero') + ' Quiero ir'}</button>`}
+        ${p.lat != null ? `<button type="button" class="am-btn sm" data-am="seemap" data-id="${p.id}" aria-label="Ver en el mapa">${ic('pin')}</button>` : ''}</div>
+      ${mine ? `<div class="am-s">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</div>` : p.saves ? `<div class="am-s">${p.saves} lo ${p.saves === 1 ? 'guardó' : 'guardaron'} en «Quiero ir»</div>` : ''}</article>`;
   }).join('');
 }
 // Con quién fuiste en una salida: amigos de Barómetro y lo escrito en «Con quién» (Familia, Ana…)
@@ -1282,9 +1316,9 @@ async function setAvatar(file) {
 /* ---------- Visor de fotos: a pantalla completa y se pasan de lado ---------- */
 function openLightbox(srcs, start) {
   const el = document.createElement('div'); el.className = 'am-lb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Fotos');
-  el.innerHTML = `<div class="am-lb-top"><span class="am-lb-n" aria-live="polite"></span><button type="button" class="am-lb-x" aria-label="Cerrar">✕</button></div>
+  el.innerHTML = `<div class="am-lb-top"><span class="am-lb-n" aria-live="polite"></span><button type="button" class="am-lb-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="am-lb-track">${srcs.map(s => `<div class="am-lb-slide"><img src="${esc(s)}" alt="Foto"></div>`).join('')}</div>
-    <button type="button" class="am-lb-nav prev" aria-label="Anterior">‹</button><button type="button" class="am-lb-nav next" aria-label="Siguiente">›</button>
+    <button type="button" class="am-lb-nav prev" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="am-lb-nav next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="am-lb-dots">${srcs.length > 1 ? srcs.map(() => '<i></i>').join('') : ''}</div>`;
   document.body.appendChild(el); document.body.classList.add('locked');
   const track = el.querySelector('.am-lb-track'), n = srcs.length;
