@@ -2765,33 +2765,73 @@ function syncUI(mode) {
 }
 
 // Descarga los datos de la nube (fuente de verdad) cuando no hay cambios locales pendientes
-async function pull() {
+// Descarga de la nube. Normalmente solo lo que cambió desde la última vez (y lo que se borró en otro móvil);
+// la primera vez, si hace mucho que no se sincroniza o una vez por semana, se descarga todo.
+const VCOLS = 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id,updated_at';
+const PCOLS = 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at,want_aud,want_who,updated_at';
+const SYNC_OVERLAP = 2 * 60e3;          // se repasan 2 min hacia atrás: cambios que tardaron en confirmarse
+const SYNC_FULL_EVERY = 7 * 864e5;     // red de seguridad: todo una vez por semana
+const syncCurKey = () => 'barometro:synccur:' + userId;
+function readSyncCur() { try { const c = JSON.parse(localStorage.getItem(syncCurKey()) || 'null'); return c && c.t && c.full ? c : null; } catch (e) { return null; } }
+function writeSyncCur(c) { try { localStorage.setItem(syncCurKey(), JSON.stringify(c)); } catch (e) {} }
+async function pull({ full = false } = {}) {
   if (!CLOUD || !userId || !sb || sync.queue.length) return;
-  const owner = userId, ver = localVersion;
+  const owner = userId, ver = localVersion, cur = readSyncCur();
+  const doFull = full || !cur || (!state.visits.length && !state.places.length) || Date.now() - cur.full > SYNC_FULL_EVERY || Date.now() - Date.parse(cur.t) > 60 * 864e5;
   try {
-    const all = async (table, cols) => {
+    const since = doFull ? null : new Date(Date.parse(cur.t) - SYNC_OVERLAP).toISOString();
+    const all = async (table, cols, timeCol = 'updated_at') => {
       let rows = [];
       for (let from = 0; ; from += 1000) {
-        const data = await chk(sb.from(table).select(cols).order(table === 'day_notes' ? 'date' : 'created_at').order(table === 'day_notes' ? 'date' : 'id').range(from, from + 999));
+        let q = sb.from(table).select(cols);
+        if (since) q = q.gt(timeCol, since);
+        const data = await chk(q.order(table === 'day_notes' ? 'date' : timeCol === 'deleted_at' ? 'deleted_at' : 'created_at').order(table === 'day_notes' ? 'date' : timeCol === 'deleted_at' ? 'row_key' : 'id').range(from, from + 999));
         rows = rows.concat(data || []);
         if (!data || data.length < 1000) break;
       }
       return rows;
     };
-    const [rows, prows, nrows] = await Promise.all([
-      all('visits', 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id'),
-      all('places', 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at,want_aud,want_who'),
-      all('day_notes', 'date,note')
+    const [rows, prows, nrows, drows] = await Promise.all([
+      all('visits', VCOLS), all('places', PCOLS), all('day_notes', 'date,note,updated_at'),
+      since ? all('sync_deleted', 'tbl,row_key,deleted_at', 'deleted_at').catch(() => null) : Promise.resolve([])
     ]);
     if (owner !== userId || ver !== localVersion || sync.queue.length) return;
-    const snap = () => JSON.stringify([state.visits.map(v => JSON.stringify(v)).sort(), state.places.map(p => JSON.stringify(p)).sort(), state.dayNotes]);
-    const before = snap();
-    state.visits = rows.map(fromRow);
-    state.places = prows.map(fromPlaceRow);
-    state.dayNotes = sanitizeNotes(Object.fromEntries(nrows.map(r => [r.date, r.note])));
+    if (since && drows === null) return pull({ full: true }); // el servidor aún no tiene la lista de borrados
+    // Nuevo punto de partida: la fecha más reciente que ha dado el servidor
+    let maxT = cur && !doFull ? cur.t : '1970-01-01T00:00:00Z';
+    const seen = t => { if (t && Date.parse(t) > Date.parse(maxT)) maxT = t; };
+    rows.forEach(r => seen(r.updated_at)); prows.forEach(r => seen(r.updated_at)); nrows.forEach(r => seen(r.updated_at)); drows.forEach(r => seen(r.deleted_at));
+    let changed = false;
+    if (doFull) {
+      const snap = () => JSON.stringify([state.visits.map(v => JSON.stringify(v)).sort(), state.places.map(p => JSON.stringify(p)).sort(), state.dayNotes]);
+      const before = snap();
+      state.visits = rows.map(fromRow);
+      state.places = prows.map(fromPlaceRow);
+      state.dayNotes = sanitizeNotes(Object.fromEntries(nrows.map(r => [r.date, r.note])));
+      changed = before !== snap();
+    } else {
+      // Borrados en otro móvil (salvo que después se volviera a guardar, p. ej. con «Deshacer»)
+      const upd = { visits: new Map(rows.map(r => [String(r.id), r.updated_at])), places: new Map(prows.map(r => [String(r.id), r.updated_at])), day_notes: new Map(nrows.map(r => [String(r.date), r.updated_at])) };
+      const gone = { visits: new Set(), places: new Set(), day_notes: new Set() };
+      for (const d of drows) { const u = upd[d.tbl] && upd[d.tbl].get(d.row_key); if (gone[d.tbl] && !(u && Date.parse(u) >= Date.parse(d.deleted_at))) gone[d.tbl].add(d.row_key); }
+      const merge = (list, fresh, del, conv) => {
+        const byId = new Map(list.map(x => [x.id, x]));
+        for (const id of del) if (byId.delete(id)) changed = true;
+        for (const r of fresh) { if (del.has(String(r.id))) continue; const x = conv(r), old = byId.get(x.id); if (!old || JSON.stringify(old) !== JSON.stringify(x)) { byId.set(x.id, x); changed = true; } }
+        return [...byId.values()];
+      };
+      state.visits = merge(state.visits, rows, gone.visits, fromRow);
+      state.places = merge(state.places, prows, gone.places, fromPlaceRow);
+      const notes = { ...state.dayNotes };
+      for (const k of gone.day_notes) if (k in notes) { delete notes[k]; changed = true; }
+      for (const r of nrows) if (!gone.day_notes.has(String(r.date)) && notes[r.date] !== r.note) { notes[r.date] = r.note; changed = true; }
+      if (changed) state.dayNotes = sanitizeNotes(notes);
+    }
+    writeSyncCur({ t: maxT, full: doFull ? Date.now() : cur.full });
+    if (!changed) return;
     linkPlaces();
     persist();
-    if (before !== snap()) { render(); if (!dayModal.hidden && !form.id) renderDayList(); }
+    render(); if (!dayModal.hidden && !form.id) renderDayList();
   } catch (e) { /* sin conexión: seguimos con la copia local */ }
 }
 let lastSyncAt = 0;
@@ -2964,7 +3004,7 @@ async function endSession() {
   clearDraft(); form.baseline = null; // el borrador no pasa de una cuenta a otra
   // Se borra la copia local de este usuario (por privacidad en dispositivos compartidos)
   for (const v of state.visits) if (v.hasPhoto) await photos.del(v.id).catch(() => {});
-  localStorage.removeItem(stateKey()); localStorage.removeItem(queueKey()); localStorage.removeItem('barometro:lastUser');
+  localStorage.removeItem(stateKey()); localStorage.removeItem(queueKey()); localStorage.removeItem(syncCurKey()); localStorage.removeItem('barometro:lastUser');
   userId = null; userEmail = ''; isAdmin = false; $('#adminGroup').hidden = true; sync.queue = []; clearTimeout(sync.timer);
   state = emptyState();
   [...openStack].forEach(m => m === viewer ? closeViewer() : closeModal(m));

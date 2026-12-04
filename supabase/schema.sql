@@ -253,3 +253,48 @@ create or replace function public.admin_overview() returns jsonb
 $$;
 revoke all on function public.admin_overview() from public, anon, authenticated;
 grant execute on function public.admin_overview() to service_role;
+
+-- ---------- Sincronización por cambios (v26) ----------
+-- La app ya no descarga todo cada vez: pide solo lo que cambió desde su última sincronización.
+-- 1) updated_at lo pone siempre el servidor (no el reloj del móvil), en cada alta o cambio.
+create or replace function public._touch_updated_at() returns trigger language plpgsql set search_path = public as $$
+begin new.updated_at := clock_timestamp(); return new; end $$;
+-- 2) Lo que se borra queda anotado (solo el identificador) para que los otros móviles lo quiten también.
+create table if not exists public.sync_deleted (
+  user_id    uuid not null,
+  tbl        text not null check (tbl in ('visits', 'places', 'day_notes')),
+  row_key    text not null,
+  deleted_at timestamptz not null default clock_timestamp()
+);
+create index if not exists sync_deleted_user_idx on public.sync_deleted (user_id, deleted_at);
+alter table public.sync_deleted enable row level security;
+drop policy if exists "borrados: ver los mios" on public.sync_deleted;
+create policy "borrados: ver los mios" on public.sync_deleted for select to authenticated using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.sync_deleted from anon, authenticated;
+create or replace function public._note_deleted() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  -- Si se está borrando la cuenta entera no se anota nada
+  if not exists (select 1 from auth.users where id = old.user_id) then return old; end if;
+  insert into public.sync_deleted (user_id, tbl, row_key)
+    values (old.user_id, tg_table_name, case when tg_table_name = 'day_notes' then to_jsonb(old)->>'date' else to_jsonb(old)->>'id' end);
+  delete from public.sync_deleted where user_id = old.user_id and deleted_at < now() - interval '90 days';
+  return old;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['visits', 'places', 'day_notes'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_touch', t);
+    execute format('create trigger %I before insert or update on public.%I for each row execute function public._touch_updated_at()', t || '_touch', t);
+    execute format('drop trigger if exists %I on public.%I', t || '_deleted', t);
+    execute format('create trigger %I after delete on public.%I for each row execute function public._note_deleted()', t || '_deleted', t);
+    execute format('create index if not exists %I on public.%I (user_id, updated_at)', t || '_user_upd_idx', t);
+    -- Fechas que dejó un móvil con el reloj adelantado: nunca en el futuro
+    execute format('update public.%I set updated_at = now() where updated_at > now()', t);
+  end loop;
+end $$;
+-- Si se borra la cuenta, se van también sus anotaciones de borrado
+create or replace function public._sync_deleted_cleanup() returns trigger language plpgsql security definer set search_path = public as $$
+begin delete from public.sync_deleted where user_id = old.id; return old; end $$;
+drop trigger if exists sync_deleted_cleanup on auth.users;
+create trigger sync_deleted_cleanup after delete on auth.users for each row execute function public._sync_deleted_cleanup();
