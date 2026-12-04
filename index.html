@@ -2931,6 +2931,8 @@ async function maybeMigrate() {
 async function startSession(user, { offline = false } = {}) {
   if (!user || userId === user.id) { hideAuth(); return; }
   userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin';
+  userSince = /^\d{4}-\d{2}-\d{2}/.test(user.created_at || '') ? user.created_at.slice(0, 10) : null;
+  if (userSince) try { localStorage.setItem('barometro:since:' + userId, userSince); } catch (e) {}
   try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
   state = loadState(); sync.load(); linkPlaces();
   hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink(); loadAmigos();
@@ -3651,15 +3653,26 @@ $('#pendingCard').addEventListener('click', () => {
 });
 
 /* ---------- Racha sin salir ---------- */
+// Desde cuándo usas la app: el día que creaste la cuenta (o, sin cuenta, el primer día que la abriste).
+// Las rachas sin salir solo cuentan desde ahí: antes no la tenías, así que no tiene sentido contarlo.
+let userSince = null;
+function appSince() {
+  const k = userId ? 'barometro:since:' + userId : 'barometro:since';
+  let s = userSince;
+  if (!s) try { s = localStorage.getItem(k); } catch (e) {}
+  if (!s && !userId) { s = todayYmd(); try { localStorage.setItem(k, s); } catch (e) {} }
+  return s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : todayYmd();
+}
 function streakInfo() {
-  const today = todayYmd(), y = today.slice(0, 4);
+  const today = todayYmd(), y = today.slice(0, 4), since = appSince(), from = since > `${y}-01-01` ? since : `${y}-01-01`;
   const days = [...new Set(state.visits.map(v => v.date).filter(d => d <= today))].sort();
   if (!days.length) return { current: null, best: 0 };
-  const current = daysBetween(days[days.length - 1], today);
-  const inYear = days.filter(d => d.startsWith(y + '-'));
+  const last = days[days.length - 1];
+  const current = last >= since ? daysBetween(last, today) : daysBetween(since, today);
+  const inYear = days.filter(d => d >= from);
   let best = 0, prev = null;
-  for (const d of inYear) { best = Math.max(best, prev ? daysBetween(prev, d) - 1 : daysBetween(`${y}-01-01`, d)); prev = d; }
-  best = Math.max(best, prev ? daysBetween(prev, today) : daysBetween(`${y}-01-01`, today) + 1);
+  for (const d of inYear) { best = Math.max(best, prev ? daysBetween(prev, d) - 1 : daysBetween(from, d)); prev = d; }
+  best = Math.max(best, prev ? daysBetween(prev, today) : daysBetween(from, today) + (since < from ? 1 : 0), current);
   return { current, best };
 }
 function renderStreak() {
@@ -3983,9 +3996,13 @@ function yearStats(y) {
   const days = [...new Set(vs.map(v => v.date))].sort();
   const end = y < nowY ? `${y}-12-31` : today;
   const elapsed = daysBetween(`${y}-01-01`, end) + 1;
+  // La racha sin salir empieza a contar el día que empezaste a usar la app
+  const since = appSince(), from = since > `${y}-01-01` ? since : `${y}-01-01`;
   let longest = 0, prev = null;
-  for (const d of days) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(`${y}-01-01`, d)); prev = d; }
-  longest = Math.max(longest, prev ? daysBetween(prev, end) : elapsed);
+  if (from <= end) {
+    for (const d of days.filter(d => d >= from)) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(from, d)); prev = d; }
+    longest = Math.max(longest, prev ? daysBetween(prev, end) : daysBetween(from, end) + (since < from ? 1 : 0));
+  }
   const perWeek = weightOf(vs) / Math.max(1, elapsed / 7);
   const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), cafesV = vs.filter(v => v.type === 'cafe'), eventsV = vs.filter(v => v.type === 'event');
   const timed = vs.filter(v => v.duration > 0);

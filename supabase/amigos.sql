@@ -1365,3 +1365,92 @@ begin
   ) into res;
   return res;
 end $$;
+
+-- =====================================================================
+-- v23 · Foto de perfil (pequeña y comprimida). Se ve en Amigos, el tablón y los planes.
+-- =====================================================================
+alter table public.profiles add column if not exists avatar text check (avatar is null or char_length(avatar) <= 200);
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 262144, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 262144, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+drop policy if exists "avatars: subir"   on storage.objects;
+drop policy if exists "avatars: cambiar" on storage.objects;
+drop policy if exists "avatars: borrar"  on storage.objects;
+create policy "avatars: subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: cambiar" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create or replace function public.profile_avatar(p_path text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if p_path is not null and split_part(p_path, '/', 1) <> me::text then return; end if;
+  update public.profiles set avatar = p_path, updated_at = now() where user_id = me;
+end $$;
+revoke all on function public.profile_avatar(text) from public, anon;
+grant execute on function public.profile_avatar(text) to authenticated;
+
+-- Todo lo de Amigos en una sola llamada (con fotos de perfil)
+create or replace function public.amigos_state() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := _me(); res jsonb;
+begin
+  with fr as (select _friend_ids(me) as id),
+  my_outings as (
+    select o.id from public.outings o where o.owner = me and o.date > current_date - 150
+    union select m.outing_id from public.outing_members m join public.outings o on o.id = m.outing_id where m.user_id = me and o.date > current_date - 150),
+  my_plans as (
+    select pl.id from public.plans pl join public.plan_members m on m.plan_id = pl.id
+     where m.user_id = me and (pl.day is null or pl.day >= current_date - 4) and (pl.status = 'open' or pl.updated_at > now() - interval '3 days'))
+  select jsonb_build_object(
+    'me', (select jsonb_build_object('id', p.user_id, 'u', p.username, 'searchable', p.searchable, 'auto', p.auto_accept, 'avatar', p.avatar) from public.profiles p where p.user_id = me),
+    'friends', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username, 'avatar', p.avatar) order by p.username) from fr join public.profiles p on p.user_id = fr.id), '[]'),
+    'req_in', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username, 'avatar', p.avatar, 'at', f.created_at) order by f.created_at desc)
+                          from public.friendships f join public.profiles p on p.user_id = f.a where f.b = me and f.status = 'pending'), '[]'),
+    'req_out', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username))
+                          from public.friendships f join public.profiles p on p.user_id = f.b where f.a = me and f.status = 'pending'), '[]'),
+    'outings', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', o.id, 'owner', o.owner, 'date', o.date, 'type', o.type, 'place', o.place, 'address', o.address, 'lat', o.lat, 'lon', o.lon,
+        'total', o.total, 'split', o.split, 'paid', o.paid, 'items', o.items, 'pays', o.pays, 'at', o.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'status', m.status, 'share', m.share, 'claims', m.claims, 'paid', m.paid))
+                      from public.outing_members m left join public.profiles pr on pr.user_id = m.user_id where m.outing_id = o.id))
+        order by o.date desc, o.created_at desc) from public.outings o where o.id in (select id from my_outings)), '[]'),
+    'plans', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', pl.id, 'owner', pl.owner, 'place', pl.place, 'type', pl.type, 'address', pl.address, 'lat', pl.lat, 'lon', pl.lon,
+        'day', pl.day, 'time', pl.time, 'options', pl.options, 'status', pl.status, 'outing_id', pl.outing_id, 'at', pl.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'r', m.response, 'votes', m.votes))
+                      from public.plan_members m left join public.profiles pr on pr.user_id = m.user_id where m.plan_id = pl.id))
+        order by pl.day nulls first, pl.time) from public.plans pl where pl.id in (select id from my_plans)), '[]'),
+    'posts', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+        select jsonb_build_object('id', p.id, 'owner', p.owner, 'u', pr.username, 'place', p.place, 'type', p.type, 'address', p.address,
+          'lat', p.lat, 'lon', p.lon, 'stars', p.stars, 'note', p.note, 'at', p.created_at, 'audience', p.audience,
+          'amount', p.amount, 'day', p.visit_date,
+          'photos', p.photos, 'with_names', p.with_names,
+          'with', (select coalesce(jsonb_agg(jsonb_build_object('id', w, 'u', wp.username)), '[]') from unnest(p.with_users) w join public.profiles wp on wp.user_id = w),
+          'likes', (select count(*) from public.post_likes l where l.post_id = p.id),
+          'liked', exists (select 1 from public.post_likes l where l.post_id = p.id and l.user_id = me),
+          'likers', (select coalesce(jsonb_agg(lp.username), '[]') from (select l.user_id from public.post_likes l where l.post_id = p.id order by l.created_at limit 8) l2 join public.profiles lp on lp.user_id = l2.user_id),
+          'comments', (select count(*) from public.post_comments c where c.post_id = p.id),
+          'saves', (select count(*) from public.post_saves s where s.post_id = p.id),
+          'saved', exists (select 1 from public.post_saves s where s.post_id = p.id and s.user_id = me)) as x
+          from public.posts p join public.profiles pr on pr.user_id = p.owner
+         where p.created_at > now() - interval '180 days'
+           and (p.owner = me or (p.owner in (select id from fr) and (p.audience is null or me = any(p.audience))))
+         order by p.created_at desc limit 60) t), '[]'),
+    'wants', coalesce((select jsonb_agg(jsonb_build_object('owner', pl.user_id, 'u', pr.username, 'place', pl.name, 'type', pl.type, 'lat', pl.lat, 'lon', pl.lon, 'address', pl.address,
+          'fb', (select coalesce(jsonb_agg(jsonb_build_object('by', r.user_id, 'kind', r.kind)), '[]') from public.want_reactions r where r.owner = pl.user_id and r.place_key = _pkey(pl.name) and (r.user_id = me or _is_friend(r.user_id, me)))) order by pl.updated_at desc)
+        from public.places pl join public.profiles pr on pr.user_id = pl.user_id
+       where pl.want and pl.user_id in (select id from fr) and (pl.want_aud = 'todos' or (pl.want_aud = 'elegir' and me = any(pl.want_who)))), '[]'),
+    'my_wants_fb', coalesce((select jsonb_object_agg(k, n) from (select r.place_key k, count(*) n from public.want_reactions r where r.owner = me group by r.place_key) t), '{}'),
+    'challenges', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'owner', c.owner, 'owner_u', (select username from public.profiles where user_id = c.owner), 'title', c.title, 'month', c.month,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'color', m.color))
+                      from public.challenge_members m left join public.profiles pr on pr.user_id = m.user_id where m.challenge_id = c.id))
+        order by c.month desc, c.created_at desc)
+        from public.challenges c
+       where c.month >= to_char(current_date - interval '1 month', 'YYYY-MM')
+         and (c.owner = me or c.owner in (select id from fr) or exists (select 1 from public.challenge_members m where m.challenge_id = c.id and m.user_id = me))), '[]')
+  ) into res;
+  return res;
+end $$;
