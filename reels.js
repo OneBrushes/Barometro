@@ -75,7 +75,8 @@ const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" id="rlSprite" aria-hidde
 <symbol id="rl-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="rl-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
 <symbol id="rl-bar" viewBox="0 0 24 24"><path d="M6 9h9v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M15 11.5h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M6 9a3 3 0 0 1 3.5-4 3 3 0 0 1 4.8 1A2.5 2.5 0 0 1 15 9"/></symbol>
-<symbol id="rl-cafe" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v3M12 3.5v3"/></symbol>
+<symbol id="rl-beer" viewBox="0 0 24 24" style="stroke-width:1.8"><path style="fill:#FBBF24;stroke:none" d="M6 10.5h9V18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 8h9v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M15 10.5h1.5a2.5 2.5 0 0 1 0 5H15"/><path d="M6 8a2.3 2.3 0 0 1 1.6-3.8 3.2 3.2 0 0 1 5.6-.2A2.2 2.2 0 0 1 15 8"/><path style="stroke:#2A1900" d="M9 13v4M12 13v4"/></symbol>
+<symbol id="rl-cafe"viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v3M12 3.5v3"/></symbol>
 <symbol id="rl-rest" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/></symbol>
 <symbol id="rl-club" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
 <symbol id="rl-event" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M14.5 6v12" stroke-dasharray="2 2.6"/></symbol>
@@ -85,7 +86,7 @@ function injectSprite() { if (!D.getElementById('rlSprite')) D.body.insertAdjace
 /* ---------- Estado ---------- */
 const S = { el: null, root: null, on: false, view: 'reels', tab: 'amigos', cmp: false, items: [], byK: {}, sig: '', feed: null,
   moms: [], momSig: '', ph: {}, vis: new Map(), active: null, hold: null, shrinkK: null, lastTop: 0, anchor: 0, dir: 0, lock: 0, scT: 0,
-  offs: [], unsub: null, ioL: null, ioA: null, layer: null, shEl: null, tipT: 0, amFail: false, near: null };
+  offs: [], unsub: null, ioL: null, ioA: null, layer: null, shEl: null, tipT: 0, amFail: false, near: null, momLoaded: false, noClick: 0 };
 const T = {};  // temporizadores
 const later = (k, fn, ms) => { clearTimeout(T[k]); T[k] = setTimeout(fn, ms); };
 function listen(t, type, fn, opts) { t.addEventListener(type, fn, opts); S.offs.push(() => t.removeEventListener(type, fn, opts)); }
@@ -96,20 +97,23 @@ function mount(el) {
   if (!el) return;
   if (S.on) unmount();
   S.el = el; S.on = true; injectSprite();
-  const p = B.prefs(); S.view = p.reelsView === 'social' ? 'social' : 'reels'; S.tab = 'amigos'; S.sig = ''; S.momSig = ''; S.cmp = false;
-  el.innerHTML = `<div class="rl" data-view="${S.view}"><div class="rl-fw"></div>${headHTML()}</div>`;
+  const p = B.prefs(); S.view = p.reelsView === 'social' ? 'social' : 'reels'; S.tab = 'amigos'; S.sig = ''; S.momSig = ''; S.cmp = false; S.momLoaded = false;
+  PG.idx = 0; PG.drag = null; BR.last = 0; BR.down = false;
+  el.innerHTML = `<div class="rl intro" data-view="${S.view}"><div class="rl-fw"></div>${headHTML()}</div>`;
   S.root = el.firstElementChild;
+  later('intro', () => { if (S.root) S.root.classList.remove('intro'); }, rm() ? 0 : 1400);
   listen(S.root, 'click', onClick);
   listen(S.root, 'pointerdown', onDown);
+  listen(S.root, 'pointermove', onMove, { passive: true });
   listen(D, 'pointerup', onUp); listen(D, 'pointercancel', onUp);
-  listen(S.root, 'contextmenu', e => { const t = e.target.closest('.rl-ph,[data-r="brand"]'); if (!t) return; e.preventDefault(); if (t.dataset.r === 'brand') showTip(); });
+  listen(S.root, 'contextmenu', e => { const t = e.target.closest('.rl-ph,.rl-sec,[data-r="brand"]'); if (!t) return; e.preventDefault(); if (t.dataset.r === 'brand' && !BR.long) { BR.long = true; showTip(); } });
+  listen(S.root, 'selectstart', e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); });
   listen(S.root, 'scroll', onScroll, { capture: true, passive: true });
-  listen(S.root, 'touchstart', onTouchStart, { passive: true });
-  listen(S.root, 'touchend', onTouchEnd, { passive: true });
-  listen(S.root, 'touchcancel', onTouchEnd, { passive: true });
+  listen(S.root, 'wheel', onWheel, { passive: false });
+  listen(S.root, 'focusin', onFocusIn);
   listen(D, 'visibilitychange', () => apTick());
-  listen(D, 'keydown', e => { if (e.key === 'Escape' && S.layer && !sheetOpen()) { e.preventDefault(); closeLayer(); } });
-  listen(W, 'resize', () => { if (S.layer && S.layer.dataset.kind === 'view') setK(S.layer, S.layer.clientWidth); if (S.layer && S.layer.dataset.kind === 'mc') fitFrame(); });
+  listen(D, 'keydown', onKey);
+  listen(W, 'resize', () => { if (S.layer && S.layer.dataset.kind === 'view') setK(S.layer, S.layer.clientWidth); if (S.layer && S.layer.dataset.kind === 'mc') fitFrame(); if (S.view === 'reels') pgSet(0, 0); });
   const off1 = B.on('sem', () => updateSem()); if (typeof off1 === 'function') S.offs.push(off1);
   const off2 = B.on('prefs', () => { const v = B.prefs().reelsView; if ((v === 'social' || v === 'reels') && v !== S.view) setView(v, false); }); if (typeof off2 === 'function') S.offs.push(off2);
   updateSem(); renderMoms(); renderFeed(true); attachAmigos();
@@ -128,14 +132,17 @@ function unmount() {
   if (S.shEl) { if (typeof W.closeModal === 'function') W.closeModal(S.shEl); const x = S.shEl; setTimeout(() => x.remove(), 300); S.shEl = null; }
   if (MC && MC.url) URL.revokeObjectURL(MC.url); MC = null;
   if (S.el) S.el.innerHTML = '';
-  S.root = S.feed = null; S.vis.clear(); S.active = null;
+  if (PG.raf) cancelAnimationFrame(PG.raf); if (S.raf) cancelAnimationFrame(S.raf);
+  PG.raf = S.raf = 0; PG.drag = null; PG.secs = []; PRE.clear(); BR.down = false;
+  S.root = S.feed = null; S.vis.clear(); S.active = null; S.shrinkK = null; S.hold = null; S.tipOpen = false;
 }
 
 /* ---------- Datos de amigos ---------- */
 function attachAmigos() {
   const go = () => {
     const a = AM(); if (!a || !S.on || S.unsub) return;
-    S.unsub = a.onChange(() => { if (!S.on) return; updateHead(); renderFeed(); });
+    // Los momentos se piden en cuanto hay cuenta lista (antes solo se pedían al montar y, si aún no estaba, a los 2 minutos)
+    S.unsub = a.onChange(() => { if (!S.on) return; updateHead(); renderFeed(); if (!S.momLoaded) loadMoms(); else renderMoms(); });
     updateHead(); renderFeed(); a.refresh(false); loadMoms();
     setTimeout(() => { try { a.moments.purge(); } catch (e) {} }, 5000);
   };
@@ -144,12 +151,14 @@ function attachAmigos() {
   else { S.amFail = true; renderFeed(true); }
 }
 function loadMoms() {
-  const a = AM(); if (!a || !a.ready()) return;
+  const a = AM(); if (!a || !a.ready() || S.momBusy) return;
+  S.momLoaded = true; S.momBusy = true;
   a.moments.list().then(list => {
+    S.momBusy = false; if (!S.on) return;
     S.moms = Array.isArray(list) ? list : [];
     const need = S.moms.map(m => m.photo);
     return a.signed('moments', need).then(u => { S.momUrls = Object.assign(S.momUrls || {}, u); renderMoms(); if (S.layer && S.layer.dataset.kind === 'view') renderV(); });
-  }).catch(e => console.warn('momentos', e));
+  }).catch(e => { S.momBusy = false; S.momLoaded = false; console.warn('momentos', e); });
 }
 
 /* ---------- Cabecera ---------- */
@@ -160,22 +169,24 @@ function headHTML() {
       <button type="button" role="tab" data-r="tab" data-v="amigos" aria-selected="true">Amigos</button>
       <button type="button" role="tab" data-r="tab" data-v="cerca" aria-selected="false">Cerca de ti</button></div>
     <div class="rl-right"><button type="button" class="rl-bell rl-pr" data-r="bell" aria-label="Avisos">${ic('bell')}<em></em></button><button type="button" class="rl-me rl-pr" data-r="me" aria-label="Tu perfil"><span>·</span></button></div>
-    <div class="rl-brand"><button type="button" class="rl-bbtn" data-r="brand" aria-label="Tu semana"><i class="rl-halo"></i><span class="rl-bico">${ic('bar')}</span></button></div>
+    <div class="rl-brand"><span class="rl-word" aria-hidden="true">Barómetro</span><button type="button" class="rl-bbtn" data-r="brand" aria-label="Tu semana"><i class="rl-halo"></i><span class="rl-bico">${brandIco()}</span></button></div>
   </div>
   <div class="rl-mbox"><div class="rl-mrow rl-sc" role="list" aria-label="Momentos"></div><button type="button" class="rl-strip" data-r="expand" aria-label="Ver momentos"></button></div>
 </div>`;
 }
+// La jarra del centro: en «Barómetro» la de la maqueta (rellena), en «Cristal» la de trazo
+const brandIco = () => `<svg class="rl-i rl-bA" aria-hidden="true"><use href="#rl-beer"/></svg><svg class="rl-i rl-bI" aria-hidden="true"><use href="#rl-bar"/></svg>`;
 function updateSem() {
   if (!S.root) return;
   const s = B.sem(), c = /^#[0-9a-f]{3,8}$/i.test(String(s.color || '')) || /^(rgb|hsl|var)\(/.test(String(s.color || '')) ? s.color : '#34D399';
   S.root.style.setProperty('--rl-sem', c);
-  S.root.style.setProperty('--rl-semon', (s.level | 0) >= 3 ? '#FFFFFF' : '#13100D');
+  S.root.classList.toggle('sem3', (s.level | 0) >= 3);
   const b = $('[data-r="brand"]', S.root);
   if (b) b.setAttribute('aria-label', `Tu semana: ${dec(s.w)} de ${s.limit || 3}, ${s.label || ''}. Mantén pulsado para el detalle; toca dos veces para cambiar de vista`);
   const ico = $('.rl-bico', S.root); if (ico && !ico.classList.contains('flip')) { ico.style.animation = 'none'; void ico.offsetWidth; ico.style.animation = ''; }
   const tip = $('.rl-tip b', S.root); if (tip) tip.innerHTML = tipTxt();
 }
-const tipTxt = () => { const s = B.sem(); return `<i></i>${esc(dec(s.w))} de ${s.limit || 3} · ${esc(s.label || '')}`; };
+const tipTxt = () => { const s = B.sem(); return `${esc(dec(s.w))} de ${s.limit || 3} · ${esc(s.label || '')}`; };
 function updateHead() {
   if (!S.root) return;
   const a = AM(), n = a ? a.notifCount() : 0, me = a && a.me();
@@ -191,11 +202,36 @@ function setTab(t) {
   $$('.rl-seg button', S.root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === t)));
   setCompact(false); renderFeed(true);
 }
-function toTop() { if (S.feed) S.feed.scrollTo({ top: 0, behavior: rm() ? 'auto' : 'smooth' }); S.lastTop = S.anchor = 0; setCompact(false); }
+function toTop() {
+  if (S.view === 'reels') { if (PG.idx) go(0, 380); }
+  else if (S.feed) S.feed.scrollTo({ top: 0, behavior: rm() ? 'auto' : 'smooth' });
+  S.lastTop = S.anchor = 0; setCompact(false);
+}
 
-/* Icono del centro: mantener = semana, doble toque = cambiar de vista */
+/* Icono del centro: mantener = semana, doble toque = cambiar de vista, un toque = arriba.
+   Va con eventos de puntero (no con click): así el doble toque no se pierde ni hace zoom,
+   y el primer toque no hace nada hasta saber que no viene el segundo. */
+const BR = { down: false, long: false, last: 0, x: 0, y: 0, used: 0 };
+function brandDown(e) {
+  if (e.button > 0) return;
+  const now = Date.now();
+  BR.down = true; BR.long = false; BR.x = e.clientX; BR.y = e.clientY;
+  // segundo toque: si llega a menos de 380 ms de soltar el primero (como el doble toque de Android/iOS)
+  BR.second = !!BR.last && now - BR.last < 380;
+  if (BR.second) clearTimeout(T.bt);
+  later('bl', () => { if (BR.down) { BR.long = true; BR.last = 0; BR.second = false; clearTimeout(T.bt); showTip(); } }, 450);
+}
+function brandMove(e) { if (BR.down && Math.abs(e.clientX - BR.x) + Math.abs(e.clientY - BR.y) > 14) { BR.down = false; BR.second = false; clearTimeout(T.bl); } }
+function brandUp() {
+  if (!BR.down) return;
+  BR.down = false; clearTimeout(T.bl); BR.used = Date.now();
+  if (BR.long) return;
+  if (BR.second) { BR.second = false; BR.last = 0; clearTimeout(T.bt); toggleView(); return; }
+  BR.last = Date.now();
+  later('bt', () => { BR.last = 0; if (S.tipOpen) { hideTip(); return; } toTop(); }, 380);
+}
 function showTip() {
-  S.brandLong = true; hideCoach(true);
+  hideCoach(true);
   let t = $('.rl-tip', S.root);
   const other = S.view === 'social' ? ['reel', 'Cambiar a vista Reels'] : ['cards', 'Cambiar a vista Social'];
   if (!t) { $('.rl-bar', S.root).insertAdjacentHTML('beforeend', '<div class="rl-tip" role="status"></div>'); t = $('.rl-tip', S.root); }
@@ -203,13 +239,8 @@ function showTip() {
   S.tipOpen = true; later('tip', hideTip, 4000);
 }
 function hideTip() { const t = S.root && $('.rl-tip', S.root); if (t) t.remove(); S.tipOpen = false; clearTimeout(T.tip); }
-function brandClick() {
-  if (S.brandLong) { S.brandLong = false; return; }
-  const now = Date.now();
-  if (S.lastBrand && now - S.lastBrand < 320) { S.lastBrand = 0; clearTimeout(T.bt); toggleView(); return; }
-  S.lastBrand = now;
-  later('bt', () => { S.lastBrand = 0; if (S.tipOpen) { hideTip(); return; } toTop(); }, 330);
-}
+// El click solo cuenta si no vino de un dedo o un ratón (teclado: Intro/Espacio cambia de vista)
+function brandClick() { if (Date.now() - BR.used < 800) return; toggleView(); }
 function toggleView() { setView(S.view === 'reels' ? 'social' : 'reels', true); }
 function setView(v, anim) {
   if ((v !== 'reels' && v !== 'social') || !S.root) return;
@@ -221,7 +252,7 @@ function setView(v, anim) {
   if (ico && !rm()) {
     ico.classList.add('flip'); ico.innerHTML = `<span class="rl-flip"><span>${ic(from === 'social' ? 'cards' : 'reel')}</span><span>${ic(from === 'social' ? 'reel' : 'cards')}</span></span>`;
     btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
-    later('flip', () => { ico.classList.remove('flip'); ico.innerHTML = ic('bar'); btn.classList.remove('flash'); }, 950);
+    later('flip', () => { ico.classList.remove('flip'); ico.innerHTML = brandIco(); btn.classList.remove('flash'); }, 950);
   }
   renderFeed(true, true);
   if (anim) B.toast(v === 'social' ? 'Vista Social: tarjetas' : 'Vista Reels: pantalla completa');
@@ -231,10 +262,10 @@ const COACH = 'barometro:reels:coach';
 function maybeCoach() {
   if (!S.on || LS.get(COACH, false)) return;
   if (!visible() || S.layer || sheetOpen()) { later('coach', maybeCoach, 3000); return; }
-  S.root.insertAdjacentHTML('beforeend', `<div class="rl-coach" aria-hidden="true"></div><div class="rl-cbox" role="dialog" aria-label="Consejo"><b>Toca dos veces el icono para cambiar entre Reels y Social</b><small>Mantén pulsado para ver tu semana</small><div><button type="button" class="pri rl-pr" data-r="coachTry">Probar</button><button type="button" class="rl-pr" data-r="coachOk">Entendido</button></div></div>`);
+  S.root.insertAdjacentHTML('beforeend', `<div class="rl-coach" aria-hidden="true"></div><div class="rl-cfin" aria-hidden="true"><i></i><i></i></div><div class="rl-cbox" role="dialog" aria-label="Consejo"><b>Toca dos veces el icono para cambiar entre Reels y Social</b><small>Mantén pulsado para ver tu semana</small><div><button type="button" class="pri rl-pr" data-r="coachTry">Probar</button><button type="button" class="rl-pr" data-r="coachOk">Entendido</button></div></div>`);
   $('.rl-bbtn', S.root).classList.add('beat');
 }
-function hideCoach() { if (!S.root) return; $$('.rl-coach,.rl-cbox', S.root).forEach(n => n.remove()); const b = $('.rl-bbtn', S.root); if (b) b.classList.remove('beat'); }
+function hideCoach() { if (!S.root) return; $$('.rl-coach,.rl-cbox,.rl-cfin', S.root).forEach(n => n.remove()); const b = $('.rl-bbtn', S.root); if (b) b.classList.remove('beat'); }
 function coachDone() { if (S.root && $('.rl-cbox', S.root)) LS.set(COACH, true); hideCoach(); clearTimeout(T.coach); LS.set(COACH, true); }
 
 /* ---------- Momentos: la fila de arriba ---------- */
@@ -416,14 +447,24 @@ function renderFeed(force, anim) {
   S.items = items; S.byK = {}; items.forEach(it => { S.byK[it.k] = it; });
   if (!force && sig === S.sig) { patchFeed(); return; }
   S.sig = sig;
-  const old = S.feed, keepK = old && S.active && S.byK[S.active] ? S.active : null;
+  const old = S.feed, keepK = old && S.active && S.byK[S.active] ? S.active : null, R = S.view === 'reels';
   let firstPost = true;
   const html = items.map((it, i) => { const h = itemHTML(it, i, it.kind === 'post' && firstPost); if (it.kind === 'post') firstPost = false; return h; }).join('');
   const fw = $('.rl-fw', S.root);
-  fw.innerHTML = `<div class="rl-feed ${S.view === 'reels' ? 'rl-reels' : 'rl-social'} rl-sc${anim ? ' rl-in' : ''}" role="feed" aria-label="${S.tab === 'cerca' ? 'Cerca de ti' : 'Publicaciones de tus amigos'}">${html}</div>`;
+  if (PG.raf) { cancelAnimationFrame(PG.raf); PG.raf = 0; } PG.drag = null;
+  fw.innerHTML = `<div class="rl-feed ${R ? 'rl-reels' : 'rl-social'} rl-sc${anim ? ' rl-in' : ''}" role="feed" aria-label="${S.tab === 'cerca' ? 'Cerca de ti' : 'Publicaciones de tus amigos'}">${R ? `<div class="rl-track">${html}</div>` : html}</div>`;
   S.feed = fw.firstElementChild;
-  if ('onscrollend' in S.feed) S.feed.addEventListener('scrollend', () => { clearTimeout(T.snap); snap(); });
-  if (keepK && !anim) { const n = S.feed.querySelector(`[data-k="${keepK}"]`); if (n) S.feed.scrollTop = n.offsetTop - (S.view === 'social' ? 150 : 0); }
+  if (R) {
+    PG.secs = [...S.feed.firstElementChild.children];
+    PG.secs.forEach((n, j) => { n.style.top = j * 100 + '%'; n.__far = null; });
+    const j = keepK && !anim ? items.findIndex(it => it.k === keepK) : -1;
+    PG.idx = j >= 0 ? j : anim || force ? 0 : Math.min(PG.idx, items.length - 1);
+    pgSet(0, 0); pgFar();
+    if (anim) setCompact(false);
+  } else {
+    PG.secs = [];
+    if (keepK && !anim) { const n = S.feed.querySelector(`[data-k="${keepK}"]`); if (n) S.feed.scrollTop = n.offsetTop - 150; }
+  }
   S.lastTop = S.anchor = S.feed.scrollTop;
   observe();
 }
@@ -441,39 +482,62 @@ function patchFeed() {
   });
 }
 function observe() {
-  if (S.ioL) S.ioL.disconnect(); if (S.ioA) S.ioA.disconnect(); S.vis.clear(); S.active = null;
-  if (!('IntersectionObserver' in W)) { $$('[data-k]', S.feed).forEach(loadImgs); return; }
+  if (S.ioL) S.ioL.disconnect(); if (S.ioA) S.ioA.disconnect(); S.ioL = S.ioA = null; S.vis.clear(); S.active = null;
+  if (S.view === 'reels') {   // en Reels manda el paginador: el activo es el reel en pantalla
+    S.active = S.items[PG.idx] ? S.items[PG.idx].k : null; apSync(); preload(); return;
+  }
+  if (!('IntersectionObserver' in W)) { $$('.rl-feed > [data-k]', S.root).forEach(loadImgs); return; }
   S.ioL = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) loadImgs(e.target); }), { root: S.feed, rootMargin: '120% 0px' });
-  const R = S.view === 'reels';
   S.ioA = new IntersectionObserver(es => { es.forEach(e => S.vis.set(e.target.dataset.k, e.intersectionRatio)); pickActive(); },
-    { root: S.feed, rootMargin: R ? '0px' : '-150px 0px -90px 0px', threshold: [0, .25, .5, .6, .75, 1] });
+    { root: S.feed, rootMargin: '-150px 0px -90px 0px', threshold: [0, .25, .5, .6, .75, 1] });
   $$('.rl-feed > [data-k]', S.root).forEach(n => { S.ioL.observe(n); S.ioA.observe(n); });
 }
 function pickActive() {
-  let best = null, bv = 0; const min = S.view === 'reels' ? .6 : .45;
-  S.vis.forEach((v, k) => { if (v >= min && v > bv) { bv = v; best = k; } });
+  let best = null, bv = 0;
+  S.vis.forEach((v, k) => { if (v >= .45 && v > bv) { bv = v; best = k; } });
   if (best !== S.active) { S.active = best; apSync(); }
 }
+// Los enlaces firmados caducan en una hora: se piden siempre a Amigos.signed, que los guarda y renueva
 function loadImgs(node) {
-  const a = AM(); if (!a) return;
+  const a = AM(); if (!a || !node || !node.dataset) return;
   const it = S.byK[node.dataset.k]; if (!it || !it.photos || !it.photos.length) return;
-  const imgs = $$('img[data-p]', node); if (imgs.every(img => PURL[img.dataset.p])) { imgs.forEach(img => setImg(img, PURL[img.dataset.p])); return; }
   a.signed('post-photos', it.photos).then(u => {
     Object.assign(PURL, u);
     $$('img[data-p]', node).forEach(img => setImg(img, u[img.dataset.p]));
-  });
+  }).catch(() => {});
 }
 function setImg(img, url) {
   if (!url || img.getAttribute('src') === url) return;
-  img.onload = () => img.classList.add('ok'); img.onerror = () => img.classList.remove('ok');
+  img.onload = () => { img.classList.add('ok'); fitImg(img); };
+  img.onerror = () => img.classList.remove('ok');
   img.src = url;
+}
+/* Fotos que no son verticales como la pantalla: enteras (contain) sobre una copia desenfocada y oscurecida
+   que llena el hueco, como Instagram. Las verticales parecidas a la pantalla llenan (cover). */
+function fitImg(img) {
+  const box = img.parentElement; if (!box || !img.naturalWidth) return;
+  const r = img.naturalWidth / img.naturalHeight;
+  let cr = box.clientWidth && box.clientHeight ? box.clientWidth / box.clientHeight : 0;
+  if (!cr) cr = box.closest('.rl-cph') ? .8 : S.feed && S.feed.clientHeight ? S.feed.clientWidth / S.feed.clientHeight : .46;
+  const fit = Math.abs(Math.log(r / cr)) > Math.log(1.32);
+  box.classList.toggle('fit', fit);
+  let c = $('canvas.rl-bg', box);
+  if (!fit) { if (c) c.hidden = true; return; }
+  if (!c) { c = D.createElement('canvas'); c.className = 'rl-bg'; c.width = 36; c.height = 64; c.setAttribute('aria-hidden', 'true'); box.insertBefore(c, box.firstChild); }
+  c.hidden = false;
+  try {   // un recorte del centro con la forma del hueco, a 36×64: el desenfoque lo pone el CSS y no cuesta nada al mover
+    const x = c.getContext('2d'), W0 = img.naturalWidth, H0 = img.naturalHeight, k = 36 / 64;
+    let sw = W0, sh = W0 / k; if (sh > H0) { sh = H0; sw = H0 * k; }
+    x.drawImage(img, (W0 - sw) / 2, (H0 - sh) / 2, sw, sh, 0, 0, 36, 64);
+  } catch (e) {}
 }
 
 /* ---------- Varias fotos: tercios, avance cada 4 s y barra abajo ---------- */
 const PURL = {};  // enlaces firmados ya conocidos (ruta → url)
 const AP = { k: null, acc: 0, t0: 0, run: false, iv: 0 };
 function nodeOf(k) { return S.feed && S.feed.querySelector(`[data-k="${k}"]`); }
-function apCan() { return !!AP.k && !rm() && !D.hidden && visible() && S.hold !== AP.k && S.shrinkK !== AP.k && !S.layer && !sheetOpen() && !S.tipOpen && Date.now() - S.scT > 160; }
+function apCan() { return !!AP.k && !rm() && !D.hidden && visible() && S.hold !== AP.k && S.shrinkK !== AP.k && !S.layer && !sheetOpen() && !S.tipOpen && !fabOpen() && Date.now() - S.scT > 160; }
+const fabOpen = () => { const f = D.getElementById('fabs'); return !!(f && f.classList.contains('open')); };  // el menú del «+» de la app
 function setSegs(k, run) { const it = S.byK[k], n = nodeOf(k); if (!it || !n) return; const sg = $('.rl-segs', n); if (!sg) return; sg.innerHTML = segsHTML(it, run); sg.classList.toggle('pause', !AP.run); }
 function apSync() {
   const it = S.active && S.byK[S.active], k = it && it.photos && it.photos.length > 1 ? S.active : null;
@@ -498,7 +562,7 @@ function step(k, d, manual) {
   if (manual && (nx < 0 || nx >= n)) return;
   S.ph[k] = nx;
   const img = $('img[data-p]', node);
-  if (img) { img.dataset.p = it.photos[nx]; img.classList.remove('r', 'l'); void img.offsetWidth; if (!rm()) img.classList.add(d > 0 ? 'r' : 'l'); const u = PURL[it.photos[nx]]; if (u) setImg(img, u); else loadImgs(node); }
+  if (img) { img.dataset.p = it.photos[nx]; img.classList.remove('r', 'l'); void img.offsetWidth; if (!rm()) img.classList.add(d > 0 ? 'r' : 'l'); const u = PURL[it.photos[nx]]; if (u) setImg(img, u); loadImgs(node); }
   const c = $('.rl-cnt', node); if (c) { c.setAttribute('aria-live', manual ? 'polite' : 'off'); c.textContent = `${nx + 1}/${n}`; }
   AP.acc = 0; AP.t0 = Date.now();
   if (manual) {
@@ -547,6 +611,7 @@ function goMap(it) {
 
 /* ---------- Toques ---------- */
 function onClick(e) {
+  if (Date.now() < S.noClick) { e.preventDefault(); e.stopPropagation(); return; }   // el click que deja un arrastre
   const t = e.target.closest('[data-r]'); if (!t || !S.root.contains(t)) return;
   const r = t.dataset.r, it = t.dataset.k ? S.byK[t.dataset.k] : null, a = AM();
   switch (r) {
@@ -581,21 +646,28 @@ function onClick(e) {
   }
 }
 function onDown(e) {
+  const br = e.target.closest('[data-r="brand"]'); if (br) { brandDown(e); return; }
   const ph = e.target.closest('.rl-ph[data-k]'); if (ph) { S.hold = ph.dataset.k; apTick(); }
-  const br = e.target.closest('[data-r="brand"]'); if (br) { S.brandLong = false; later('bl', showTip, 450); }
+  pgDown(e);
 }
-function onUp() { if (S.hold) { S.hold = null; apTick(); } clearTimeout(T.bl); }
+function onMove(e) { if (BR.down) brandMove(e); if (PG.drag) pgMove(e); }
+function onUp(e) {
+  if (BR.down) brandUp(e);
+  if (PG.drag) pgUp(e);
+  if (S.hold) { S.hold = null; apTick(); }
+}
 
-/* ---------- Desplazamiento: Momentos que se encogen y snap exacto en Reels ---------- */
+/* ---------- Momentos que se encogen al bajar (en las dos vistas) ---------- */
 function setCompact(on) {
   if (S.cmp === on || !S.root) return;
   S.cmp = on; S.lock = Date.now() + 450; S.anchor = S.lastTop;
   S.root.classList.toggle('cmp', on);
   if (on) hideTip();
 }
+function unshrink() { if (!S.shrinkK) return; const n = nodeOf(S.shrinkK); if (n) n.classList.remove('shr'); S.shrinkK = null; clearTimeout(T.shr); }
 function feedAt(top) {
   if (S.lock && Date.now() < S.lock) { S.anchor = top; S.lastTop = top; return; }
-  if (S.shrinkK && Math.abs(top - S.lastTop) > 6) { const n = nodeOf(S.shrinkK); if (n) n.classList.remove('shr'); S.shrinkK = null; clearTimeout(T.shr); }
+  if (S.shrinkK && Math.abs(top - S.lastTop) > 6) unshrink();
   const last = S.lastTop, dir = top > last ? 1 : top < last ? -1 : S.dir;
   if (dir !== S.dir) { S.dir = dir; S.anchor = last; }
   S.lastTop = top;
@@ -605,31 +677,124 @@ function feedAt(top) {
 }
 function onScroll(e) {
   const el = e.target; if (el !== S.feed) return;
+  // Reels no se desplaza con scroll: si el navegador lo mueve (p. ej. al enfocar con el teclado), se deja en su sitio
+  if (S.view === 'reels') { if (el.scrollTop) el.scrollTop = 0; return; }
   S.scT = Date.now();
   if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; if (S.feed) feedAt(S.feed.scrollTop); });
   if (S.tipOpen) hideTip();
-  if (S.view === 'reels') { clearTimeout(T.snap); T.snap = setTimeout(snap, 140); }
 }
-function snap(dir) {
-  const el = S.feed; if (!el || S.view !== 'reels' || S.touching) return;
-  const h = el.clientHeight || 1, t = el.scrollTop, max = el.scrollHeight - h;
-  let to = dir ? (S.tIdx + dir) * h : S.snapTo != null && Date.now() - S.snapAt < 900 ? S.snapTo : Math.round(t / h) * h;
-  to = Math.max(0, Math.min(max, to)); if (dir) { S.snapTo = to; S.snapAt = Date.now(); }
-  if (Math.abs(t - to) < 2) return;
-  try { el.scrollTo({ top: to, behavior: rm() ? 'auto' : 'smooth' }); } catch (er) { el.scrollTop = to; }
+
+/* ---------- Reels: paginador propio, un reel por gesto ----------
+   El reel sigue al dedo 1:1 (transform en una sola capa, sin scroll del navegador ni layout),
+   y al soltar va al siguiente o al anterior según lo arrastrado o la velocidad del gesto.
+   Nunca se queda a medias ni salta dos. */
+const PG = { idx: 0, drag: null, raf: 0, secs: [], wheelT: 0, wheelLock: false };
+const pgTrack = () => S.feed && S.view === 'reels' ? S.feed.firstElementChild : null;
+function pgSet(off, dur) {
+  const tr = pgTrack(); if (!tr) return;
+  tr.style.transition = dur ? `transform ${dur}ms cubic-bezier(.2,.75,.3,1)` : 'none';
+  tr.style.transform = `translate3d(0,calc(${-PG.idx * 100}% + ${Math.round(off || 0)}px),0)`;
 }
-function onTouchStart(e) {
-  if (!S.feed || !S.feed.contains(e.target)) return;
-  S.touching = true; clearTimeout(T.snap);
-  if (S.view === 'reels' && !e.target.closest('.rl-near')) { S.tIdx = Math.round(S.feed.scrollTop / (S.feed.clientHeight || 1)); S.tY0 = e.touches[0].clientY; } else S.tY0 = null;
+function go(i, dur) {
+  const n = S.items.length; if (!n) return;
+  i = Math.max(0, Math.min(n - 1, i));
+  const prev = PG.idx; PG.idx = i;
+  const d = rm() ? 0 : dur == null ? 300 : dur;
+  pgSet(0, d);
+  S.scT = Date.now() + d;   // el avance automático de fotos espera a que se asiente
+  if (i !== prev) pgChanged(prev);
 }
-function onTouchEnd(e) {
-  if (!S.touching) return; S.touching = false;
-  if (S.view !== 'reels' || S.tY0 == null || !S.feed) return;
-  const t = e.changedTouches && e.changedTouches[0], h = S.feed.clientHeight || 1, dy = t ? S.tY0 - t.clientY : S.feed.scrollTop - S.tIdx * h;
-  const dir = Math.abs(dy) > h * 0.25 ? (dy > 0 ? 1 : -1) : 0;
-  clearTimeout(T.snap); snap(dir);
-  T.snap = setTimeout(() => snap(), 450);
+function pgChanged(prev) {
+  const i = PG.idx;
+  if (i === 0 || i < prev) setCompact(false); else setCompact(true);
+  unshrink(); if (S.tipOpen) hideTip();
+  pgFar(); preload();
+  S.active = S.items[i] ? S.items[i].k : null; apSync();
+}
+// Los reels lejanos no se pintan (content-visibility), los cercanos sí
+function pgFar() { PG.secs.forEach((n, j) => { const far = Math.abs(j - PG.idx) > 2; if (n.__far !== far) { n.__far = far; n.classList.toggle('far', far); n.setAttribute('aria-hidden', String(j !== PG.idx)); } else if (!far) n.setAttribute('aria-hidden', String(j !== PG.idx)); }); }
+function pgDown(e) {
+  if (S.view !== 'reels' || !S.feed || !e.isPrimary || e.button > 0 || !S.feed.contains(e.target)) return;
+  if (e.target.closest('.rl-near,input,textarea')) return;
+  PG.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, off: 0, s: [[e.timeStamp, e.clientY]], h: S.feed.clientHeight || 1 };
+}
+function pgMove(e) {
+  const d = PG.drag; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if (!d.on) {
+    if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) { if (Math.abs(dx) > 14) PG.drag = null; return; }
+    d.on = true; d.y0 += dy > 0 ? 8 : -8;   // sin salto al empezar
+    try { S.feed.setPointerCapture(e.pointerId); } catch (er) {}
+    clearTimeout(T.tap); S.lastTap = null; S.hold = null; S.scT = Date.now() + 9e9;
+    if (S.tipOpen) hideTip();
+  }
+  d.s.push([e.timeStamp, e.clientY]); if (d.s.length > 8) d.s.shift();
+  let off = e.clientY - d.y0; const last = S.items.length - 1;
+  if ((PG.idx <= 0 && off > 0) || (PG.idx >= last && off < 0)) off *= 0.3;   // tope elástico en los extremos
+  d.off = off;
+  if (!PG.raf) PG.raf = requestAnimationFrame(() => { PG.raf = 0; if (PG.drag && PG.drag.on) pgSet(PG.drag.off, 0); });
+}
+function pgUp(e) {
+  const d = PG.drag; if (!d || (e.pointerId != null && e.pointerId !== d.id)) return;
+  PG.drag = null;
+  if (!d.on) return;
+  if (PG.raf) { cancelAnimationFrame(PG.raf); PG.raf = 0; }
+  S.noClick = Date.now() + 400;
+  const t = e.timeStamp || performance.now(), s = d.s, a = s.find(p => t - p[0] < 90) || s[s.length - 2] || s[0], b = s[s.length - 1];
+  const v = a === b ? 0 : (b[1] - a[1]) / Math.max(8, b[0] - a[0]);   // px/ms; positivo = el dedo baja = reel anterior
+  const off = d.off, h = d.h, n = S.items.length;
+  let dir = 0;
+  if (Math.abs(v) > 0.3) dir = v < 0 ? 1 : -1;
+  else if (Math.abs(off) > h * 0.2) dir = off < 0 ? 1 : -1;
+  const to = Math.max(0, Math.min(n - 1, PG.idx + dir));
+  const remain = Math.abs((PG.idx - to) * h - off);
+  const dur = Math.round(Math.max(190, Math.min(340, remain * 0.45 / Math.max(Math.abs(v), 1) + 110)));
+  // se parte de donde está el dedo y se anima hasta el reel elegido
+  const cur = PG.idx; PG.idx = to;
+  const tr = pgTrack();
+  if (tr) { tr.style.transition = 'none'; tr.style.transform = `translate3d(0,calc(${-cur * 100}% + ${Math.round(off)}px),0)`; void tr.offsetHeight; }
+  pgSet(0, rm() ? 0 : dur);
+  S.scT = Date.now() + dur;
+  if (to !== cur) pgChanged(cur); else apTick();
+}
+// Ratón o trackpad: un reel por gesto (la inercia del trackpad no salta varios)
+function onWheel(e) {
+  if (S.view !== 'reels' || !S.feed || !S.feed.contains(e.target) || e.ctrlKey || S.layer) return;
+  if (e.target.closest('.rl-near')) return;
+  e.preventDefault();
+  const now = Date.now(), quiet = now - PG.wheelT > 240; PG.wheelT = now;
+  if (PG.wheelLock && !quiet) return;
+  if (Math.abs(e.deltaY) < 6) return;
+  PG.wheelLock = true; later('wl', () => { PG.wheelLock = false; }, 420);
+  go(PG.idx + (e.deltaY > 0 ? 1 : -1));
+}
+function onKey(e) {
+  if (e.key === 'Escape' && S.layer && !sheetOpen()) { e.preventDefault(); closeLayer(); return; }
+  if (S.view !== 'reels' || S.layer || sheetOpen() || !visible() || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+  const k = e.key, d = k === 'ArrowDown' || k === 'PageDown' ? 1 : k === 'ArrowUp' || k === 'PageUp' ? -1 : 0;
+  if (d) { e.preventDefault(); go(PG.idx + d); } else if (k === 'Home') { e.preventDefault(); go(0); }
+}
+// Con el teclado (Tab) se va al reel que tiene el foco
+function onFocusIn(e) {
+  if (S.view !== 'reels' || !S.feed || !S.feed.contains(e.target)) return;
+  const sec = e.target.closest('.rl-sec'); const j = sec ? PG.secs.indexOf(sec) : -1;
+  if (j >= 0 && j !== PG.idx) go(j, 0);
+  S.feed.scrollTop = 0;
+}
+// Fotos del reel actual, el siguiente y el anterior: enlaces firmados y decodificadas antes de llegar
+const PRE = new Map();
+function preload() {
+  const a = AM(); if (!a || S.view !== 'reels') return;
+  const near = [PG.idx, PG.idx + 1, PG.idx - 1, PG.idx + 2].map(i => S.items[i]).filter(it => it && it.kind === 'post' && it.photos.length);
+  near.forEach(it => { const n = nodeOf(it.k); if (n) loadImgs(n); });
+  const paths = near.slice(0, 3).flatMap(it => it.photos);
+  if (!paths.length) return;
+  a.signed('post-photos', paths).then(u => {
+    Object.assign(PURL, u);
+    paths.forEach(p => { const url = u[p]; if (!url || PRE.has(url) || !S.on) return; const im = new Image(); im.decoding = 'async'; im.src = url; if (im.decode) im.decode().catch(() => {}); PRE.set(url, im); });
+    while (PRE.size > 24) PRE.delete(PRE.keys().next().value);
+  }).catch(() => {});
 }
 
 /* ---------- Compartir ---------- */
@@ -859,6 +1024,7 @@ function renderMC() {
     <div class="rl-ctl rl-sc">${ctl}</div>
     <div class="rl-mcf">${M.step > 0 ? '<button type="button" class="back rl-pr" data-m="back">Atrás</button>' : ''}<button type="button" class="next rl-pr" data-m="next" aria-disabled="${!canNext() || M.busy}">${M.busy ? 'Publicando…' : M.step === 3 ? 'Publicar momento' : 'Siguiente'}</button></div>`;
   fitFrame();
+  const fi = $('.rl-frame>img', el); if (fi) { if (fi.complete && fi.naturalWidth) fitImg(fi); else fi.onload = () => fitImg(fi); }
 }
 function fitFrame() { const f = S.layer && $('.rl-frame', S.layer); if (f) setK(f, f.clientWidth); }
 function onMcInput(e) {

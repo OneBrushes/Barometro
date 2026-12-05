@@ -671,15 +671,37 @@ async function fillPhotos(root) {
   } else if (imgs.some(i => PHwait.has(i.dataset.pp))) await new Promise(r => setTimeout(r, 600));
   imgs.forEach(i => { const e = PH[i.dataset.pp]; if (e && i.src !== e.u) i.src = e.u; });
 }
+// Fotos del tablón y de los momentos: hasta 2048 px por el lado largo, calidad alta (~0,85) y como mucho ~650 KB.
+// El navegador ya gira la foto según su EXIF al pintarla (image-orientation: from-image), así que sale derecha.
+const POST_MAX = 2048, POST_CAP = 650 * 1024;
+function drawScaled(img, w, h) {
+  // Se reduce a la mitad en pasos: en Safari (que ignora imageSmoothingQuality) así no salen dientes de sierra
+  let src = img, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+  while (sw / 2 >= w * 1.15 && sh / 2 >= h * 1.15) {
+    const t = document.createElement('canvas'); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2);
+    const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(src, 0, 0, t.width, t.height);
+    src = t; sw = t.width; sh = t.height;
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+  return c;
+}
 async function toPostBlob(b) {
   try {
-    const img = await loadImage(b), s = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+    const img = await loadImage(b), W0 = img.naturalWidth, H0 = img.naturalHeight, long = Math.max(W0, H0);
+    if (!long) return b;
     const webp = await canWebp(), type = webp ? 'image/webp' : 'image/jpeg';
-    let q = webp ? .72 : .76, out = await canvasToBlob(c, type, q);
-    while (out.size > 160 * 1024 && q > .45) { q -= .08; out = await canvasToBlob(c, type, q); }
-    return out.size < b.size || !b.size ? out : b;
+    // Si ya es ligera, del tamaño justo y en un formato que se ve en todos lados, se sube tal cual
+    if (long <= POST_MAX && b.size && b.size <= POST_CAP && /^image\/(jpeg|webp)$/.test(b.type || '')) return b;
+    let out = null;
+    for (const max of [POST_MAX, 1600]) {
+      const s = Math.min(1, max / long), c = drawScaled(img, Math.max(1, Math.round(W0 * s)), Math.max(1, Math.round(H0 * s)));
+      let q = webp ? .85 : .86; out = await canvasToBlob(c, type, q);
+      while (out.size > POST_CAP && q > .66) { q -= .05; out = await canvasToBlob(c, type, q); }
+      c.width = c.height = 0;
+      if (out.size <= POST_CAP) break;
+    }
+    return out;
   } catch (e) { return b; }
 }
 async function uploadPostPhotos(postId, blobs, pre = '') {
@@ -2045,7 +2067,7 @@ const Moments = {
 const Reels = {
   ready: () => ready() && !!ME(), st: () => A.st, me: ME, uid: () => userId, friends,
   refresh: force => refresh(!!force), onChange(fn) { LIS.add(fn); return () => LIS.delete(fn); },
-  avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, notifCount,
+  avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, notifCount, compressPhoto: toPostBlob,
   openNotifs() { if (!ready()) { toast('Los avisos de amigos necesitan tu cuenta'); return; } openSheet(notifSheet); },
   openMe() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? meSheet : userSheet, { live: !!ME() }); },
   openAdd() { if (!ready()) { toast('Añadir amigos necesita tu cuenta'); return; } if (!ME()) { openSheet(userSheet, { live: false }); return; } A.add = { q: '', res: null }; openSheet(addSheet, { live: false }); },
