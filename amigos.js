@@ -241,7 +241,7 @@ const friends = () => (A.st && A.st.friends) || [];
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MON = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const addDays = (k, n) => { const d = parseYmd(k); d.setDate(d.getDate() + n); return ymd(d); };
 function fday(k) {
-  if (!k) return '';
+  if (typeof k !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return '';
   const t = todayYmd();
   if (k === t) return 'hoy'; if (k === addDays(t, 1)) return 'mañana'; if (k === addDays(t, -1)) return 'ayer';
   const d = parseYmd(k); return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
@@ -285,7 +285,7 @@ function resetIfUserChanged() {
 async function refresh(force, minAge = 15000) {
   resetIfUserChanged();
   if (!ready()) return;
-  if (A.p) return A.p;
+  if (A.p) return force ? (A.again || (A.again = A.p.then(() => { A.again = null; return refresh(true, minAge); }))) : A.p;   // forzada: espera a la que va y pide otra con lo nuevo
   if (!force && Date.now() - A.t < minAge) return;
   const uid = userId;
   A.p = (async () => {
@@ -428,8 +428,20 @@ function outCard(o, i) {
     ${share == null ? `<div class="am-input-row"><input class="input am-amt" id="amOutAmt-${o.id}" inputmode="decimal" placeholder="Tu importe" aria-label="Tu importe"><span class="am-t" style="align-self:center">€</span></div>` : ''}
     <div class="am-btns">${o.split === 'items' ? `<button type="button" class="am-btn pri" data-am="tkopen" data-id="${o.id}">${ic('ticket')} Marcar lo mío</button>` : `<button type="button" class="am-btn pri" data-am="outok" data-id="${o.id}">${ic('calendario')} Guardar en mi calendario</button>`}<button type="button" class="am-btn" data-am="outno" data-id="${o.id}">No fui</button></div></section>`;
 }
+// Tu visita de esa noche con quien comparte la salida (la apuntaste tú: «Me invitaron», o la apuntasteis los dos)
+function ownVisitFor(o) {
+  const mine = new Set(((A.st && A.st.outings) || []).filter(x => x.owner === userId).map(x => x.id));
+  const c = state.visits.filter(v => !v.pending && v.date === o.date && (!v.outingId || mine.has(v.outingId)) && (v.friends || []).some(f => f.id === o.owner));
+  return c.find(v => v.type === o.type) || c[0] || null;
+}
 function saveOuting(o, share, claims) {
   if (state.visits.some(v => v.outingId === o.id)) return null;
+  const own = ownVisitFor(o);
+  if (own) {
+    if (!own.outingId) { own.outingId = o.id; const f = own.friends.find(x => x.id === o.owner); if (f) { f.o = 1; if (o.split === 'treat' && own.split === 'guest') f.inv = 1; } persist(); sync.push({ kind: 'upsert', v: { ...own } }); render(); }
+    rpc('outing_respond', { oid: o.id, accept: true, p_share: own.amount, p_claims: claims || null }).then(refreshSoon).catch(() => {});
+    return own;
+  }
   const ppl = (o.members || []).filter(m => m.status !== 'declined');
   const v = sanitizeVisit({ id: uid(), date: o.date, type: o.type, amount: round2(share || 0), place: o.place || '', createdAt: Date.now(),
     total: +o.total > 0 ? +o.total : null, people: Math.max(ppl.length + (o.split === 'night' ? (o.items || []).length : 0), 1),
@@ -654,7 +666,7 @@ async function fillPhotos(root) {
   if (need.length) {
     need.forEach(p => PHwait.add(p));
     try { const { data } = await sb.storage.from('post-photos').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) PH[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
-    need.forEach(p => { PHwait.delete(p); if (!PH[p]) PHfail[p] = Date.now() + 60e3; });
+    need.forEach(p => { PHwait.delete(p); if (!(PH[p] && PH[p].exp > Date.now())) PHfail[p] = Date.now() + 60e3; });
   } else if (imgs.some(i => PHwait.has(i.dataset.pp))) await new Promise(r => setTimeout(r, 600));
   imgs.forEach(i => { const e = PH[i.dataset.pp]; if (e && i.src !== e.u) i.src = e.u; });
 }
@@ -685,7 +697,7 @@ async function recompressOne(path) {
   if (!(blob.size < d.data.size * 0.9)) return null;               // ya estaba ligera: no se toca
   const parts = path.split('/'), name = parts.pop().replace(/\.[a-z]+$/i, ''), ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
   const np = parts.concat(name + 'z.' + ext).join('/');
-  const up = await sb.storage.from('post-photos').upload(np, blob, { contentType: blob.type, upsert: true });
+  const up = await sb.storage.from('post-photos').upload(np, blob, { contentType: blob.type, upsert: false });
   return up.error ? null : { np, before: d.data.size, after: blob.size };
 }
 async function recompressMine() {
@@ -813,7 +825,7 @@ async function sendComment() {
   P.sending = true;
   try {
     let path = null;
-    if (P.photo) { const r = await uploadPostPhotos(P.id, [P.photo.blob], 'c'); path = r[0] || null; }
+    if (P.photo) { const r = await uploadPostPhotos(P.id, [P.photo.blob], 'c'); path = r[0] || null; if (!path) throw new Error('foto'); }
     await rpc('post_comment', { pid: P.id, p_body: body, p_photo: path });
     flushPush(); P.draft = ''; P.photo = null;
     P.comments = await rpc('post_comments_list', { pid: P.id });
@@ -991,6 +1003,7 @@ async function saveNight() {
 /* ---------- Crear y reintentar salidas compartidas ---------- */
 const outSending = new Set();
 async function createOuting(v, payload) {
+  if (!payload.id) payload.id = uid();          // mismo id en cada reintento: el servidor no la duplica
   const q = lsGet(ck('outq'), {}); q[v.id] = payload; lsSet(ck('outq'), q);
   if (outSending.has(v.id)) return null;
   outSending.add(v.id);
@@ -1001,7 +1014,12 @@ async function createOuting(v, payload) {
     flushPush(); refreshSoon();
     if (payload.planId) rpc('plan_link_outing', { pid: payload.planId, oid: id }).catch(() => {});
     return id;
-  } catch (e) { console.warn('outing', e); return null; }
+  } catch (e) {
+    console.warn('outing', e);
+    // Error del servidor que no se arregla reintentando (ya no sois amigos, demasiados…): se deja de reintentar
+    if (e && e.code === 'P0001') { const q3 = lsGet(ck('outq'), {}); delete q3[v.id]; lsSet(ck('outq'), q3); toast('⚠️ No se pudo compartir la salida: ya no sois amigos de quien elegiste'); return false; }
+    return null;
+  }
   finally { outSending.delete(v.id); }
 }
 function retryOutings() {
@@ -1130,7 +1148,7 @@ function afterSave(v, ctx) {
       .then(() => { refreshSoon(); setTimeout(() => toast(`${IC.favorito} Compartido en el tablón de tus amigos`), 2800); }).catch(netErr);
   }
   if (!ctx.isNew || v.outingId || !v.friends || !v.friends.length) return;
-  if (v.split === 'guest') return;   // te invitaron: la comparte quien pagó (con «Invito yo»)
+  if (v.split === 'guest') { const gp = planFor(v); if (gp) lsSet(ck('after:' + gp), 1); return; }   // te invitaron: la comparte quien pagó (con «Invito yo»)
   const pl = v.placeId && placeById(v.placeId), split = form.amSplit === 'each' ? 'each' : form.amSplit === 'items' ? 'items' : v.split === 'treat' ? 'treat' : 'equal';
   const total = ctx.ticket > 0 ? round2(ctx.ticket) : null;
   const share = split === 'treat' ? 0 : split === 'equal' && total ? round2(total / Math.max(1, v.people || 1 + v.friends.length)) : null;
@@ -1141,7 +1159,7 @@ function afterSave(v, ctx) {
     members: v.friends.map(f => ({ id: f.id, share })), planId: form.amPlan || planFor(v) };
   form.amPlan = null;
   if (payload.planId) lsSet(ck('after:' + payload.planId), 1);
-  createOuting(v, payload).then(id => { if (id) setTimeout(() => toast(`${IC.grupo} Enviada a ${v.friends.map(f => '@' + f.u).join(' y ')}`), 2800); else toast('⚠️ No se pudo enviar a tus amigos: se reintentará'); });
+  createOuting(v, payload).then(id => { if (id) setTimeout(() => toast(`${IC.grupo} Enviada a ${v.friends.map(f => '@' + f.u).join(' y ')}`), 2800); else if (id !== false) toast('⚠️ No se pudo enviar a tus amigos: se reintentará'); });
 }
 
 // El plan de ese día con alguno de esos amigos (para no volver a preguntar «¿Al final fuisteis?»)
@@ -1183,7 +1201,7 @@ function sendShare() {
   }
   persist(); sync.push({ kind: 'upsert', v: { ...v } }); render();
   createOuting(v, { date: v.date, type: v.type, place: v.place, address: pl ? pl.address : '', lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, total: rep ? base : null, split: rep ? 'equal' : 'each', paid: rep && S.paid, items: [], my_share: v.amount, my_claims: [], members: sel.map(f => ({ id: f.id, share: rep ? part : null })) })
-    .then(id => toast(id ? `${IC.grupo} Enviada a ${sel.map(f => '@' + f.u).join(' y ')}` : '⚠️ No se pudo enviar: se reintentará'));
+    .then(id => { if (id !== false) toast(id ? `${IC.grupo} Enviada a ${sel.map(f => '@' + f.u).join(' y ')}` : '⚠️ No se pudo enviar: se reintentará'); });
   closeSheet(); if (!dayModal.hidden) { closeModal(dayModal); }
 }
 
@@ -1560,7 +1578,7 @@ document.addEventListener('focusout', e => { if (e.target.id === 'amNExtra' && e
 
 /* ---------- Toques ---------- */
 const PLAN_ACTS = new Set(['rsvp', 'vote', 'pollclose']);
-const ONCE_ACTS = new Set(['reqok', 'outno', 'pollclose', 'retosave', 'postdel', 'cmdel', 'rsvp']);
+const ONCE_ACTS = new Set(['reqok', 'reqno', 'outno', 'pollclose', 'retosave', 'postdel', 'cmdel', 'rsvp', 'plancancel', 'planedit', 'unfriend', 'join', 'leave']);
 const BUSY = new Set();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-am]'); if (!b) return;
@@ -1599,8 +1617,9 @@ document.addEventListener('click', async e => {
     case 'quedar': openQuedar(); break;
     case 'plan': openPlan(id); break;
     case 'dayafter': openAfter(id); break;
-    case 'rsvp': try { const m = p.members.find(x => x.id === userId), prev = m && m.r; if (m) m.r = v; afterState(); await rpc('plan_rsvp', { pid: id, resp: v }); flushPush(); toast(v === 'yes' ? `${IC.visto} ¡Vas! Le llega a @${uOf(p.owner)}` : prev === 'yes' ? `Te has rajado 😅 Le llega a @${uOf(p.owner)}` : `Le llega a @${uOf(p.owner)} que no puedes`); refresh(true); } catch (err) { netErr(err); } break;
-    case 'vote': { const m = p.members.find(x => x.id === userId); if (!m) break; const i = +b.dataset.i; const vs = (m.votes || []).map(Number); const k = vs.indexOf(i); if (k >= 0) vs.splice(k, 1); else vs.push(i); m.votes = vs; if (A.sheet) renderSheet(); renderView(); updateBadge(); rpc('plan_vote', { pid: id, p_votes: vs }).catch(netErr); break; }
+    case 'rsvp': { const m = p.members.find(x => x.id === userId), prev = m && m.r; try { if (m) m.r = v; afterState(); await rpc('plan_rsvp', { pid: id, resp: v }); flushPush(); toast(v === 'yes' ? `${IC.visto} ¡Vas! Le llega a @${uOf(p.owner)}` : prev === 'yes' ? `Te has rajado 😅 Le llega a @${uOf(p.owner)}` : `Le llega a @${uOf(p.owner)} que no puedes`); refresh(true); } catch (err) { if (m) m.r = prev; afterState(); netErr(err); } break; }
+    case 'vote': { const m = p.members.find(x => x.id === userId); if (!m) break; const i = +b.dataset.i; const vs = (m.votes || []).map(Number); const k = vs.indexOf(i); if (k >= 0) vs.splice(k, 1); else vs.push(i); m.votes = vs; if (A.sheet) renderSheet(); renderView(); updateBadge();
+      A.voteT = A.voteT || {}; clearTimeout(A.voteT[id]); A.voteT[id] = setTimeout(() => rpc('plan_vote', { pid: id, p_votes: m.votes }).catch(netErr), 450); break; }
     case 'pollclose': { const c = p.options.map((x, k) => ({ k, n: p.members.filter(m => (m.votes || []).map(Number).includes(k)).length, d: x.d + x.t })).sort((a, c2) => c2.n - a.n || a.d.localeCompare(c2.d))[0]; try { await rpc('plan_close', { pid: id, idx: c.k }); flushPush(); const op = p.options[c.k]; toast(`${IC.calendario} Plan cerrado: ${fwhen(op.d, op.t)}. A todos les llega la invitación.`); refresh(true); } catch (err) { netErr(err); } break; }
     case 'planeditopen': A.planEdit = A.planEdit === id ? null : id; renderSheet(); break;
     case 'planedit': { const d = $('#amEdDay').value, t = $('#amEdTime').value; if (!d || !t) break; try { await rpc('plan_edit', { pid: id, p_day: d, p_time: t }); flushPush(); A.planEdit = null; toast('A todos les llega el cambio'); await refresh(true); renderSheet(); } catch (err) { netErr(err); } break; }
@@ -1846,7 +1865,8 @@ async function toursSeen() {
   if (ready()) {
     let ok = false;
     for (let k = 0; k < 3 && !ok; k++) {
-      try { const d = await chk(sb.from('user_prefs').select('tours').maybeSingle()); seen = d && Array.isArray(d.tours) ? d.tours : (seen || []); ok = true; }
+      try { const d = await chk(sb.from('user_prefs').select('tours,friend_push').maybeSingle()); seen = d && Array.isArray(d.tours) ? d.tours : (seen || []); ok = true;
+        if (d && typeof d.friend_push === 'boolean' && d.friend_push !== lsGet(ck('push'), true)) { lsSet(ck('push'), d.friend_push); renderSettings(); } }
       catch (e) { console.warn('tours', e); await new Promise(r => setTimeout(r, 1500)); }
     }
     if (!ok) return null; // sin conexión: mejor no enseñar nada que enseñar el que no toca

@@ -1506,3 +1506,283 @@ begin
 end $$;
 revoke all on function public.post_photo_replace(uuid, text, text) from public, anon;
 grant execute on function public.post_photo_replace(uuid, text, text) to authenticated;
+
+
+-- v27 · Auditoría de seguridad y de Amigos
+-- Se puede ejecutar varias veces. Las restricciones nuevas son NOT VALID: solo miran lo que se escriba a partir de ahora.
+
+-- 1) Avisos: como mucho 30 al día de una persona a otra y 300 por hora en total de cada persona
+--    (frena el spam de «quiere ser tu amigo» + quitar, likes y respuestas de ida y vuelta…)
+create table if not exists public.notify_log (
+  sender uuid not null references auth.users(id) on delete cascade,
+  target uuid not null references auth.users(id) on delete cascade,
+  at     timestamptz not null default now()
+);
+create index if not exists notify_log_pair_idx on public.notify_log (sender, target, at);
+create index if not exists notify_log_sender_idx on public.notify_log (sender, at);
+alter table public.notify_log enable row level security;
+revoke all on public.notify_log from anon, authenticated;
+create or replace function public._notify(target uuid, title text, body text, url text default './?amigos=1') returns void
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if _notify.target is null or me is null or _notify.target = me then return; end if;
+  if (select count(*) from public.notify_log l where l.sender = me and l.target = _notify.target and l.at > now() - interval '1 day') >= 30 then return; end if;
+  if (select count(*) from public.notify_log l where l.sender = me and l.at > now() - interval '1 hour') >= 300 then return; end if;
+  insert into public.notify_log (sender, target) values (me, _notify.target);
+  delete from public.notify_log l where l.sender = me and l.at < now() - interval '2 days';
+  insert into public.notify_queue (sender, target, title, body, url) values (me, _notify.target, left(_notify.title, 120), left(_notify.body, 240), _notify.url);
+end $$;
+revoke all on function public._notify(uuid, text, text, text) from public, anon, authenticated;
+
+-- 2) Dispositivos push: solo servicios push de verdad (Chrome/Android → googleapis, Firefox → mozilla,
+--    Safari → apple, Edge/Windows → windows.com) y como mucho 10 por cuenta (se van los más antiguos)
+alter table public.push_subscriptions drop constraint if exists push_endpoint_ok;
+alter table public.push_subscriptions add constraint push_endpoint_ok check (
+  char_length(endpoint) <= 2048 and char_length(p256dh) <= 200 and char_length(auth) <= 100 and
+  endpoint ~* '^https://([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|mozaws\.net|apple\.com|windows\.com)(:443)?/'
+) not valid;
+-- Para ver si hay alguna fila antigua que no cumpla (no se borra nada sola):
+-- select user_id, left(endpoint, 60) from public.push_subscriptions where endpoint !~* '^https://([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|mozaws\.net|apple\.com|windows\.com)(:443)?/';
+create or replace function public._push_limit() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.push_subscriptions where endpoint in (
+    select endpoint from public.push_subscriptions where user_id = new.user_id and endpoint <> new.endpoint order by created_at desc offset 9);
+  return new;
+end $$;
+revoke all on function public._push_limit() from public, anon, authenticated;
+drop trigger if exists push_limit on public.push_subscriptions;
+create trigger push_limit before insert on public.push_subscriptions for each row execute function public._push_limit();
+
+-- 3) Entrar con @usuario: intentos fallidos (los escribe y lee solo la Edge Function login-user)
+create table if not exists public.login_attempts (
+  key text not null,                     -- 'u:<usuario>' o 'ip:<ip>'
+  at  timestamptz not null default now()
+);
+create index if not exists login_attempts_key_idx on public.login_attempts (key, at);
+alter table public.login_attempts enable row level security;
+revoke all on public.login_attempts from anon, authenticated;
+
+-- 4) Salidas compartidas: la app elige el id, así un reintento (respuesta perdida) no la crea dos veces
+create or replace function public.outing_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); oid uuid := nullif(p->>'id', '')::uuid; m jsonb; uid uuid; sh numeric; n int := 0; d date; body text;
+begin
+  if oid is not null and exists (select 1 from public.outings where id = oid) then
+    if exists (select 1 from public.outings where id = oid and owner = me) then return oid; end if;   -- reintento: ya estaba creada
+    raise exception 'id en uso';
+  end if;
+  if jsonb_typeof(p->'members') <> 'array' or jsonb_array_length(p->'members') = 0 then raise exception 'sin amigos'; end if;
+  if jsonb_array_length(p->'members') > 20 then raise exception 'demasiados'; end if;
+  d := (p->>'date')::date;
+  insert into public.outings (id, owner, date, type, place, address, lat, lon, total, split, paid, items, pays)
+  values (coalesce(oid, gen_random_uuid()), me, d, coalesce(p->>'type', 'bar'), left(coalesce(p->>'place', ''), 60), left(coalesce(p->>'address', ''), 120),
+          (p->>'lat')::float8, (p->>'lon')::float8, nullif(p->>'total', '')::numeric, coalesce(p->>'split', 'none'),
+          coalesce((p->>'paid')::boolean, false), coalesce(p->'items', '[]'), coalesce(p->'pays', '[]'))
+  returning id into oid;
+  insert into public.outing_members (outing_id, user_id, status, share, claims)
+  values (oid, me, 'saved', nullif(p->>'my_share', '')::numeric,
+          coalesce((select array_agg(x::smallint) from jsonb_array_elements_text(coalesce(p->'my_claims', '[]')) x), '{}'));
+  for m in select * from jsonb_array_elements(p->'members') loop
+    uid := (m->>'id')::uuid;
+    if uid = me or not _is_friend(me, uid) then continue; end if;
+    sh := nullif(m->>'share', '')::numeric;
+    insert into public.outing_members (outing_id, user_id, share, claims)
+    values (oid, uid, sh, coalesce((select array_agg(x::smallint) from jsonb_array_elements_text(coalesce(m->'claims', '[]')) x), '{}'))
+    on conflict do nothing;
+    n := n + 1;
+    body := coalesce(nullif(p->>'place', ''), 'Una salida') || ' · ' || _fdate(d) ||
+            case when p->>'split' = 'treat' then ' · corre de su cuenta'
+                 when p->>'split' = 'items' then ' · marca lo que tomaste'
+                 when sh is not null and sh > 0 then ' · tu parte ' || _feur(sh) else '' end;
+    perform _notify(uid, case when p->>'split' = 'treat' then _uname(me) || ' te ha invitado'
+                              when p->>'split' = 'night' then _uname(me) || ' ha apuntado las cuentas de la noche'
+                              else _uname(me) || ' te ha añadido a una salida' end, body);
+  end loop;
+  if n = 0 then raise exception 'ninguno es tu amigo'; end if;
+  return oid;
+end $$;
+
+-- 5) «No fui» dos veces: solo se avisa la primera
+create or replace function public.outing_respond(oid uuid, accept boolean, p_share numeric default null, p_claims smallint[] default null)
+  returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); o public.outings; prev text;
+begin
+  select * into o from public.outings where id = oid;
+  if o.id is null then return; end if;
+  select status into prev from public.outing_members where outing_id = oid and user_id = me;
+  update public.outing_members set status = case when accept then 'saved' else 'declined' end,
+         share = coalesce(p_share, share), claims = coalesce(p_claims, claims), updated_at = now()
+   where outing_id = oid and user_id = me;
+  if found and not accept and prev is distinct from 'declined' then
+    perform _notify(o.owner, _uname(me) || ' dice que no fue', coalesce(nullif(o.place, ''), 'La salida') || ' · ' || _fdate(o.date));
+  end if;
+end $$;
+
+-- 6) Cancelar un plan ya cancelado no vuelve a avisar a todos
+create or replace function public.plan_cancel(pid uuid) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pl public.plans; m record;
+begin
+  select * into pl from public.plans where id = pid and owner = me and status = 'open';
+  if pl.id is null then return; end if;
+  update public.plans set status = 'cancelled', updated_at = now() where id = pid;
+  for m in select user_id from public.plan_members where plan_id = pid and user_id <> me and response <> 'no' loop
+    perform _notify(m.user_id, 'Plan cancelado: ' || pl.place, _uname(me) || ' lo ha cancelado');
+  end loop;
+end $$;
+
+-- 7) Votaciones: cada opción tiene que ser {d: 'AAAA-MM-DD', t: 'HH:MM'} (unas mal formadas rompían la pestaña Amigos del invitado)
+create or replace function public.plan_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); pid uuid; uid uuid; n int := 0; opts jsonb := p->'options'; poll boolean;
+begin
+  poll := jsonb_typeof(opts) = 'array' and jsonb_array_length(opts) >= 2;
+  if not poll and (p->>'day' is null or p->>'time' is null) then raise exception 'falta el día'; end if;
+  if poll and jsonb_array_length(opts) > 8 then raise exception 'demasiadas opciones'; end if;
+  if poll and exists (select 1 from jsonb_array_elements(opts) o
+                      where jsonb_typeof(o) <> 'object' or coalesce(jsonb_typeof(o->'d'), '') <> 'string' or coalesce(jsonb_typeof(o->'t'), '') <> 'string'
+                         or (o->>'d') !~ '^\d{4}-\d{2}-\d{2}$' or (o->>'t') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$') then
+    raise exception 'opciones no válidas';
+  end if;
+  if poll then perform (o->>'d')::date from jsonb_array_elements(opts) o; end if;   -- fecha que no existe (2026-02-31): error aquí
+  insert into public.plans (owner, place, type, address, lat, lon, day, time, options)
+  values (me, left(p->>'place', 60), coalesce(p->>'type', 'bar'), left(coalesce(p->>'address', ''), 120), (p->>'lat')::float8, (p->>'lon')::float8,
+          case when poll then null else (p->>'day')::date end, case when poll then null else p->>'time' end,
+          case when poll then (select jsonb_agg(jsonb_build_object('d', o->>'d', 't', o->>'t')) from jsonb_array_elements(opts) o) else null end)
+  returning id into pid;
+  insert into public.plan_members (plan_id, user_id, response) values (pid, me, 'yes');
+  for uid in select (x #>> '{}')::uuid from jsonb_array_elements(coalesce(p->'members', '[]')) x loop
+    if uid = me or not _is_friend(me, uid) then continue; end if;
+    insert into public.plan_members (plan_id, user_id) values (pid, uid) on conflict do nothing;
+    n := n + 1;
+    if n > 20 then raise exception 'demasiados'; end if;
+    if poll then perform _notify(uid, _uname(me) || ' quiere quedar: vota cuándo', left(p->>'place', 60) || ' · ' || jsonb_array_length(opts) || ' opciones de día y hora', './?plan=' || pid);
+    else perform _notify(uid, _uname(me) || ' te propone quedar', left(p->>'place', 60) || ' · ' || _fdate((p->>'day')::date) || ' a las ' || (p->>'time'), './?plan=' || pid);
+    end if;
+  end loop;
+  if n = 0 then raise exception 'ninguno es tu amigo'; end if;
+  return pid;
+end $$;
+
+-- 8) Buscar usuarios: «%%» o «_a» ya no listan a todos (solo letras, números, «.» y «_», y «_» es literal)
+create or replace function public.search_users(q text) returns table (id uuid, u text, rel text)
+  language sql stable security definer set search_path = public as $$
+  select p.user_id, p.username,
+         coalesce((select case when f.status = 'accepted' then 'friend' when f.a = auth.uid() then 'sent' else 'received' end
+                     from public.friendships f where (f.a = auth.uid() and f.b = p.user_id) or (f.b = auth.uid() and f.a = p.user_id) limit 1), 'none')
+    from public.profiles p
+   where auth.uid() is not null and p.user_id <> auth.uid() and lower(trim(both '@ ' from q)) ~ '^[a-z0-9._]{2,20}$'
+     and (p.username = lower(trim(both '@ ' from q))
+          or (p.searchable and p.username like replace(lower(trim(both '@ ' from q)), '_', '\_') || '%'))
+   order by p.username = lower(trim(both '@ ' from q)) desc, char_length(p.username)
+   limit 12
+$$;
+revoke all on function public.search_users(text) from public, anon;
+grant execute on function public.search_users(text) to authenticated;
+
+-- 9) Comentarios: el aviso solo llega a quien comentó antes Y aún puede ver la publicación
+create or replace function public.post_comment(pid uuid, p_body text, p_photo text default null) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); cid uuid; ow uuid; pl text; aud uuid[]; m uuid;
+begin
+  if not can_see_post(pid) then raise exception 'no autorizado'; end if;
+  if char_length(trim(coalesce(p_body, ''))) = 0 and p_photo is null then raise exception 'vacío'; end if;
+  if (select count(*) from public.post_comments where user_id = me and created_at > now() - interval '1 hour') >= 60 then raise exception 'límite'; end if;
+  insert into public.post_comments (post_id, user_id, body, photo) values (pid, me, left(trim(coalesce(p_body, '')), 300), p_photo) returning id into cid;
+  select owner, place, audience into ow, pl, aud from public.posts where id = pid;
+  perform _notify(ow, _uname(me) || ' ha comentado tu recomendación', pl || coalesce(': ' || nullif(left(trim(p_body), 80), ''), ''), './?post=' || pid);
+  for m in select distinct c.user_id from public.post_comments c where c.post_id = pid and c.user_id <> me and c.user_id <> ow
+             and _is_friend(ow, c.user_id) and (aud is null or c.user_id = any(aud)) loop
+    perform _notify(m, _uname(me) || ' también ha comentado en ' || pl, coalesce(nullif(left(trim(p_body), 80), ''), 'Una foto'), './?post=' || pid);
+  end loop;
+  return cid;
+end $$;
+revoke all on function public.post_comment(uuid, text, text) from public, anon;
+grant execute on function public.post_comment(uuid, text, text) to authenticated;
+
+-- 10) Fotos del tablón: un nombre de carpeta que no es un id ya no da error al listar
+drop policy if exists "post-photos: ver" on storage.objects;
+create policy "post-photos: ver" on storage.objects for select to authenticated
+  using (bucket_id = 'post-photos' and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or case when (storage.foldername(name))[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            then public.can_see_post(((storage.foldername(name))[2])::uuid) else false end));
+
+-- 11) Enlaces de «salida compartida»: quien la compartió puede borrarla (y se limpian las viejas en cron.sql)
+drop policy if exists "compartidas: borrar las mias" on public.shared_visits;
+create policy "compartidas: borrar las mias" on public.shared_visits for delete to authenticated using ((select auth.uid()) = owner);
+create index if not exists shared_visits_created_idx on public.shared_visits (created_at);
+
+-- 12) Tamaños máximos de lo que se comparte con otros (de sobra para lo que permite la app)
+alter table public.outings drop constraint if exists outings_sizes_ok;
+alter table public.outings add constraint outings_sizes_ok check (pg_column_size(items) <= 20000 and pg_column_size(pays) <= 20000) not valid;
+alter table public.outing_members drop constraint if exists outing_members_claims_ok;
+alter table public.outing_members add constraint outing_members_claims_ok check (cardinality(claims) <= 200) not valid;
+alter table public.plans drop constraint if exists plans_options_size_ok;
+alter table public.plans add constraint plans_options_size_ok check (options is null or pg_column_size(options) <= 2000) not valid;
+alter table public.plan_members drop constraint if exists plan_members_votes_ok;
+alter table public.plan_members add constraint plan_members_votes_ok check (cardinality(votes) <= 8) not valid;
+alter table public.posts drop constraint if exists posts_sizes_ok;
+alter table public.posts add constraint posts_sizes_ok check (cardinality(photos) <= 24 and cardinality(with_names) <= 30 and cardinality(with_users) <= 50 and (audience is null or cardinality(audience) <= 500)) not valid;
+
+-- 13) amigos_state: la lista «audience» (a quién elegiste) solo le llega a quien publicó
+create or replace function public.amigos_state() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := _me(); res jsonb;
+begin
+  with fr as (select _friend_ids(me) as id),
+  my_outings as (
+    select o.id from public.outings o where o.owner = me and o.date > current_date - 150
+    union select m.outing_id from public.outing_members m join public.outings o on o.id = m.outing_id where m.user_id = me and o.date > current_date - 150),
+  my_plans as (
+    select pl.id from public.plans pl join public.plan_members m on m.plan_id = pl.id
+     where m.user_id = me and (pl.day is null or pl.day >= current_date - 4) and (pl.status = 'open' or pl.updated_at > now() - interval '3 days'))
+  select jsonb_build_object(
+    'me', (select jsonb_build_object('id', p.user_id, 'u', p.username, 'searchable', p.searchable, 'auto', p.auto_accept, 'avatar', p.avatar) from public.profiles p where p.user_id = me),
+    'friends', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username, 'avatar', p.avatar) order by p.username) from fr join public.profiles p on p.user_id = fr.id), '[]'),
+    'req_in', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username, 'avatar', p.avatar, 'at', f.created_at) order by f.created_at desc)
+                          from public.friendships f join public.profiles p on p.user_id = f.a where f.b = me and f.status = 'pending'), '[]'),
+    'req_out', coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'u', p.username))
+                          from public.friendships f join public.profiles p on p.user_id = f.b where f.a = me and f.status = 'pending'), '[]'),
+    'outings', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', o.id, 'owner', o.owner, 'date', o.date, 'type', o.type, 'place', o.place, 'address', o.address, 'lat', o.lat, 'lon', o.lon,
+        'total', o.total, 'split', o.split, 'paid', o.paid, 'items', o.items, 'pays', o.pays, 'at', o.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'status', m.status, 'share', m.share, 'claims', m.claims, 'paid', m.paid))
+                      from public.outing_members m left join public.profiles pr on pr.user_id = m.user_id where m.outing_id = o.id))
+        order by o.date desc, o.created_at desc) from public.outings o where o.id in (select id from my_outings)), '[]'),
+    'plans', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', pl.id, 'owner', pl.owner, 'place', pl.place, 'type', pl.type, 'address', pl.address, 'lat', pl.lat, 'lon', pl.lon,
+        'day', pl.day, 'time', pl.time, 'options', pl.options, 'status', pl.status, 'outing_id', pl.outing_id, 'at', pl.created_at,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'r', m.response, 'votes', m.votes))
+                      from public.plan_members m left join public.profiles pr on pr.user_id = m.user_id where m.plan_id = pl.id))
+        order by pl.day nulls first, pl.time) from public.plans pl where pl.id in (select id from my_plans)), '[]'),
+    'posts', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+        select jsonb_build_object('id', p.id, 'owner', p.owner, 'u', pr.username, 'place', p.place, 'type', p.type, 'address', p.address,
+          'lat', p.lat, 'lon', p.lon, 'stars', p.stars, 'note', p.note, 'at', p.created_at, 'audience', case when p.owner = me then p.audience end,
+          'amount', p.amount, 'day', p.visit_date,
+          'photos', p.photos, 'with_names', p.with_names,
+          'with', (select coalesce(jsonb_agg(jsonb_build_object('id', w, 'u', wp.username)), '[]') from unnest(p.with_users) w join public.profiles wp on wp.user_id = w),
+          'likes', (select count(*) from public.post_likes l where l.post_id = p.id),
+          'liked', exists (select 1 from public.post_likes l where l.post_id = p.id and l.user_id = me),
+          'likers', (select coalesce(jsonb_agg(lp.username), '[]') from (select l.user_id from public.post_likes l where l.post_id = p.id order by l.created_at limit 8) l2 join public.profiles lp on lp.user_id = l2.user_id),
+          'comments', (select count(*) from public.post_comments c where c.post_id = p.id),
+          'saves', (select count(*) from public.post_saves s where s.post_id = p.id),
+          'saved', exists (select 1 from public.post_saves s where s.post_id = p.id and s.user_id = me)) as x
+          from public.posts p join public.profiles pr on pr.user_id = p.owner
+         where p.created_at > now() - interval '180 days'
+           and (p.owner = me or (p.owner in (select id from fr) and (p.audience is null or me = any(p.audience))))
+         order by p.created_at desc limit 60) t), '[]'),
+    'wants', coalesce((select jsonb_agg(jsonb_build_object('owner', pl.user_id, 'u', pr.username, 'place', pl.name, 'type', pl.type, 'lat', pl.lat, 'lon', pl.lon, 'address', pl.address,
+          'fb', (select coalesce(jsonb_agg(jsonb_build_object('by', r.user_id, 'kind', r.kind)), '[]') from public.want_reactions r where r.owner = pl.user_id and r.place_key = _pkey(pl.name) and (r.user_id = me or _is_friend(r.user_id, me)))) order by pl.updated_at desc)
+        from public.places pl join public.profiles pr on pr.user_id = pl.user_id
+       where pl.want and pl.user_id in (select id from fr) and (pl.want_aud = 'todos' or (pl.want_aud = 'elegir' and me = any(pl.want_who)))), '[]'),
+    'my_wants_fb', coalesce((select jsonb_object_agg(k, n) from (select r.place_key k, count(*) n from public.want_reactions r where r.owner = me group by r.place_key) t), '{}'),
+    'challenges', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'owner', c.owner, 'owner_u', (select username from public.profiles where user_id = c.owner), 'title', c.title, 'month', c.month,
+        'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'u', pr.username, 'color', m.color))
+                      from public.challenge_members m left join public.profiles pr on pr.user_id = m.user_id where m.challenge_id = c.id))
+        order by c.month desc, c.created_at desc)
+        from public.challenges c
+       where c.month >= to_char(current_date - interval '1 month', 'YYYY-MM')
+         and (c.owner = me or c.owner in (select id from fr) or exists (select 1 from public.challenge_members m where m.challenge_id = c.id and m.user_id = me))), '[]')
+  ) into res;
+  return res;
+end $$;
+revoke all on function public.amigos_state() from public, anon;
+grant execute on function public.amigos_state() to authenticated;

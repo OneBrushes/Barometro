@@ -15,15 +15,30 @@ const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:avisos@example.com';
 const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
+// Solo la web de Barómetro (y localhost para probar). Las llamadas de pg_cron no llevan Origin: no les afecta.
+const ORIGINS = /^(https:\/\/(www\.)?mibarometro\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const corsFor = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ORIGINS.test(origin) ? origin : 'https://mibarometro.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
+});
+
+// Solo servicios push de verdad (Chrome/Android/Edge-Android/Samsung → googleapis, Firefox → mozilla, Safari → apple,
+// Edge/Windows → windows.com). Igual que la restricción push_endpoint_ok de la base de datos.
+const PUSH_OK = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|mozaws\.net|apple\.com|windows\.com)(:443)?\//i;
+// Comparación en tiempo constante del secreto de pg_cron
+const sameSecret = (a: string | null, b: string) => {
+  if (!a || !b) return false;
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < y.length; i++) d |= (x[i] ?? 0) ^ y[i];
+  return d === 0;
 };
-const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
+  const cors = corsFor(req.headers.get('Origin'));
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return json({ error: 'Faltan las claves VAPID en los secretos' }, 500);
@@ -33,7 +48,7 @@ Deno.serve(async (req) => {
 
     let mode: 'monthly' | 'test' | 'daily' = 'test';
     let onlyUser: string | null = null;
-    if (CRON_SECRET && req.headers.get('x-cron-secret') === CRON_SECRET) {
+    if (sameSecret(req.headers.get('x-cron-secret'), CRON_SECRET)) {
       mode = body?.mode === 'test' ? 'test' : body?.mode === 'daily' ? 'daily' : 'monthly';
     } else {
       const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -53,6 +68,7 @@ Deno.serve(async (req) => {
     async function push(uid: string, msg: { title: string; body: string; url?: string; tag?: string }) {
       const payload = JSON.stringify({ url: './', ...msg });
       for (const s of subs!.filter((x) => x.user_id === uid)) {
+        if (!PUSH_OK.test(s.endpoint)) continue;
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 20 });
           sent++;
@@ -115,6 +131,6 @@ Deno.serve(async (req) => {
     return json({ mode, sent, removed, failed, users: ids.length });
   } catch (e) {
     console.error(e);
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    return json({ error: 'No se pudieron enviar los avisos' }, 500);
   }
 });

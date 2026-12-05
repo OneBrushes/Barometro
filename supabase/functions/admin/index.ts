@@ -6,13 +6,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const cors = {
-  'Access-Control-Allow-Origin': '*',
+// Solo la web de Barómetro (y localhost para probar). Las llamadas de pg_cron no llevan Origin: no les afecta.
+const ORIGINS = /^(https:\/\/(www\.)?mibarometro\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const corsFor = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ORIGINS.test(origin) ? origin : 'https://mibarometro.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  'Vary': 'Origin',
+});
 
 function strongPassword(): string {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -21,6 +22,8 @@ function strongPassword(): string {
 }
 
 Deno.serve(async (req) => {
+  const cors = corsFor(req.headers.get('Origin'));
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -72,13 +75,21 @@ Deno.serve(async (req) => {
         return json({ ok: true, link: data.properties?.action_link });
       }
       case 'delete': {
-        const S = admin.storage.from('tickets');
-        for (let i = 0; i < 50; i++) {
-          const { data: files } = await S.list(userId, { limit: 1000 });
-          if (!files?.length) break;
-          await S.remove(files.map((f) => `${userId}/${f.name}`));
-          if (files.length < 1000) break;
-        }
+        // Vacía su carpeta en cada bucket, también las subcarpetas (Storage las lista con id = null):
+        // tickets/<id>/…, avatars/<id>/… (público) y post-photos/<id>/<publicación>/… (fotos y comentarios)
+        const wipe = async (bucket: string, prefix: string, depth = 0): Promise<void> => {
+          const S = admin.storage.from(bucket);
+          for (let i = 0; i < 50; i++) {
+            const { data: items, error } = await S.list(prefix, { limit: 1000 });
+            if (error) throw error;
+            if (!items?.length) break;
+            if (depth < 3) for (const d of items.filter((f) => !f.id)) await wipe(bucket, `${prefix}/${d.name}`, depth + 1);
+            const files = items.filter((f) => f.id).map((f) => `${prefix}/${f.name}`);
+            if (files.length) { const { error: e2 } = await S.remove(files); if (e2) throw e2; }
+            if (items.length < 1000) break;
+          }
+        };
+        for (const b of ['tickets', 'post-photos', 'avatars']) await wipe(b, userId);
         const { error } = await admin.auth.admin.deleteUser(userId); // sus filas se borran en cascada
         if (error) throw error;
         return json({ ok: true });

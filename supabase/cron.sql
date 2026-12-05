@@ -84,3 +84,16 @@ select cron.schedule(
                    and ((pl.day + pl.time::time) at time zone 'Europe/Madrid') between now() and now() + interval '65 minutes');
   $job$
 );
+
+-- v27 · Limpieza diaria (04:15 UTC): registros de avisos y de intentos de entrar, y enlaces de «salida compartida»
+-- que ya caducaron (get_shared_visit solo los enseña 60 días; se borran a los 90). No llama a ninguna función.
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-limpieza';
+select cron.schedule(
+  'barometro-limpieza',
+  '15 4 * * *',
+  $job$
+  delete from public.notify_log where at < now() - interval '2 days';
+  delete from public.login_attempts where at < now() - interval '1 day';
+  delete from public.shared_visits where created_at < now() - interval '90 days';
+  $job$
+);
