@@ -112,12 +112,14 @@ Deno.serve(async (req) => {
     const period = periodFor(mode, new Date());
     const { start, end } = monthRange(period.y, period.m);
     const ids = [...new Set(subs.map((s) => s.user_id))];
-    const visits: { user_id: string; type: string; amount: number; date: string }[] = [];
+    // Desde 10 días antes del mes: el semáforo necesita saber si se encadenaban noches o venías de descansar
+    const from0 = new Date(Date.UTC(period.y, period.m, 1) - 10 * 864e5).toISOString().slice(0, 10);
+    const visits: Record<string, unknown>[] = [];
     for (let i = 0; i < ids.length; i += 100) {
       const chunk = ids.slice(i, i + 100);
       for (let from = 0; ; from += 1000) {
-        const { data, error } = await admin.from('visits').select('user_id,type,amount,date')
-          .in('user_id', chunk).gte('date', start).lt('date', end).order('date').range(from, from + 999);
+        const { data, error } = await admin.from('visits').select('user_id,type,amount,date,drinks,moment,duration_min,tags,sem')
+          .in('user_id', chunk).gte('date', from0).lt('date', end).order('date').range(from, from + 999);
         if (error) throw error;
         visits.push(...(data ?? []));
         if (!data || data.length < 1000) break;

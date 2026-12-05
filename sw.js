@@ -1,9 +1,9 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v41';
+const CACHE = 'barometro-v42';
 const META = 'barometro-meta'; // aquí deja la app anotado qué icono se ha elegido (ver "Avisos discretos")
 const CDN = 'barometro-cdn'; // librerías y tipografías con versión fija: no se borran al actualizar la app
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png', './amigos.js'];
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-180-dark.png', './amigos.js', './reels.js', './reels.css'];
 
 self.addEventListener('install', e => {
   // Si no se puede guardar todo, la instalación falla y sigue la versión anterior con su copia completa (se reintenta en la próxima comprobación)

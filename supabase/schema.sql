@@ -298,3 +298,80 @@ create or replace function public._sync_deleted_cleanup() returns trigger langua
 begin delete from public.sync_deleted where user_id = old.id; return old; end $$;
 drop trigger if exists sync_deleted_cleanup on auth.users;
 create trigger sync_deleted_cleanup after delete on auth.users for each row execute function public._sync_deleted_cleanup();
+
+-- ---------- v27: semáforo v7 (columna sem), opiniones y uso de las versiones ----------
+-- ---------- Semáforo v7: datos de cada visita ----------
+-- { "end": "HH:MM" (hora de vuelta), "alc": "si"|"no", "who": "solo"|"pareja"|"familia"|"grupo"|"grande"|"trabajo", "occ": true|false }
+-- Lo que falta se deduce (momento + duración, etiquetas, lo típico del tipo).
+alter table public.visits add column if not exists sem jsonb not null default '{}'::jsonb;
+alter table public.visits drop constraint if exists visits_sem_check;
+alter table public.visits add constraint visits_sem_check check (jsonb_typeof(sem) = 'object' and octet_length(sem::text) <= 300);
+
+-- ---------- Opiniones de cada versión (una fila por persona, versión y estilo) ----------
+create table if not exists public.version_feedback (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  ui         text not null check (ui in ('clasica', 'reels')),
+  skin       text not null check (skin in ('barometro', 'cristal')),
+  stars      smallint not null check (stars between 1 and 5),
+  comment    text not null default '' check (char_length(comment) <= 500),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, ui, skin)
+);
+alter table public.version_feedback enable row level security;
+drop policy if exists "opiniones: ver la mia"    on public.version_feedback;
+drop policy if exists "opiniones: crear la mia"  on public.version_feedback;
+drop policy if exists "opiniones: editar la mia" on public.version_feedback;
+drop policy if exists "opiniones: borrar la mia" on public.version_feedback;
+create policy "opiniones: ver la mia"    on public.version_feedback for select to authenticated using ((select auth.uid()) = user_id);
+create policy "opiniones: crear la mia"  on public.version_feedback for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "opiniones: editar la mia" on public.version_feedback for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "opiniones: borrar la mia" on public.version_feedback for delete to authenticated using ((select auth.uid()) = user_id);
+revoke all on public.version_feedback from anon;
+grant select, insert, update, delete on public.version_feedback to authenticated;
+
+-- ---------- Qué versión y estilo usa cada persona ahora ----------
+create table if not exists public.version_usage (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  ui      text not null check (ui in ('clasica', 'reels')),
+  skin    text not null check (skin in ('barometro', 'cristal')),
+  seen_at timestamptz not null default now()
+);
+alter table public.version_usage enable row level security;
+drop policy if exists "uso: ver el mio"    on public.version_usage;
+drop policy if exists "uso: crear el mio"  on public.version_usage;
+drop policy if exists "uso: editar el mio" on public.version_usage;
+create policy "uso: ver el mio"    on public.version_usage for select to authenticated using ((select auth.uid()) = user_id);
+create policy "uso: crear el mio"  on public.version_usage for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "uso: editar el mio" on public.version_usage for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+revoke all on public.version_usage from anon;
+grant select, insert, update on public.version_usage to authenticated;
+
+-- ---------- Resumen para el admin (Ajustes → Opiniones de las versiones) ----------
+-- Solo responde a quien tiene app_metadata.role = 'admin' en su sesión (lo pone el servidor; el usuario no puede cambiarlo).
+create or replace function public.admin_version_stats() returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+begin
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'admin' then
+    raise exception 'Solo para administradores' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'versions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.ui, x.skin), '[]'::jsonb) from (
+      select k.ui, k.skin,
+             (select round(avg(f.stars)::numeric, 2) from public.version_feedback f where f.ui = k.ui and f.skin = k.skin) as avg,
+             (select count(*) from public.version_feedback f where f.ui = k.ui and f.skin = k.skin) as ratings,
+             (select count(*) from public.version_usage u where u.ui = k.ui and u.skin = k.skin) as users,
+             (select count(*) from public.version_usage u where u.ui = k.ui and u.skin = k.skin and u.seen_at > now() - interval '30 days') as active
+      from (select ui, skin from public.version_feedback union select ui, skin from public.version_usage) k
+    ) x),
+    'comments', (select coalesce(jsonb_agg(to_jsonb(c) order by c.updated_at desc), '[]'::jsonb) from (
+      select f.ui, f.skin, f.stars, f.comment, f.updated_at,
+             (select p.username from public.profiles p where p.user_id = f.user_id) as username
+      from public.version_feedback f
+      where f.comment <> ''
+      order by f.updated_at desc
+      limit 20
+    ) c)
+  );
+end $$;
+revoke all on function public.admin_version_stats() from public, anon;
+grant execute on function public.admin_version_stats() to authenticated;

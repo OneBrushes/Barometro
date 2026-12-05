@@ -315,6 +315,7 @@ function afterState() {
   try { updateChallengeColor(); } catch (e) { console.warn('retos', e); } maybeTour(); maybeAskUsername(); handleUrl();
   renderWantsBox();
   if (A.mapOn() && typeof scheduleMap === 'function') scheduleMap();
+  emit();
 }
 
 /* ---------- Pestaña Amigos: contador ---------- */
@@ -1580,13 +1581,28 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusout', e => { if (e.target.id === 'amNExtra' && e.target.value.trim() && A.night) { const n = e.target.value.trim().slice(0, 20); if (!A.night.people.includes(n)) { A.night.people.push(n); setTimeout(renderSheet, 0); } } });
 
+// Me gusta: se ve al momento y se envía al servidor medio segundo después (si cambias de idea, no se envía nada)
+function likePost(id, on) {
+  const post = ((A.st && A.st.posts) || []).find(x => x.id === id); if (!post || !ME()) return null;
+  if (on === undefined) on = !post.liked;
+  if (!!post.liked === !!on) return post;
+  if (post.sentLike === undefined) post.sentLike = !!post.liked;
+  post.liked = !!on; post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
+  const meU = ME().u; post.likers = (post.likers || []).filter(u => u !== meU).concat(post.liked ? [meU] : []);
+  A.likePop = post.liked ? id : null; if (A.sheet && A.sheet.fn === postSheet) renderSheet(); renderView(); A.likePop = null;
+  A.likeT = A.likeT || {}; clearTimeout(A.likeT[id]);
+  A.likeT[id] = setTimeout(() => { const v = post.liked; if (v === post.sentLike) return; rpc('post_like', { pid: id, p_on: v }).then(() => { post.sentLike = v; if (v) flushPush(); }).catch(netErr); }, 450);
+  emit();
+  return post;
+}
+
 /* ---------- Toques ---------- */
 const PLAN_ACTS = new Set(['rsvp', 'vote', 'pollclose']);
 const ONCE_ACTS = new Set(['reqok', 'reqno', 'outno', 'pollclose', 'retosave', 'postdel', 'cmdel', 'rsvp', 'plancancel', 'planedit', 'unfriend', 'join', 'leave']);
 const BUSY = new Set();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-am]'); if (!b) return;
-  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb,#amDayPlan')) return;
+  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb,#amDayPlan,#reelsView,.rl-layer')) return;
   const act = b.dataset.am, id = b.dataset.id, v = b.dataset.v;
   const p = id ? planById(id) : null, o = id ? ((A.st && A.st.outings) || []).find(x => x.id === id) : null;
   if (PLAN_ACTS.has(act) && !p) { toast('Ese plan ya no está'); refresh(true); return; }
@@ -1725,13 +1741,7 @@ document.addEventListener('click', async e => {
     case 'insnext': nextIns(); startIns(); break;
     case 'avdel': try { const old = A.st.me.avatar; await rpc('profile_avatar', { p_path: null }); if (old) sb.storage.from('avatars').remove([old]).catch(() => {}); A.st.me.avatar = null; lsSet(ck('st'), A.st); afterState(); toast('Foto quitada'); } catch (err) { netErr(err); } break;
     // Me gusta y comentarios
-    case 'like': { const post = A.st.posts.find(x => x.id === id); if (!post) break; post.liked = !post.liked; post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
-      const meU = ME().u; post.likers = (post.likers || []).filter(u => u !== meU).concat(post.liked ? [meU] : []);
-      A.likePop = post.liked ? id : null; if (A.sheet && A.sheet.fn === postSheet) renderSheet(); renderView(); A.likePop = null;
-      A.likeT = A.likeT || {}; clearTimeout(A.likeT[id]);
-      A.likeT[id] = setTimeout(() => { const on = post.liked; if (on === post.sentLike) return; rpc('post_like', { pid: id, p_on: on }).then(() => { post.sentLike = on; if (on) flushPush(); }).catch(netErr); }, 450);
-      if (post.sentLike === undefined) post.sentLike = !post.liked;
-      break; }
+    case 'like': likePost(id); break;
     case 'postopen': openPost(id); break;
     case 'csend': sendComment(); break;
     case 'cphotodel': A.post.photo = null; renderSheet(); break;
@@ -1885,6 +1895,7 @@ async function maybeTour() {
   if (A.tourChecked === (userId || 'local')) return;
   if (CLOUD && !ready()) return;                 // se decide cuando la cuenta está lista
   if (navigator.webdriver && !localStorage.getItem('barometro:tourtest')) return; // pruebas automáticas
+  if (document.body.classList.contains('ui-reels')) return; // en Reels la intro de reels.js sustituye a este tour
   A.tourChecked = userId || 'local';
   A.tourPending = true;
   const seen = await toursSeen(); A.tourPending = false;
@@ -1960,11 +1971,94 @@ setInterval(() => {
   else if (ready() && !A.t && !A.p && Date.now() - (A.fail || 0) > 15000) refresh(true);   // la cuenta acaba de estar lista (arranque rápido)
 }, 700);
 
+/* ---------- Versión Reels (reels.js): avisos, tu perfil, fotos, compartir y momentos ---------- */
+const LIS = new Set();
+function emit() { LIS.forEach(f => { try { f(A.st); } catch (e) { console.warn('reels', e); } }); }
+function notifCount() {
+  if (!A.st || !ME()) return 0;
+  const b = inbox(), polls = b.polls.filter(p => p.owner !== userId && !((p.members.find(m => m.id === userId) || {}).votes || []).length);
+  return b.outs.length + b.invs.length + polls.length + b.reqs.length + b.after.length;
+}
+function notifSheet() {
+  if (!ME()) return userSheet();
+  const b = inbox(); let h = '', i = 0;
+  b.after.forEach(p => { h += afterCard(p, i++); });
+  b.outs.forEach(o => { h += outCard(o, i++); });
+  b.invs.forEach(p => { h += inviteCard(p, i++); });
+  b.polls.forEach(p => { h += pollCard(p, i++); });
+  if (b.reqs.length) h += `<section class="am-card" style="--i:${i++}"><div class="am-lbl">Solicitudes</div>${b.reqs.map(r => `<div class="am-row">${av(r.u)}<div class="am-grow"><div class="am-t">@${esc(r.u)}</div><div class="am-s">quiere ser tu amigo</div></div><button type="button" class="am-btn pri sm" data-am="reqok" data-id="${r.id}">Aceptar</button><button type="button" class="am-btn sm" data-am="reqno" data-id="${r.id}" aria-label="Rechazar">✕</button></div>`).join('')}</section>`;
+  if (!h) h = `<div class="am-card am-empty">${ic('campana')}<div class="am-t">Estás al día</div><div class="am-s">Aquí te llegan las solicitudes de amistad, las invitaciones a planes y las salidas que te comparten.</div></div>`;
+  return sheetWrap('Avisos', 'De tus amigos', `<div class="am-stag" style="display:grid;gap:12px">${h}</div>`);
+}
+function meSheet() {
+  const me = ME(); if (!me) return userSheet();
+  const fr = friends().length, posts = ((A.st && A.st.posts) || []).filter(p => p.owner === userId);
+  return sheetWrap('Tu perfil', 'Lo que ven tus amigos de ti',
+    `<section class="am-card"><div class="am-me-av">${meAv('lg')}<div class="am-grow"><div class="am-t am-ell">@${esc(me.u)}</div><div class="am-s">${fr} ${fr === 1 ? 'amigo' : 'amigos'} · ${posts.length} ${posts.length === 1 ? 'recomendación' : 'recomendaciones'}</div></div></div>
+      <div class="am-btns"><button type="button" class="am-btn pri" data-am="add">${ic('usuario')} Añadir amigos</button><button type="button" class="am-btn" data-am="invite">${ic('compartir')} Invitar</button></div></section>
+    ${posts.length ? `<section class="am-card"><div class="am-lbl">Lo que has recomendado</div><div class="am-list">${posts.slice(0, 15).map(p => `<button type="button" class="am-li" data-am="postopen" data-id="${p.id}"><span class="am-vi">${typeIc(p.type)}</span><div class="am-grow"><div class="am-t am-ell">${esc(p.place)}</div><div class="am-s">${ago(p.at)} · ${p.likes || 0} me gusta · ${p.comments || 0} comentarios</div></div><span class="am-chev">›</span></button>`).join('')}</div></section>` : ''}
+    <div class="am-btns"><button type="button" class="am-btn" data-am="recommend">${ic('favorito')} Recomendar un sitio</button></div>
+    <div class="am-info">${ic('candado')}<span>Tus amigos no ven tus salidas ni lo que gastas. Solo lo que compartes tú con ellos.</span></div>`);
+}
+// Enlaces firmados de fotos privadas (post-photos y moments), con caché de una hora
+const MPH = {}, SFAIL = {};
+async function signed(bucket, paths) {
+  const out = {}, cache = bucket === 'post-photos' ? PH : MPH, list = [...new Set((paths || []).filter(Boolean))];
+  if (!ready() || !list.length) return out;
+  const need = list.filter(p => !(cache[p] && cache[p].exp > Date.now()) && !(SFAIL[p] > Date.now()));
+  if (need.length) {
+    try { const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) cache[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
+    need.forEach(p => { if (!(cache[p] && cache[p].exp > Date.now())) SFAIL[p] = Date.now() + 60e3; });
+  }
+  list.forEach(p => { if (cache[p] && cache[p].exp > Date.now()) out[p] = cache[p].u; });
+  return out;
+}
+// Momentos: la foto se comprime como las del tablón y va a moments/<yo>/<momento>/…
+async function uploadMoment(blob) {
+  if (!ready()) throw new Error('sin cuenta');
+  const id = crypto.randomUUID ? crypto.randomUUID() : uid(), b = await toPostBlob(blob);
+  const ext = b.type === 'image/webp' ? 'webp' : b.type === 'image/png' ? 'png' : 'jpg', path = `${userId}/${id}/${Date.now().toString(36)}.${ext}`;
+  const r = await sb.storage.from('moments').upload(path, b, { contentType: b.type || 'image/jpeg', upsert: false });
+  if (r.error) throw r.error;
+  return { id, path };
+}
+// Los tuyos que ya caducaron: se quita la foto del almacenamiento y luego la fila (una vez por sesión)
+async function purgeMoments() {
+  if (!ready() || A.mPurged) return; A.mPurged = true;
+  try {
+    const list = (await rpc('moments_expired_mine')) || []; if (!list.length) return;
+    await sb.storage.from('moments').remove(list.map(x => x.photo)).catch(() => {});
+    await rpc('moments_purge', { ids: list.map(x => x.id) });
+  } catch (e) { console.warn('momentos', e); }
+}
+const Moments = {
+  list: () => rpc('moments_list'),
+  upload: uploadMoment,
+  create: p => rpc('moment_create', { p }),
+  seen: id => rpc('moment_seen', { mid: id }),
+  like: (id, on) => rpc('moment_like', { mid: id, p_on: !!on }).then(() => { if (on) flushPush(); }),
+  reply: (id, body) => rpc('moment_reply', { mid: id, p_body: body }).then(() => flushPush()),
+  replies: id => rpc('moment_replies_list', { mid: id }),
+  async remove(id) { const ph = await rpc('moment_delete', { mid: id }); if (ph) sb.storage.from('moments').remove([ph]).catch(() => {}); return ph; },
+  purge: purgeMoments
+};
+const Reels = {
+  ready: () => ready() && !!ME(), st: () => A.st, me: ME, uid: () => userId, friends,
+  refresh: force => refresh(!!force), onChange(fn) { LIS.add(fn); return () => LIS.delete(fn); },
+  avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, notifCount,
+  openNotifs() { if (!ready()) { toast('Los avisos de amigos necesitan tu cuenta'); return; } openSheet(notifSheet); },
+  openMe() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? meSheet : userSheet, { live: !!ME() }); },
+  openAdd() { if (!ready()) { toast('Añadir amigos necesita tu cuenta'); return; } if (!ME()) { openSheet(userSheet, { live: false }); return; } A.add = { q: '', res: null }; openSheet(addSheet, { live: false }); },
+  sharePost: (pid, to, msg) => rpc('post_share', { pid, p_to: to, p_msg: msg || '' }).then(n => { flushPush(); return n; }),
+  moments: Moments
+};
+
 window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
   openQuedar, openUrl,
   canShare: () => ready() && !!ME(),
   openShare, formSync, afterSave, calMarks, onDay, dayPlan, mapPins, sharer, wantAudience, placeFeedback,
+  ...Reels,
   onDebtPaid(v, d) { if (!v.outingId || !String(d.who).startsWith('@')) return; const f = (v.friends || []).find(x => '@' + x.u === d.who); if (f) rpc('outing_paid', { oid: v.outingId, member: f.id, p_paid: !!d.paid }).catch(() => {}); }
 };
 resetIfUserChanged();

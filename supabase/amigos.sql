@@ -1786,3 +1786,231 @@ begin
 end $$;
 revoke all on function public.amigos_state() from public, anon;
 grant execute on function public.amigos_state() to authenticated;
+
+-- =====================================================================
+-- v30 · Versión «Reels»: Momentos (foto con texto y pegatina del sitio,
+--       24 h, solo para tus amigos) y compartir una publicación del
+--       tablón con amigos dentro de la app.
+-- Como el resto de Amigos: RLS activado sin políticas y todo con
+-- funciones SECURITY DEFINER que comprueban quién llama.
+-- Se puede ejecutar varias veces.
+-- =====================================================================
+
+create table if not exists public.moments (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  photo       text not null check (char_length(photo) between 1 and 200),   -- moments/<dueño>/<momento>/<archivo>
+  body        text not null default '' check (char_length(body) <= 120),    -- el texto que va encima de la foto
+  tx          smallint not null default 50 check (tx between 0 and 100),    -- posición del texto (% del ancho)
+  ty          smallint not null default 34 check (ty between 0 and 100),    -- posición del texto (% del alto)
+  tstyle      smallint not null default 0 check (tstyle between 0 and 3),   -- 0 gruesa · 1 neón · 2 etiqueta · 3 fina
+  tcolor      text not null default '#FFFFFF' check (tcolor ~ '^#[0-9A-Fa-f]{6}$'),
+  tsize       smallint not null default 48 check (tsize between 22 and 80),
+  place       text not null default '' check (char_length(place) <= 60),
+  place_type  text not null default 'bar' check (place_type in ('bar', 'rest', 'club', 'event', 'cafe')),
+  sx          smallint not null default 50 check (sx between 0 and 100),    -- posición de la pegatina del sitio
+  sy          smallint not null default 56 check (sy between 0 and 100),
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null default now() + interval '24 hours'
+);
+create index if not exists moments_user_idx on public.moments (user_id, expires_at desc);
+create index if not exists moments_exp_idx on public.moments (expires_at);
+
+create table if not exists public.moment_views (
+  moment_id uuid not null references public.moments(id) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  at        timestamptz not null default now(),
+  primary key (moment_id, user_id)
+);
+create table if not exists public.moment_likes (
+  moment_id uuid not null references public.moments(id) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  at        timestamptz not null default now(),
+  primary key (moment_id, user_id)
+);
+create table if not exists public.moment_replies (
+  id         uuid primary key default gen_random_uuid(),
+  moment_id  uuid not null references public.moments(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  body       text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists moment_replies_m_idx on public.moment_replies (moment_id, created_at);
+
+alter table public.moments        enable row level security;
+alter table public.moment_views   enable row level security;
+alter table public.moment_likes   enable row level security;
+alter table public.moment_replies enable row level security;
+revoke all on public.moments, public.moment_views, public.moment_likes, public.moment_replies from anon, authenticated;
+
+-- ¿Puede quien llama ver este momento? (el suyo, o el de un amigo mientras no caduque)
+create or replace function public.can_see_moment(mid text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.moments m where m.id::text = mid
+    and (m.user_id = auth.uid() or (m.expires_at > now() and _is_friend(m.user_id, auth.uid()))))
+$$;
+revoke all on function public.can_see_moment(text) from public, anon;
+grant execute on function public.can_see_moment(text) to authenticated;
+
+-- Fotos de los momentos: moments/<dueño>/<momento>/<archivo>. Privadas: solo las ven el dueño y sus amigos
+-- mientras dura el momento (la app pide enlaces firmados, como en «post-photos»).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('moments', 'moments', false, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+drop policy if exists "moments: ver"    on storage.objects;
+drop policy if exists "moments: subir"  on storage.objects;
+drop policy if exists "moments: borrar" on storage.objects;
+create policy "moments: ver" on storage.objects for select to authenticated
+  using (bucket_id = 'moments' and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or public.can_see_moment((storage.foldername(name))[2])));
+create policy "moments: subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "moments: borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Publicar un momento (la foto ya está subida en moments/<yo>/<id>/…)
+create or replace function public.moment_create(p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); mid uuid := coalesce(nullif(p->>'id', '')::uuid, gen_random_uuid()); ph text := coalesce(p->>'photo', '');
+begin
+  if ph not like me::text || '/' || mid::text || '/%' then raise exception 'foto no válida'; end if;
+  if (select count(*) from public.moments where user_id = me and created_at > now() - interval '1 day') >= 30 then raise exception 'límite'; end if;
+  insert into public.moments (id, user_id, photo, body, tx, ty, tstyle, tcolor, tsize, place, place_type, sx, sy)
+  values (mid, me, ph, left(trim(coalesce(p->>'body', '')), 120),
+    least(100, greatest(0, coalesce((p->>'tx')::numeric, 50)))::smallint, least(100, greatest(0, coalesce((p->>'ty')::numeric, 34)))::smallint,
+    least(3, greatest(0, coalesce((p->>'tstyle')::int, 0)))::smallint,
+    case when coalesce(p->>'tcolor', '') ~ '^#[0-9A-Fa-f]{6}$' then p->>'tcolor' else '#FFFFFF' end,
+    least(80, greatest(22, coalesce((p->>'tsize')::int, 48)))::smallint,
+    left(trim(coalesce(p->>'place', '')), 60),
+    case when p->>'place_type' in ('bar', 'rest', 'club', 'event', 'cafe') then p->>'place_type' else 'bar' end,
+    least(100, greatest(0, coalesce((p->>'sx')::numeric, 50)))::smallint, least(100, greatest(0, coalesce((p->>'sy')::numeric, 56)))::smallint);
+  return mid;
+end $$;
+
+-- Los momentos que puedes ver ahora: los tuyos y los de tus amigos que no han caducado
+create or replace function public.moments_list() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', m.id, 'owner', m.user_id, 'u', pr.username, 'avatar', pr.avatar, 'photo', m.photo, 'body', m.body,
+      'tx', m.tx, 'ty', m.ty, 'tstyle', m.tstyle, 'tcolor', m.tcolor, 'tsize', m.tsize,
+      'place', m.place, 'place_type', m.place_type, 'sx', m.sx, 'sy', m.sy, 'at', m.created_at, 'exp', m.expires_at,
+      'seen', m.user_id = me or exists (select 1 from public.moment_views v where v.moment_id = m.id and v.user_id = me),
+      'liked', exists (select 1 from public.moment_likes l where l.moment_id = m.id and l.user_id = me),
+      'likes', case when m.user_id = me then (select count(*) from public.moment_likes l where l.moment_id = m.id) end,
+      'views', case when m.user_id = me then (select count(*) from public.moment_views v where v.moment_id = m.id) end,
+      'viewers', case when m.user_id = me then (select coalesce(jsonb_agg(vp.username), '[]') from (select v.user_id from public.moment_views v where v.moment_id = m.id order by v.at desc limit 6) v2 join public.profiles vp on vp.user_id = v2.user_id) end)
+      order by m.created_at)
+    from public.moments m join public.profiles pr on pr.user_id = m.user_id
+   where m.expires_at > now() and (m.user_id = me or _is_friend(m.user_id, me))), '[]');
+end $$;
+
+create or replace function public.moment_seen(mid uuid) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if not can_see_moment(mid::text) or exists (select 1 from public.moments where id = mid and user_id = me) then return; end if;
+  insert into public.moment_views (moment_id, user_id) values (mid, me) on conflict do nothing;
+end $$;
+
+create or replace function public.moment_like(mid uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); ow uuid; pl text;
+begin
+  if not can_see_moment(mid::text) then return; end if;
+  if p_on then
+    insert into public.moment_likes (moment_id, user_id) values (mid, me) on conflict do nothing;
+    if found then
+      select user_id, place into ow, pl from public.moments where id = mid;
+      perform _notify(ow, _uname(me) || ' le ha dado me gusta a tu momento', coalesce(nullif(pl, ''), 'Tu momento'), './?amigos=1');
+    end if;
+  else delete from public.moment_likes where moment_id = mid and user_id = me; end if;
+end $$;
+
+-- Responder a un momento: le llega al dueño como aviso (y queda guardado para él)
+create or replace function public.moment_reply(mid uuid, p_body text) returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); ow uuid; pl text; b text := left(trim(coalesce(p_body, '')), 300);
+begin
+  if b = '' then raise exception 'vacío'; end if;
+  if not can_see_moment(mid::text) then raise exception 'no autorizado'; end if;
+  select user_id, place into ow, pl from public.moments where id = mid;
+  if ow = me then raise exception 'es tuyo'; end if;
+  if (select count(*) from public.moment_replies where user_id = me and created_at > now() - interval '1 hour') >= 60 then raise exception 'límite'; end if;
+  insert into public.moment_replies (moment_id, user_id, body) values (mid, me, b);
+  perform _notify(ow, _uname(me) || ' ha respondido a tu momento', left(b, 120), './?amigos=1');
+end $$;
+
+-- Respuestas a uno de tus momentos (solo el dueño)
+create or replace function public.moment_replies_list(mid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := _me();
+begin
+  if not exists (select 1 from public.moments where id = mid and user_id = me) then return '[]'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'by', r.user_id, 'u', pr.username, 'body', r.body, 'at', r.created_at) order by r.created_at)
+    from public.moment_replies r left join public.profiles pr on pr.user_id = r.user_id where r.moment_id = mid), '[]');
+end $$;
+
+-- Borrar uno tuyo. Devuelve la ruta de la foto para que la app la quite del almacenamiento.
+create or replace function public.moment_delete(mid uuid) returns text language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); ph text;
+begin
+  delete from public.moments where id = mid and user_id = me returning photo into ph;
+  return ph;
+end $$;
+
+-- Fotos de tus momentos ya caducados (la app las quita del almacenamiento y luego llama a moments_purge)
+create or replace function public.moments_expired_mine() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'photo', m.photo)), '[]')
+    from public.moments m where m.user_id = auth.uid() and m.expires_at < now()
+$$;
+create or replace function public.moments_purge(ids uuid[]) returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.moments where user_id = _me() and expires_at < now() and id = any(ids);
+end $$;
+
+-- Compartir una publicación del tablón con amigos: les llega un aviso que abre la publicación.
+-- Solo a amigos que también pueden verla (si la publicación es para unos pocos, al resto no le llega).
+create or replace function public.post_share(pid uuid, p_to uuid[], p_msg text default '') returns int language plpgsql security definer set search_path = public as $$
+declare me uuid := _me(); t uuid; n int := 0; pl text; ow uuid; aud uuid[]; msg text := left(trim(coalesce(p_msg, '')), 140);
+begin
+  if not can_see_post(pid) then raise exception 'no autorizado'; end if;
+  select place, owner, audience into pl, ow, aud from public.posts where id = pid;
+  foreach t in array coalesce(p_to, '{}'::uuid[]) loop
+    exit when n >= 20;
+    if t = me or not _is_friend(me, t) then continue; end if;
+    if t <> ow and not (_is_friend(ow, t) and (aud is null or t = any(aud))) then continue; end if;
+    perform _notify(t, _uname(me) || ' te ha enviado una publicación', pl || coalesce(': ' || nullif(msg, ''), ''), './?post=' || pid);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+revoke all on function public.moment_create(jsonb)           from public, anon;
+revoke all on function public.moments_list()                 from public, anon;
+revoke all on function public.moment_seen(uuid)              from public, anon;
+revoke all on function public.moment_like(uuid, boolean)     from public, anon;
+revoke all on function public.moment_reply(uuid, text)       from public, anon;
+revoke all on function public.moment_replies_list(uuid)      from public, anon;
+revoke all on function public.moment_delete(uuid)            from public, anon;
+revoke all on function public.moments_expired_mine()         from public, anon;
+revoke all on function public.moments_purge(uuid[])          from public, anon;
+revoke all on function public.post_share(uuid, uuid[], text) from public, anon;
+grant execute on function public.moment_create(jsonb)           to authenticated;
+grant execute on function public.moments_list()                 to authenticated;
+grant execute on function public.moment_seen(uuid)              to authenticated;
+grant execute on function public.moment_like(uuid, boolean)     to authenticated;
+grant execute on function public.moment_reply(uuid, text)       to authenticated;
+grant execute on function public.moment_replies_list(uuid)      to authenticated;
+grant execute on function public.moment_delete(uuid)            to authenticated;
+grant execute on function public.moments_expired_mine()         to authenticated;
+grant execute on function public.moments_purge(uuid[])          to authenticated;
+grant execute on function public.post_share(uuid, uuid[], text) to authenticated;
+
+-- Limpieza de momentos caducados (cada hora, a y 20). Las filas se guardan 3 días más para que la app
+-- de cada dueño borre su foto del almacenamiento (moments_expired_mine → Storage API → moments_purge);
+-- pasado ese tiempo se borran igualmente. No llama a ninguna función.
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'barometro-momentos';
+select cron.schedule(
+  'barometro-momentos',
+  '20 * * * *',
+  $job$
+  delete from public.moments where expires_at < now() - interval '3 days';
+  $job$
+);

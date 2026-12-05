@@ -155,7 +155,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .month h2 span{color:var(--faint);font-weight:700}
 .month-meta{display:flex;align-items:center;gap:8px;margin:0 4px 14px;font-size:13px;color:var(--muted);font-weight:600;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surface-2)}
-.pill.green{background:var(--green-bg);color:var(--green)}.pill.amber{background:var(--amber-bg);color:var(--amber)}.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.green{background:var(--green-bg);color:var(--green)}.pill.amber{background:var(--amber-bg);color:var(--amber)}.pill.red{background:var(--red-bg);color:var(--red)}.pill.maroon{background:var(--maroon-bg);color:var(--maroon)}
 .nav{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .nav button{height:40px;min-width:40px;border-radius:12px;background:var(--surface-2);font-weight:700;font-size:18px;display:grid;place-items:center;transition:background .15s,transform .15s}
 .nav button:hover{background:var(--surface-3)}
@@ -227,6 +227,7 @@ button:focus-visible,input:focus-visible,.day:focus-visible{outline:3px solid va
 .verdict.green{background:var(--green-bg);border-color:var(--green-line)}.verdict.green .v-label{color:var(--green)}
 .verdict.amber{background:var(--amber-bg);border-color:var(--amber-line)}.verdict.amber .v-label{color:var(--amber)}
 .verdict.red{background:var(--red-bg);border-color:var(--red-line)}.verdict.red .v-label{color:var(--red)}
+.verdict.maroon{background:var(--maroon-bg);border-color:var(--maroon-line)}.verdict.maroon .v-label{color:var(--maroon)}
 .verdict.neutral{background:var(--surface-2)}.verdict.neutral .v-label{color:var(--muted)}
 .alert{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--red-line);color:var(--red);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;animation:fadeUp .4s var(--ease)}
 .alert span{color:var(--text);font-weight:500;display:block;margin-top:1px}
@@ -968,6 +969,87 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
 .day .am-q{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:900;display:grid;place-items:center}
 .am-inicio{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-width:0}
 .am-inicio:empty{display:none}
+/* ---------- Semáforo v7: granate («Desatada»), tinte del fondo y UBE ---------- */
+:root{--maroon:#8F1A14;--maroon-bg:#F7E1DF;--maroon-line:#E8B4AE;--sem-a:4.5%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--maroon:#FF8A7E;--maroon-bg:rgba(185,28,28,.22);--maroon-line:rgba(255,138,126,.35);--sem-a:7%}}
+:root[data-theme="dark"]{--maroon:#FF8A7E;--maroon-bg:rgba(185,28,28,.22);--maroon-line:rgba(255,138,126,.35);--sem-a:7%}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:440px;z-index:-1;pointer-events:none;
+  background:radial-gradient(520px 400px at 50% 0,color-mix(in srgb,var(--sem-c,transparent) var(--sem-a),transparent),transparent);transition:background .6s}
+.week-line.ube{margin-top:6px}
+.week-line.ube.over{color:var(--red)}
+.week-line b{color:var(--text)}
+.week-line.ube.over b{color:var(--red)}
+.semf{display:grid;gap:8px}
+.semf .tline .label{width:74px}
+.more .pills button:not([aria-pressed="true"]){background:var(--surface)}
+.semf .pills{flex-wrap:wrap;overflow:visible;gap:6px 5px}
+.semf input[type=time]{height:34px;border-radius:999px;border:0;background:var(--surface);padding:0 10px;font-weight:700;font-size:13px;color:var(--text);min-width:92px}
+.sem-prev{font-size:12.5px;font-weight:700;color:var(--muted)}
+.sem-prev b{color:var(--text)}
+.dot.maroon-dot{background:var(--maroon)}
+/* ---------- Ajustes: versión, opinión y opiniones (admin) ---------- */
+.op-stars button{font-size:34px}
+.op-stars button:not(.on){color:var(--faint);opacity:.55}
+.op-txt{min-height:76px;resize:none;padding-top:10px;line-height:1.4}
+.adm-tag{height:20px;padding:0 7px;border-radius:6px;background:var(--text);color:var(--bg);font-size:10.5px;font-weight:800;letter-spacing:.06em;display:inline-flex;align-items:center}
+.vstat{padding:12px;border-radius:16px;background:var(--surface);display:grid;gap:6px}
+.vstat.best{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent-ink)}
+.vstat-h{display:flex;align-items:center;gap:8px}
+.vstat-h b{flex:1;min-width:0;font-size:15px}
+.vstat-top{height:22px;padding:0 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap}
+.vstat-avg{display:flex;align-items:baseline;gap:6px}
+.vstat-avg b{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.vstat-avg i{font-style:normal;color:#FFB800;font-size:16px}
+.vstat-avg span{font-size:13px;color:var(--muted);font-weight:600}
+.vstat-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.vstat-bar i{display:block;height:100%;border-radius:3px;background:var(--muted)}
+.vstat.best .vstat-bar i{background:var(--accent)}
+.vstat-use{font-size:13px;color:var(--muted);font-weight:600}
+.vasks{display:grid}
+.vasks h5{font-size:15px;font-weight:800;margin:6px 2px 4px}
+.vask{padding:10px 2px;border-top:1px solid var(--border)}
+.vask p{font-size:14px;line-height:1.4}
+.vask small{display:block;font-size:12px;color:var(--muted);margin-top:3px;font-weight:600}
+/* ---------- Versión «Reels»: barra de 4 pestañas, abanico del + e inicio a pantalla completa ---------- */
+#reelsView{display:none}
+body.ui-reels[data-tab="reels"] #reelsView{display:block;position:fixed;inset:0;z-index:20;overflow:hidden}
+body.ui-reels[data-tab="reels"] .wrap{display:none}
+body.ui-reels #tabs,body.ui-reels #fabs,body.ui-reels #fabBackdrop{display:none!important}
+.rv-ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;color:var(--muted);font-weight:600}
+.rv-ph-ic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--surface-2);font-size:30px}
+.rv-ph b{color:var(--text);font-size:17px;font-weight:800}
+.rbar{display:none}
+body.ui-reels .rbar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:28;display:flex;justify-content:center;gap:12px;pointer-events:none}
+.rtabbar{position:relative;width:min(290px,calc(100vw - 100px));height:64px;border-radius:31px;padding:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:auto;
+  background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 12px 30px -10px rgba(0,0,0,.4),inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent);transition:opacity .3s,transform .4s var(--ease)}
+[data-skin="cristal"] .rtabbar{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.9);backdrop-filter:blur(26px) saturate(1.9);box-shadow:0 12px 30px -10px rgba(0,0,0,.35),inset 0 0 0 1px var(--glass-line)}
+.rtabind{position:absolute;top:5px;left:5px;bottom:5px;width:calc((100% - 10px) / 4);border-radius:26px;background:var(--surface-3);transition:transform .45s cubic-bezier(.3,1.18,.5,1);pointer-events:none}
+[data-skin="cristal"] .rtabind{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.rtab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;color:var(--muted);transition:color .25s;-webkit-tap-highlight-color:transparent}
+.rtab[aria-current="page"]{color:var(--text)}
+.rtab svg,.rfab svg,.rfan-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rtab span{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rtab .dot{position:absolute;top:2px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:var(--accent-2);color:var(--on-accent);font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--surface)}
+.rtab .dot:empty{display:none}
+.rfab{width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;pointer-events:auto;background:var(--accent);color:var(--on-accent);box-shadow:0 10px 26px var(--accent-glow);transition:transform .2s var(--ease)}
+.rfab:active{transform:scale(.92)}
+.rfab svg{width:30px;height:30px;stroke-width:2.8;transition:transform .45s var(--ease)}
+.rfab[aria-expanded="true"] svg{transform:rotate(45deg)}
+.rfan-dim{position:fixed;inset:0;z-index:27;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+.rfan-dim.on{opacity:1;pointer-events:auto}
+.rfan{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom));z-index:29;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:6px;pointer-events:none}
+.rfan-opt{height:52px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(calc(24px + var(--k) * 8px)) scale(.8);transform-origin:right center;transition:opacity .25s,transform .45s var(--ease);pointer-events:none}
+.rfan.on .rfan-opt{opacity:1;transform:none;pointer-events:auto;transition-delay:calc(var(--k) * .04s)}
+.rfan-lab{height:40px;padding:0 14px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-size:14px;font-weight:800;display:flex;align-items:center;white-space:nowrap}
+.rfan-ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.rfan-opt:first-child .rfan-ic{background:var(--accent);color:var(--on-accent);border-color:transparent}
+@media (min-width:700px){body.ui-reels .rfan{right:calc(50% - 183px)}}
+body.rv-immersive .rtabbar,[data-skin="cristal"] body.rv-immersive .rtabbar{color-scheme:dark;background:rgba(20,20,24,.62);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 12px 30px -10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12)}
+body.rv-immersive .rtabind{background:rgba(255,255,255,.16)}
+body.rv-immersive .rtab{color:rgba(255,255,255,.62)}
+body.rv-immersive .rtab[aria-current="page"]{color:#fff}
+body.rv-immersive .rtab .dot{box-shadow:0 0 0 2px #141418}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
 </style>
 <style id="skinCristal">
@@ -1131,7 +1213,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
             <div class="ratio"><b id="rBar" style="width:0"></b><i id="rRest" style="width:0"></i><u id="rClub" style="width:0"></u><em id="rCafe" style="width:0"></em><s id="rEvent" style="width:0"></s></div>
             <div class="split split3"><span id="sBars">🍺 0 bares</span><span id="sRests">🍽️ 0 restaurantes</span><span id="sCafes"></span><span id="sClubs">💃 0 discotecas</span><span id="sEvents">🎟️ 0 eventos</span></div>
           </div>
-          <div class="stat"><div class="k">Visitas / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
+          <div class="stat"><div class="k">Puntos / semana</div><div class="v" id="sWeek">0</div><div class="s" id="sWeekSub">—</div></div>
           <div class="stat"><div class="k">Gasto medio</div><div class="v" id="sAvg">—</div><div class="s">por visita</div></div>
           <div class="stat wide" id="drinksStat" hidden><div class="k">Bebidas este mes</div><div class="v" id="sDrinks"></div><div class="s" id="sDrinksSub"></div></div>
           <div class="stat wide"><div class="k">Sitio favorito</div><div class="v" id="sTop">—</div><div class="s" id="sTopSub">Añade nombres para verlo</div></div>
@@ -1197,6 +1279,25 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
     <button type="button" class="tab" data-tab="amigos"><i data-ic="grupo"></i><span>Amigos</span><span class="dot" id="amDot"></span></button>
   </div>
 </nav>
+
+<!-- Versión Reels: inicio a pantalla completa (lo pinta reels.js), barra de 4 pestañas y abanico del + -->
+<section id="reelsView" aria-label="Inicio" data-noic></section>
+<div class="rfan-dim" id="rfanDim"></div>
+<div class="rfan" id="rfan" role="menu" aria-label="Crear">
+  <button type="button" class="rfan-opt" style="--k:0" data-rfan="add" role="menuitem"><span class="rfan-lab">Nueva salida</span><span class="rfan-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button type="button" class="rfan-opt" style="--k:1" data-rfan="mom" role="menuitem"><span class="rfan-lab">Subir momento</span><span class="rfan-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
+  <button type="button" class="rfan-opt" style="--k:2" data-rfan="quedar" role="menuitem"><span class="rfan-lab">Quedar con amigos</span><span class="rfan-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span></button>
+  <button type="button" class="rfan-opt" style="--k:3" data-rfan="ticket" role="menuitem"><span class="rfan-lab">Foto del ticket</span><span class="rfan-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z"/><path d="M8.5 8h7M8.5 12h5"/></svg></span></button>
+</div>
+<div class="rbar" id="rbar">
+  <nav class="rtabbar" id="rtabs" aria-label="Secciones"><span class="rtabind" aria-hidden="true"></span>
+    <button type="button" class="rtab" data-rtab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+    <button type="button" class="rtab" data-rtab="explorar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explorar</span></button>
+    <button type="button" class="rtab" data-rtab="quedadas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg><span>Quedadas</span><span class="dot" id="rDot"></span></button>
+    <button type="button" class="rtab" data-rtab="salidas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Mis salidas</span></button>
+  </nav>
+  <button type="button" class="rfab" id="rfab" aria-label="Crear: nueva salida, momento, quedar…" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
 
 <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="galInput" accept="image/*" hidden>
@@ -1334,13 +1435,42 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <div class="food-strip" id="foodStrip"></div>
         </div>
         <details class="more" id="moreBox">
-          <summary><span class="more-t"><b>✨ Más detalles</b><small>Valoración, con quién, reseña y etiquetas · opcional</small></span></summary>
+          <summary><span class="more-t"><b>✨ Más detalles</b><small>Valoración, con quién, hora de vuelta, alcohol y etiquetas · opcional</small></span></summary>
           <div class="more-body">
             <div>
               <span class="label">Valoración</span>
               <div class="stars" id="stars" role="group" aria-label="Valoración">
                 <button type="button" data-star="1" aria-label="1 estrella">★</button><button type="button" data-star="2" aria-label="2 estrellas">★</button><button type="button" data-star="3" aria-label="3 estrellas">★</button><button type="button" data-star="4" aria-label="4 estrellas">★</button><button type="button" data-star="5" aria-label="5 estrellas">★</button>
               </div>
+            </div>
+            <div class="semf" id="semForm">
+              <span class="label" style="margin:0">🚦 Para el semáforo <span style="font-weight:500">(si no lo pones, se supone lo típico)</span></span>
+              <div class="tline"><span class="label">Vuelta</span>
+                <div class="pills" id="semEnd" role="group" aria-label="Hora de vuelta a casa">
+                  <button type="button" data-end="17:00" data-band="0,19" aria-pressed="false">Antes de las 19</button>
+                  <button type="button" data-end="21:30" data-band="19,23" aria-pressed="false">19–23 h</button>
+                  <button type="button" data-end="23:30" data-band="23,24" aria-pressed="false">23–00 h</button>
+                  <button type="button" data-end="01:00" data-band="24,26" aria-pressed="false">00–02 h</button>
+                  <button type="button" data-end="03:30" data-band="26,29" aria-pressed="false">02–05 h</button>
+                  <button type="button" data-end="06:00" data-band="29,99" aria-pressed="false">Más tarde</button>
+                  <input type="time" id="semEndIn" aria-label="Hora exacta de vuelta">
+                </div></div>
+              <div class="tline"><span class="label">Alcohol</span>
+                <div class="pills" id="semAlc" role="group" aria-label="Alcohol">
+                  <button type="button" data-alc="si" aria-pressed="false">🍺 He bebido</button>
+                  <button type="button" data-alc="no" aria-pressed="false">🥤 Sin alcohol</button>
+                </div></div>
+              <div class="tline"><span class="label">Con quién</span>
+                <div class="pills" id="semWho" role="group" aria-label="Con quién fuiste">
+                  <button type="button" data-who="solo" aria-pressed="false">Solo</button>
+                  <button type="button" data-who="pareja" aria-pressed="false">En pareja</button>
+                  <button type="button" data-who="familia" aria-pressed="false">Familia</button>
+                  <button type="button" data-who="grupo" aria-pressed="false">Grupo (3–5)</button>
+                  <button type="button" data-who="grande" aria-pressed="false">Grupo grande (6+)</button>
+                  <button type="button" data-who="trabajo" aria-pressed="false">Trabajo</button>
+                </div></div>
+              <label class="toggle-line"><input type="checkbox" id="semOcc"><span>🎉 Ocasión especial <small style="display:block;font-weight:600;color:var(--muted)">Cumpleaños, boda…: cuenta mucho menos</small></span></label>
+              <p class="sem-prev" id="semPrev"></p>
             </div>
             <div class="field">
               <label for="company">Con quién</label>
@@ -1427,7 +1557,21 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
       </div>
       <div class="set-group">
         <h4>🎨 Apariencia</h4>
-        <span class="label" style="margin:0">Estilo</span>
+        <span class="label" style="margin:0">Versión de la app</span>
+        <div class="segmented" role="group" aria-label="Versión de la app" id="uiSeg" style="grid-template-columns:repeat(2,1fr)">
+          <button type="button" data-ui-opt="clasica">Clásica</button>
+          <button type="button" data-ui-opt="reels">Reels</button>
+        </div>
+        <p class="set-note" id="uiNote">Reels: toca dos veces el icono del centro para pasar a la vista Social.</p>
+        <div id="rviewBox" hidden style="display:grid;gap:8px">
+          <span class="label" style="margin:0">Vista del inicio</span>
+          <div class="segmented" role="group" aria-label="Vista del inicio" id="rviewSeg" style="grid-template-columns:repeat(2,1fr)">
+            <button type="button" data-rview-opt="reels">Reels</button>
+            <button type="button" data-rview-opt="social">Social</button>
+          </div>
+          <p class="set-note">También puedes tocar dos veces el icono de arriba en el Inicio.</p>
+        </div>
+        <span class="label" style="margin:4px 0 0">Estilo</span>
         <div class="segmented" role="group" aria-label="Estilo" id="skinSeg" style="grid-template-columns:repeat(2,1fr)">
           <button type="button" data-skin-opt="clasico">Clásico</button>
           <button type="button" data-skin-opt="cristal">Cristal (iOS)</button>
@@ -1447,6 +1591,20 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
           <button type="button" class="swatch" data-accent-opt="rosa" style="--sw:#FF2D55" aria-label="Rosa"></button>
           <button type="button" class="swatch" data-accent-opt="grafito" style="--sw:#8E8E93" aria-label="Grafito"></button>
         </div>
+      </div>
+      <div class="set-group" id="opGroup">
+        <h4>⭐ Tu opinión</h4>
+        <div><b style="font-size:15px">¿Qué te parece esta versión?</b><p class="set-note" id="opSub" style="margin-top:2px">Tu opinión nos ayuda a decidir qué versión se queda.</p></div>
+        <div class="stars op-stars" id="opStars" role="group" aria-label="Valoración de la versión">
+          <button type="button" data-op="1" aria-label="1 estrella">★</button><button type="button" data-op="2" aria-label="2 estrellas">★</button><button type="button" data-op="3" aria-label="3 estrellas">★</button><button type="button" data-op="4" aria-label="4 estrellas">★</button><button type="button" data-op="5" aria-label="5 estrellas">★</button>
+        </div>
+        <label style="display:grid;gap:6px"><span class="set-note" style="font-weight:700;color:var(--text)">¿Qué mejorarías? <span style="font-weight:500;color:var(--muted)">(opcional)</span></span>
+          <textarea class="input op-txt" id="opTxt" maxlength="500" rows="3" placeholder="Cuéntanos qué cambiarías"></textarea></label>
+        <button type="button" class="btn primary" id="opSend">Enviar opinión</button>
+      </div>
+      <div class="set-group" id="opAdmin" hidden>
+        <h4>📊 Opiniones de las versiones <span class="adm-tag">ADMIN</span></h4>
+        <div id="opAdminBody" style="display:grid;gap:8px"><p class="set-note">Cargando…</p></div>
       </div>
       <div class="set-group">
         <h4>🏷️ Icono de la app</h4>
@@ -1492,9 +1650,12 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
       </div>
       <div class="set-group">
         <h4>🚦 Reglas del veredicto</h4>
-        <div class="set-row"><span><i class="dot" style="background:var(--green)"></i> Verde</span><span class="set-note">menos de 1 visita/semana</span></div>
-        <div class="set-row"><span><i class="dot" style="background:var(--amber)"></i> Ámbar</span><span class="set-note">entre 1 y 3 visitas/semana</span></div>
-        <div class="set-row"><span><i class="dot" style="background:var(--red)"></i> Rojo</span><span class="set-note">más de 3 visitas/semana</span></div>
+        <p class="set-note">Cada salida suma de 0,2 a 1,5 puntos según el tipo, la hora de vuelta, lo que dura, el sueño que te queda si al día siguiente se trabaja, con quién vas, el alcohol (en UBE), lo que gastas y si encadenas noches. El límite es 3 puntos por semana (2,7 si la anterior fue roja).</p>
+        <div class="set-row"><span><i class="dot" style="background:var(--green)"></i> Vas bien</span><span class="set-note">hasta 2 puntos/semana</span></div>
+        <div class="set-row"><span><i class="dot" style="background:var(--amber)"></i> Al límite</span><span class="set-note">hasta 3 puntos/semana</span></div>
+        <div class="set-row"><span><i class="dot" style="background:var(--red)"></i> Te has pasado</span><span class="set-note">hasta 4 puntos/semana</span></div>
+        <div class="set-row"><span><i class="dot maroon-dot"></i> Desatada</span><span class="set-note">más de 4 puntos/semana</span></div>
+        <div class="set-row"><span>🍺 Alcohol</span><span class="set-note">caña, cerveza o vino 1 UBE · cóctel 1,5 · cubata 2 · aviso por encima de 14 a la semana</span></div>
         <div class="set-row"><span>🍺 Límite en bares</span><span class="set-note">100 € al mes</span></div>
         <div class="set-row"><span>🍽️ Límite en restaurantes</span><span class="set-note">250 € al mes</span></div>
         <div class="set-row"><span>💃 Límite en discotecas</span><span class="set-note">100 € al mes</span></div>
@@ -1588,7 +1749,7 @@ const SUPA_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dis
 const CFG = window.BAROMETRO_CONFIG || {};
 const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-let sb = null, userId = null, userEmail = '', isAdmin = false;
+let sb = null, userId = null, userEmail = '', isAdmin = false, userName = '';
 const stateKey = () => userId ? `barometro:u:${userId}` : LOCAL_KEY;
 const queueKey = () => `barometro:q:${userId}`;
 const photoPath = id => `${userId}/${id}.jpg`;
@@ -1754,9 +1915,99 @@ function cleanDrinks(o) {
   return out;
 }
 const cleanType = x => TYPE_KEYS.includes(x) ? x : 'bar';
-// Para el semáforo, una cafetería cuenta como media salida y una discoteca como dos
-const visitWeight = v => v.type === 'cafe' ? 0.5 : v.type === 'club' ? 2 : 1;
-const weightOf = vs => vs.reduce((a, v) => a + visitWeight(v), 0);
+/* ---------- Semáforo (v7) ----------
+   Cada salida vale entre 0,2 y 1,5 puntos: base del tipo × hora de vuelta × duración × sueño (si al día siguiente se trabaja)
+   × compañía × descanso × ocasión (× sin alcohol), más alcohol en UBE, gasto de más y noches seguidas.
+   Límite semanal 3 (2,7 si la semana anterior fue roja): verde ≤ 2 · ámbar ≤ 3 · rojo ≤ 4 · granate («Desatada») > 4.
+   Si faltan datos se supone lo típico del tipo (hora de vuelta, duración y alcohol). Misma fórmula que el simulador. */
+const SEM = Object.freeze({
+  base: { cafe: 0.25, rest: 0.5, bar: 0.6, event: 0.7, club: 1 },
+  hora: [[14, 0.6], [19, 0.7], [23, 0.9], [24, 1.25], [26, 1.7], [29, 2.1], [99, 2.4]], // hora de vuelta (las de madrugada, +24)
+  dur: [[1, 0.85], [2, 1], [4, 1.1], [99, 1.2]],                                    // horas
+  sueno: [[4, 1.5], [6, 1.3], [7, 1.1], [99, 1]],                                   // horas de sueño hasta las 7:30, si mañana se trabaja
+  who: { solo: 0.95, pareja: 0.75, grupo: 1, grande: 1.1, familia: 0.4, trabajo: 0.85 },
+  // UBE por bebida (claves de DRINKS): caña, cerveza o vino 1 · cóctel 1,5 · cubata o copa 2 · chupito 1
+  ube: { b25: 1, b33: 1, b50: 1, tinto: 1, blanco: 1, coctel: 1.5, cubata: 2, copa: 2, chupito: 1 },
+  defEnd: { cafe: '11:00', bar: '22:00', rest: '23:00', event: '23:30', club: '04:00' },
+  defDur: { cafe: 0.75, bar: 2, rest: 2, event: 3, club: 4 },
+  estimado: { cafe: 0, bar: 1.5, rest: 1, event: 1.5, club: 2.5 },                   // UBE si no se apunta el alcohol
+  habitual: { cafe: 4, bar: 15, rest: 30, event: 30, club: 25 },                     // € habituales por tipo
+  sinAlcHora: 23, porUBE: 0.12, atracon: 6, atraconExtra: 0.25, sinAlcohol: 0.7, ubeSemana: 14, ocasionAlc: 0.6,
+  gastoPor: 200, gastoMax: 0.2, seguida2: 0.05, seguida3: 0.15, descansoDias: 3, descanso: 0.85,
+  ocasion: 0.4, ocasionMax: 1, rojaAntes: -0.3, limit: 3, pmin: 0.2, pmax: 1.5, wakeW: 7.5
+});
+const SEM_WHO = ['solo', 'pareja', 'familia', 'grupo', 'grande', 'trabajo'];
+const SEM_LV = [
+  { cls: 'green', label: 'Vas bien', color: '#34D399', emoji: '💪', ic: 'verde', msg: 'Vas bien, sigue así 💪' },
+  { cls: 'amber', label: 'Al límite', color: '#FBBF24', emoji: '⚠️', ic: 'ambar', msg: 'Al límite: hay que controlarlo ⚠️' },
+  { cls: 'red', label: 'Te has pasado', color: '#F87171', emoji: '🚨', ic: 'rojo', msg: 'Te has pasado del límite 🚨' },
+  { cls: 'maroon', label: 'Desatada', color: '#B91C1C', emoji: '🚨', ic: 'rojo', msg: 'Desatada: modo adicto activado 🚨' }
+];
+const semLevel = (w, L = SEM.limit) => w <= L * 2 / 3 + 1e-9 ? 0 : w <= L + 1e-9 ? 1 : w <= L * 4 / 3 + 1e-9 ? 2 : 3;
+const semHrs = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return null; const x = +m[1] + +m[2] / 60; return x < 8 ? x + 24 : x; };
+const semBand = (arr, x) => arr.find(a => x < a[0]) || arr[arr.length - 1];
+const MOMENT_FROM = { manana: 10, mediodia: 14, tarde: 18.5, noche: 21.5 }; // hora típica de llegada según el momento
+// Hora de vuelta: la apuntada; si no, se deduce del momento y la duración (visitas antiguas); si no, la típica del tipo
+function semEnd(v) {
+  const e = semHrs(v.endTime); if (e != null) return e;
+  if (v.moment && MOMENT_FROM[v.moment] != null) {
+    const from = v.moment === 'noche' && v.type === 'club' ? 24 : MOMENT_FROM[v.moment];
+    return Math.min(31, from + (v.duration ? v.duration / 60 : SEM.defDur[v.type]));
+  }
+  return semHrs(SEM.defEnd[v.type]);
+}
+// Compañía: la elegida; si no, la que dicen las etiquetas; si no, «no lo digo» (×1)
+function semWho(v) { if (v.who) return v.who; const t = v.tags || []; return t.includes('Familia') ? 'familia' : t.includes('Trabajo') ? 'trabajo' : t.includes('Cita') ? 'pareja' : 'nd'; }
+const semOcc = v => v.occasion === true || (v.occasion == null && (v.tags || []).some(t => t === 'Cumpleaños' || t === 'Celebración'));
+const drinksUbe = dr => Object.keys(dr || {}).reduce((a, k) => a + (SEM.ube[k] || 0) * (+dr[k] || 0), 0);
+// Alcohol: lo apuntado manda; «sin alcohol» es 0; sin apuntar (o «he bebido» sin contar), lo típico del tipo
+function visitAlc(v) {
+  const u = drinksUbe(v.drinks);
+  if (u > 0) return { ube: u, mode: 'si' };
+  if (v.alc === 'no') return { ube: 0, mode: 'no' };
+  return { ube: SEM.estimado[v.type] || 0, mode: 'na' };
+}
+const addDaysYmd = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+function semIndex(list = state.visits) { const arr = [...new Set(list.map(v => v.date))].sort(); return { arr, set: new Set(arr) }; }
+function semCtx(date, ix) {
+  let k = 1; while (ix.set.has(addDaysYmd(date, -k))) k++;
+  let lo = 0, hi = ix.arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (ix.arr[mid] < date) lo = mid + 1; else hi = mid; }
+  const prev = lo > 0 ? ix.arr[lo - 1] : null;
+  return { streak: k, rest: prev != null && Math.round((parseYmd(date) - parseYmd(prev)) / 864e5) >= SEM.descansoDias };
+}
+function visitPoints(v, ctx = { streak: 1, rest: false }) {
+  const t = TYPE_KEYS.includes(v.type) ? v.type : 'bar', end = semEnd(v), dur = v.duration ? v.duration / 60 : SEM.defDur[t];
+  let f = SEM.base[t] * semBand(SEM.hora, end)[1] * semBand(SEM.dur, dur)[1];
+  const dow = parseYmd(v.date).getDay();
+  if (dow <= 4) f *= semBand(SEM.sueno, Math.max(0, SEM.wakeW + 24 - end))[1]; // de domingo a jueves: al día siguiente se trabaja
+  f *= SEM.who[semWho(v)] || 1;
+  if (ctx.rest) f *= SEM.descanso;
+  const a = visitAlc(v);
+  if (a.mode === 'no' && end < SEM.sinAlcHora) f *= SEM.sinAlcohol;
+  let alc = a.ube * SEM.porUBE; if (a.ube >= SEM.atracon) alc += SEM.atraconExtra;
+  const occ = semOcc(v);
+  if (occ) { f *= SEM.ocasion; alc *= SEM.ocasionAlc; }
+  f += alc;
+  const g = Math.min(SEM.gastoMax, Math.max(0, ((+v.amount || 0) - SEM.habitual[t]) / SEM.gastoPor)); if (g > 0.004) f += g;
+  if (!occ) f += ctx.streak >= 3 ? SEM.seguida3 : ctx.streak === 2 ? SEM.seguida2 : 0;
+  if (occ && f > SEM.ocasionMax) f = SEM.ocasionMax;
+  return Math.max(SEM.pmin, Math.min(SEM.pmax, f));
+}
+const semPoints = (vs, ix = semIndex()) => vs.reduce((a, v) => a + visitPoints(v, semCtx(v.date, ix)), 0);
+const semNum = n => fmtNum(round2(n), 2).replace(/,?0+$/, '');
+function semWeekRaw(start, ix, upTo) {
+  const end = addDaysYmd(start, 6), lim = upTo && upTo < end ? upTo : end;
+  const vs = state.visits.filter(v => v.date >= start && v.date <= lim);
+  let w = 0, ube = 0, est = false;
+  for (const v of vs) { w += visitPoints(v, semCtx(v.date, ix)); const a = visitAlc(v); ube += a.ube; if (a.mode === 'na' && a.ube) est = true; }
+  return { vs, w, ube, est };
+}
+// La semana (de lunes a domingo) con el límite ajustado por la anterior
+function semWeek(start = weekStartYmd()) {
+  const ix = semIndex(), cur = semWeekRaw(start, ix, todayYmd()), prev = semWeekRaw(addDaysYmd(start, -7), ix);
+  const limit = round2(SEM.limit + (prev.w > SEM.limit + 1e-9 ? SEM.rojaAntes : 0));
+  return { ...cur, n: cur.vs.length, spent: sum(cur.vs), limit, level: semLevel(cur.w, limit) };
+}
 const zeroTypes = () => Object.fromEntries(TYPE_KEYS.map(k => [k, 0]));
 const topType = types => TYPE_KEYS.reduce((a, b) => ((types[b] || 0) > (types[a] || 0) ? b : a), 'bar');
 const osmType = am => /nightclub/.test(am || '') ? 'club' : /restaurant|fast_food|food_court/.test(am || '') ? 'rest' : 'bar';
@@ -1831,7 +2082,11 @@ function sanitizeVisit(v) {
     duration: +v.duration > 0 && +v.duration <= 1440 ? Math.round(+v.duration) : null,
     pending: !!v.pending,
     friends: Array.isArray(v.friends) ? v.friends.filter(f => f && UUID_RE.test(String(f.id))).slice(0, 20).map(f => ({ id: String(f.id), u: String(f.u || '').slice(0, 20), ...(f.o ? { o: 1 } : {}), ...(f.inv ? { inv: 1 } : {}) })) : [],
-    outingId: v.outingId && UUID_RE.test(String(v.outingId)) ? String(v.outingId) : null
+    outingId: v.outingId && UUID_RE.test(String(v.outingId)) ? String(v.outingId) : null,
+    endTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v.endTime || '')) ? String(v.endTime) : null,
+    alc: ['si', 'no'].includes(v.alc) ? v.alc : null,
+    who: SEM_WHO.includes(v.who) ? v.who : null,
+    occasion: v.occasion === true ? true : v.occasion === false ? false : null
   };
 }
 function sanitizePlace(p) {
@@ -2113,7 +2368,7 @@ function monthStats(y, m) {
   const bars = vs.filter(v => v.type === 'bar').length, clubs = vs.filter(v => v.type === 'club').length, events = vs.filter(v => v.type === 'event').length, cafes = vs.filter(v => v.type === 'cafe').length;
   const elapsedDays = isFuture ? 0 : isCurrent ? now.getDate() : daysIn(y, m);
   const weeks = Math.max(1, elapsedDays / 7);
-  const perWeek = elapsedDays ? weightOf(vs) / weeks : 0;
+  const perWeek = elapsedDays ? semPoints(vs) / weeks : 0; // puntos del semáforo por semana, de media
   // Sitio más visitado
   const pm = new Map();
   vs.forEach(v => { if (!v.place) return; const k = norm(v.place); const e = pm.get(k) || { name: v.place, n: 0, total: 0 }; e.n++; e.total += v.amount; pm.set(k, e); });
@@ -2126,11 +2381,9 @@ function monthStats(y, m) {
            prev: { total: sum(pv), count: pv.length, month: MONTHS[pM], samePeriod: isCurrent } };
 }
 function verdictFor(st) {
-  const s = RULES;
-  if (st.isFuture) return { cls: 'neutral', emoji: '🗓️', ic: IC.calendario, label: 'Próximamente', msg: 'Este mes aún no ha empezado' };
-  if (st.perWeek < s.greenMax) return { cls: 'green', emoji: '💪', ic: IC.verde, label: 'Verde', msg: 'Muy bien, sigue así 💪' };
-  if (st.perWeek <= s.redMin) return { cls: 'amber', emoji: '⚠️', ic: IC.ambar, label: 'Ámbar', msg: 'Ojo, hay que controlarlo ⚠️' };
-  return { cls: 'red', emoji: '🚨', ic: IC.rojo, label: 'Rojo', msg: 'Modo adicto activado 🚨' };
+  if (st.isFuture) return { cls: 'neutral', emoji: '🗓️', ic: IC.calendario, label: 'Próximamente', msg: 'Este mes aún no ha empezado', level: -1 };
+  const level = semLevel(st.perWeek), L = SEM_LV[level];
+  return { cls: L.cls, emoji: L.emoji, ic: IC[L.ic], label: L.label, msg: L.msg, level };
 }
 
 /* =========================================================
@@ -2223,8 +2476,8 @@ function renderSummary() {
   $('#sDrinksSub').textContent = [dt.beers ? `${fmtNum(dt.cl / 100, 1)} L de cerveza` : '', dt.tinto ? `${dt.tinto} de tinto` : '', dt.blanco ? `${dt.blanco} de blanco` : '', dt.coctel ? `${dt.coctel} ${dt.coctel === 1 ? 'cóctel' : 'cócteles'}` : '', dt.cubata ? `${dt.cubata} ${dt.cubata === 1 ? 'cubata' : 'cubatas'}` : ''].filter(Boolean).join(' · ');
   $('#sBars').textContent = `🍺 ${st.bars} ${st.bars === 1 ? 'bar' : 'bares'}`;
   $('#sRests').textContent = `🍽️ ${st.rests} ${st.rests === 1 ? 'restaurante' : 'restaurantes'}`;
-  $('#sWeek').textContent = st.isFuture ? '—' : perWk(st.perWeek);
-  $('#sWeekSub').textContent = st.isFuture ? 'mes futuro' : st.isCurrent ? `en ${dec1(st.elapsedDays / 7)} semanas` : `en ${dec1(st.elapsedDays / 7)} semanas`;
+  $('#sWeek').textContent = st.isFuture ? '—' : semNum(st.perWeek);
+  $('#sWeekSub').textContent = st.isFuture ? 'mes futuro' : `de 3 · media en ${dec1(st.elapsedDays / 7)} semanas`;
   $('#sAvg').textContent = st.count ? eur(st.total / st.count) : '—';
   if (st.top) {
     $('#sTop').textContent = st.top.name;
@@ -2253,7 +2506,7 @@ function renderSummary() {
   el.className = 'card verdict ' + v.cls;
   el.innerHTML = `<div class="v-row"><div class="v-emoji">${v.ic}</div><div>
       <div class="v-label">Veredicto · ${v.label}</div><div class="v-msg">${v.msg.replace(/\s*[^\p{L}\s,.]+$/u, '')}</div>
-      <div class="v-sub">${st.isFuture ? '' : `${perWk(st.perWeek)} por semana · verde &lt; ${RULES.greenMax}, rojo &gt; ${RULES.redMin} · cafetería cuenta ½ y discoteca 2`}</div>
+      <div class="v-sub">${st.isFuture ? '' : `${semNum(st.perWeek)} puntos por semana de media, de 3 · vas bien hasta 2, te pasas por encima de 3 · cuenta el tipo, la hora de vuelta y el alcohol`}</div>
     </div></div>
     ${overList.map(o => `<div class="alert">💸<div>Límite de ${TYPE_PLURAL[o.t]} superado
       <span>${eur(o.spent)} este mes, ${eur(o.spent - o.lim)} por encima de los ${eur(o.lim)}.</span></div></div>`).join('')}
@@ -2262,10 +2515,10 @@ function renderSummary() {
 
   // Meta compacta bajo el título del mes (visible arriba en móvil)
   $('#monthMeta').innerHTML = `<span>${st.count} ${st.count === 1 ? 'visita' : 'visitas'} · ${eur(st.total)}</span>` +
-    (st.isFuture ? '' : `<span class="pill ${v.cls}">${v.ic} ${perWk(st.perWeek)}/sem</span>`) +
+    (st.isFuture ? '' : `<span class="pill ${v.cls}">${v.ic} ${semNum(st.perWeek)} de 3/sem</span>`) +
     (over ? '<span class="pill red">💸 límite</span>' : '');
 }
-function render(dir = 0, popKey = null) { renderCalendar(dir, popKey); renderSummary(); renderExtras(); renderUsuals(); }
+function render(dir = 0, popKey = null) { renderCalendar(dir, popKey); renderSummary(); renderExtras(); renderUsuals(); semNotify(); }
 
 function changeMonth(delta) {
   let m = view.m + delta, y = view.y;
@@ -2317,7 +2570,8 @@ $$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.c
    Modal del día: lista + formulario
    ========================================================= */
 const form = { food: [], id: null, date: null, type: 'bar', photo: null, hadPhoto: false, removePhoto: false, touched: {}, ocrToken: 0,
-  people: 1, split: null, items: [], fixedShare: 0, rating: null, tags: [], nearPick: null, nearList: [], moment: null, duration: null, autoDuration: null };
+  people: 1, split: null, items: [], fixedShare: 0, rating: null, tags: [], nearPick: null, nearList: [], moment: null, duration: null, autoDuration: null,
+  endTime: null, alc: null, who: null, occasion: null };
 const amountEl = $('#amount'), placeEl = $('#place'), noteEl = $('#note'), dateEl = $('#date');
 
 function openDay(key, { focus = true } = {}) {
@@ -2683,6 +2937,7 @@ function openSettings() {
   }
   renderPushUI(); loadPrefs();
   $('#adminGroup').hidden = !isAdmin;
+  renderOpinion(); loadOpinion(); loadVersionStats();
   openModal(settingsModal);
 }
 $('#settingsBtn').addEventListener('click', () => { openSettings(); renderLockUI(); });
@@ -2779,15 +3034,30 @@ const toRow = v => ({
   has_photo: !!v.hasPhoto, created_at: new Date(v.createdAt).toISOString(), updated_at: new Date().toISOString(),
   total: v.total, people: v.people || 1, split_mode: v.split, place_id: v.placeId, rating: v.rating, company: v.company || '',
   tags: v.tags || [], moment: v.moment, duration_min: v.duration, pending: !!v.pending, food_photos: v.foodPhotos || [], debts: v.debts || [], drinks: v.drinks || {},
-  friends: v.friends || [], outing_id: v.outingId || null
+  friends: v.friends || [], outing_id: v.outingId || null,
+  ...(semCol() ? { sem: semToJson(v) } : {})
 });
+// Datos del semáforo en la columna jsonb «sem» de visits: { end, alc, who, occ }
+function semToJson(v) { const o = {}; if (v.endTime) o.end = v.endTime; if (v.alc) o.alc = v.alc; if (v.who) o.who = v.who; if (v.occasion != null) o.occ = v.occasion; return o; }
+// Si la base de datos aún no tiene la columna (SQL sin aplicar), se sigue sincronizando sin ella y esos datos se quedan en el móvil
+const SEMCOL_KEY = 'barometro:nosemcol';
+let semColOff = (() => { try { return +localStorage.getItem(SEMCOL_KEY) > Date.now() - 6 * 3600e3; } catch (e) { return false; } })();
+const semCol = () => !semColOff;
+const isSemColError = e => /\bsem\b/.test(String(e && e.message || '')) && /column|schema/i.test(String(e && e.message || ''));
+function dropSemCol() { semColOff = true; try { localStorage.setItem(SEMCOL_KEY, String(Date.now())); } catch (e) {} }
 const fromRow = r => sanitizeVisit({
   id: r.id, date: r.date, type: r.type, amount: +r.amount, place: r.place, note: r.note,
   hasPhoto: r.has_photo, createdAt: Date.parse(r.created_at) || Date.now(),
   total: r.total == null ? null : +r.total, people: r.people, split: r.split_mode, placeId: r.place_id, rating: r.rating,
   company: r.company, tags: r.tags, moment: r.moment, duration: r.duration_min, pending: r.pending, foodPhotos: r.food_photos, debts: r.debts, drinks: r.drinks,
-  friends: r.friends, outingId: r.outing_id
+  friends: r.friends, outingId: r.outing_id,
+  ...semFromRow(r)
 });
+function semFromRow(r) {
+  if (r.sem && typeof r.sem === 'object') return { endTime: r.sem.end, alc: r.sem.alc, who: r.sem.who, occasion: r.sem.occ };
+  const old = r.sem === undefined ? state.visits.find(v => v.id === String(r.id)) : null; // sin la columna: se conserva lo local
+  return old ? { endTime: old.endTime, alc: old.alc, who: old.who, occasion: old.occasion } : {};
+}
 const placeToRow = p => ({ id: p.id, user_id: userId, name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '',
   osm_id: p.osmId, favorite: !!p.favorite, want: !!p.want, note: p.note || '', created_at: new Date(p.createdAt).toISOString(), updated_at: new Date().toISOString(),
   want_aud: p.wantAud || 'yo', want_who: p.wantWho || [] });
@@ -2804,7 +3074,7 @@ const isFatal = e => [400, 403, 404, 409, 413, 415, 422].includes(e && e.status)
 async function runOp(op) {
   const S = sb.storage.from('tickets');
   switch (op.kind) {
-    case 'upsert': return chk(sb.from('visits').upsert(toRow(op.v)));
+    case 'upsert': try { return await chk(sb.from('visits').upsert(toRow(op.v))); } catch (e) { if (!semCol() || !isSemColError(e)) throw e; dropSemCol(); return chk(sb.from('visits').upsert(toRow(op.v))); }
     case 'delete':
       await chk(sb.from('visits').delete().eq('id', op.id));
       await S.remove([photoPath(op.id)]).catch(() => {});
@@ -2898,7 +3168,8 @@ function syncUI(mode) {
 // Descarga los datos de la nube (fuente de verdad) cuando no hay cambios locales pendientes
 // Descarga de la nube. Normalmente solo lo que cambió desde la última vez (y lo que se borró en otro móvil);
 // la primera vez, si hace mucho que no se sincroniza o una vez por semana, se descarga todo.
-const VCOLS = 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id,updated_at';
+const VCOLS0 = 'id,date,type,amount,place,note,has_photo,created_at,total,people,split_mode,place_id,rating,company,tags,moment,duration_min,pending,food_photos,debts,drinks,friends,outing_id,updated_at';
+const vcols = () => semCol() ? VCOLS0 + ',sem' : VCOLS0;
 const PCOLS = 'id,name,type,lat,lon,address,osm_id,favorite,want,note,created_at,want_aud,want_who,updated_at';
 const SYNC_OVERLAP = 2 * 60e3;          // se repasan 2 min hacia atrás: cambios que tardaron en confirmarse
 const SYNC_FULL_EVERY = 7 * 864e5;     // red de seguridad: todo una vez por semana
@@ -2923,7 +3194,7 @@ async function pull({ full = false } = {}) {
       return rows;
     };
     const [rows, prows, nrows, drows] = await Promise.all([
-      all('visits', VCOLS), all('places', PCOLS), all('day_notes', 'date,note,updated_at'),
+      all('visits', vcols()).catch(e => { if (!semCol() || !isSemColError(e)) throw e; dropSemCol(); return all('visits', VCOLS0); }), all('places', PCOLS), all('day_notes', 'date,note,updated_at'),
       since ? all('sync_deleted', 'tbl,row_key,deleted_at', 'deleted_at').catch(() => null) : Promise.resolve([])
     ]);
     if (owner !== userId || ver !== localVersion || sync.queue.length) return;
@@ -3120,16 +3391,16 @@ async function maybeMigrate() {
 
 async function startSession(user, { offline = false } = {}) {
   if (!user || userId === user.id) { hideAuth(); return; }
-  userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin';
+  userId = user.id; userEmail = user.email || ''; isAdmin = user.app_metadata?.role === 'admin'; userName = user.user_metadata?.username || '';
   userSince = /^\d{4}-\d{2}-\d{2}/.test(user.created_at || '') ? ymd(new Date(user.created_at)) : null; // día local, no el de UTC
   if (userSince) try { localStorage.setItem('barometro:since:' + userId, userSince); } catch (e) {}
-  try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail })); } catch (e) {}
+  try { localStorage.setItem('barometro:lastUser', JSON.stringify({ id: userId, email: userEmail, user_metadata: { username: userName }, app_metadata: isAdmin ? { role: 'admin' } : {} })); } catch (e) {}
   state = loadState(); sync.load(); linkPlaces();
-  hideAuth(); render(); syncUI(); renderPushUI(); handleDeepLink(); loadAmigos();
+  hideAuth(); render(); syncUI(); renderPushUI(); applyUi(); handleDeepLink(); loadAmigos();
   if (offline) return;
   await maybeMigrate();
   await syncNow();
-  reportPresence();
+  reportPresence(); reportVersionUsage();
 }
 // Cierra la sesión en este dispositivo aunque no haya red (supabase-js no borra el token si no puede refrescarlo)
 async function signOutHere() {
@@ -3150,10 +3421,11 @@ async function endSession({ keepPending = false } = {}) {
     localStorage.removeItem(syncCurKey()); localStorage.removeItem('barometro:lastUser');
     try { // datos de Amigos (también de otras personas), última ubicación y marcas de esta cuenta
       Object.keys(localStorage).filter(k => (k.startsWith('barometro:amigos:') && k.endsWith(':' + u) && !(keep && k === 'barometro:amigos:outq:' + u))
-        || k === 'barometro:since:' + u || k.startsWith('barometro:seen:' + u) || k === 'barometro:tours:' + u || k === 'barometro:lastPos' || k === 'barometro:area').forEach(k => localStorage.removeItem(k));
+        || k === 'barometro:since:' + u || k.startsWith('barometro:seen:' + u) || k.startsWith('barometro:op:' + u) || k === 'barometro:tours:' + u || k === 'barometro:lastPos' || k === 'barometro:area').forEach(k => localStorage.removeItem(k));
     } catch (e) {}
     lastPos = null; areaCache = null; nearbyCache = null;
-    userId = null; userEmail = ''; isAdmin = false; $('#adminGroup').hidden = true; sync.queue = []; clearTimeout(sync.timer);
+    userId = null; userEmail = ''; isAdmin = false; userName = ''; $('#adminGroup').hidden = true; $('#opAdmin').hidden = true; sync.queue = []; clearTimeout(sync.timer);
+    applyUi();
     state = emptyState();
     dayNoteEl.value = ''; // que cerrar la hoja del día no guarde su nota fuera de la cuenta
     [...openStack].forEach(m => m === viewer ? closeViewer() : closeModal(m));
@@ -3752,6 +4024,38 @@ $('#people').addEventListener('click', e => {
 amountEl.addEventListener('input', renderShare);
 $('.chips.quick').addEventListener('click', () => setTimeout(renderShare, 0));
 
+/* ---------- Más detalles: datos del semáforo (hora de vuelta, alcohol, compañía y ocasión) ---------- */
+function formSemVisit() {
+  return { id: form.id || '_form', date: /^\d{4}-\d{2}-\d{2}$/.test(dateEl.value) ? dateEl.value : (form.date || todayYmd()), type: form.type, amount: parseAmount(amountEl.value) || 0,
+    moment: form.moment, duration: form.duration, drinks: form.drinks || {}, tags: form.tags || [], endTime: form.endTime, alc: form.alc, who: form.who, occasion: form.occasion };
+}
+function renderSemForm() {
+  if (!$('#semForm')) return;
+  const end = semHrs(form.endTime);
+  $$('#semEnd [data-end]').forEach(b => { const [a, z] = b.dataset.band.split(',').map(Number); b.setAttribute('aria-pressed', String(end != null && end >= a && end < z)); });
+  if ($('#semEndIn').value !== (form.endTime || '')) $('#semEndIn').value = form.endTime || '';
+  const hasDrinks = drinksUbe(form.drinks) > 0;
+  $$('#semAlc [data-alc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.alc === (hasDrinks ? 'si' : form.alc))));
+  $$('#semWho [data-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.who === form.who)));
+  $('#semOcc').checked = semOcc(formSemVisit());
+  try {
+    const v = formSemVisit(), ix = semIndex(state.visits.filter(x => x.id !== form.id).concat([v])), p = visitPoints(v, semCtx(v.date, ix)), a = visitAlc(v);
+    $('#semPrev').innerHTML = `Esta salida suma <b>${semNum(p)}</b> ${p === 1 ? 'punto' : 'puntos'} al semáforo · ${a.mode === 'no' ? 'sin alcohol' : semNum(a.ube) + ' UBE' + (a.mode === 'na' && a.ube ? ' (lo típico)' : '')}`;
+  } catch (e) { $('#semPrev').textContent = ''; }
+}
+$('#semEnd').addEventListener('click', e => { const b = e.target.closest('[data-end]'); if (!b) return; form.endTime = b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.end; renderSemForm(); });
+$('#semEndIn').addEventListener('change', e => { form.endTime = /^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : null; renderSemForm(); });
+$('#semAlc').addEventListener('click', e => {
+  const b = e.target.closest('[data-alc]'); if (!b) return;
+  if (b.dataset.alc === 'no' && drinksUbe(form.drinks) > 0) { toast('Quita antes las bebidas apuntadas'); return; }
+  form.alc = form.alc === b.dataset.alc ? null : b.dataset.alc; renderSemForm();
+});
+$('#semWho').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; form.who = form.who === b.dataset.who ? null : b.dataset.who; renderSemForm(); });
+$('#semOcc').addEventListener('change', e => { form.occasion = e.target.checked; renderSemForm(); });
+['#drinks', '#tagChips', '#durations', '#moments', '.seg'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('click', () => setTimeout(renderSemForm, 0)); });
+amountEl.addEventListener('input', () => { clearTimeout(renderSemForm.t); renderSemForm.t = setTimeout(renderSemForm, 250); });
+dateEl.addEventListener('change', () => setTimeout(renderSemForm, 0));
+
 /* ---------- Más detalles: valoración, con quién, etiquetas ---------- */
 function renderStars() { $$('#stars [data-star]').forEach(b => b.classList.toggle('on', form.rating != null && +b.dataset.star <= form.rating)); }
 $('#stars').addEventListener('click', e => {
@@ -3787,8 +4091,9 @@ $('#companySugg').addEventListener('click', e => { const b = e.target.closest('[
 
 function resetFormExtras() {
   Object.assign(form, { people: 1, split: null, items: [], fixedShare: 0, rating: null, tags: [], nearPick: null, nearList: [],
-                        moment: form.date === todayYmd() ? momentFor() : null, duration: null, autoDuration: null, drinks: {} });
-  renderFormDrinks();
+                        moment: form.date === todayYmd() ? momentFor() : null, duration: null, autoDuration: null, drinks: {},
+                        endTime: null, alc: null, who: null, occasion: null });
+  renderFormDrinks(); renderSemForm();
   renderTiming();
   companyEl.value = '';
   form.fav = null; renderMapSugg(null); setTimeout(warmArea, 300); resetFood();
@@ -3800,7 +4105,8 @@ function resetFormExtras() {
 function loadFormExtras(v, openDetails) {
   amountEl.value = v.pending ? '' : amountToInput(v.total || v.amount);
   Object.assign(form, { people: v.people || 1, split: v.split === 'items' ? 'fixed' : v.split === 'guest' ? 'guest' : null, fixedShare: v.split === 'items' ? v.amount : 0,
-                        rating: v.rating, tags: [...(v.tags || [])], moment: v.moment, duration: v.duration, autoDuration: null, drinks: { ...(v.drinks || {}) } });
+                        rating: v.rating, tags: [...(v.tags || [])], moment: v.moment, duration: v.duration, autoDuration: null, drinks: { ...(v.drinks || {}) },
+                        endTime: v.endTime || null, alc: v.alc || null, who: v.who || null, occasion: v.occasion ?? null });
   renderFormDrinks();
   // Visita apuntada al llegar ("Estoy aquí"): al completarla hoy se calcula cuánto tiempo has estado
   if (v.pending && !v.duration && v.date === todayYmd()) {
@@ -3813,8 +4119,8 @@ function loadFormExtras(v, openDetails) {
   form.debts = (v.debts || []).map(d => ({ ...d })); form.paidAll = form.debts.length > 0;
   form.friends = (v.friends || []).map(f => ({ ...f })); form.amSplit = v.friends && v.friends.length && !v.total && v.people > 1 ? 'each' : v.split === 'items' ? 'items' : 'equal'; form.board = null;
   form.payer = v.split === 'treat' ? 'treat' : (v.debts || []).length ? 'me' : 'each'; form.invBy = ((v.friends || []).find(f => f.inv) || {}).id || null;
-  $('#moreBox').open = !!(openDetails || v.rating || v.company || v.note || (v.tags && v.tags.length));
-  renderStars(); renderTagChips(); renderCompanySugg(); renderShare();
+  $('#moreBox').open = !!(openDetails || v.rating || v.company || v.note || (v.tags && v.tags.length) || v.endTime || v.alc || v.who || v.occasion != null);
+  renderStars(); renderTagChips(); renderCompanySugg(); renderShare(); renderSemForm();
 }
 function formExtras(share, type) {
   const name = placeEl.value.trim().slice(0, 60);
@@ -3825,7 +4131,8 @@ function formExtras(share, type) {
   if (placeId) { const pl = placeById(placeId); if (pl && pl.want) { pl.want = false; sync.push({ kind: 'placeUpsert', p: { ...pl } }); form.wantDone = pl.name; } }
   return { total: share.total, people: share.people, split: share.split, placeId, rating: form.rating,
            company: companyEl.value.trim().slice(0, 80), tags: [...form.tags], moment: form.moment, duration: form.duration,
-           debts: share.split === 'guest' || share.split === 'treat' ? [] : formDebts(), drinks: cleanDrinks(form.drinks), friends: (form.friends || []).map(f => ({ id: f.id, u: f.u, ...(f.o ? { o: 1 } : {}), ...(share.split === 'guest' && f.id === form.invBy ? { inv: 1 } : {}) })) };
+           debts: share.split === 'guest' || share.split === 'treat' ? [] : formDebts(), drinks: cleanDrinks(form.drinks),
+           endTime: form.endTime || null, alc: form.alc || null, who: form.who || null, occasion: form.occasion ?? null, friends: (form.friends || []).map(f => ({ id: f.id, u: f.u, ...(f.o ? { o: 1 } : {}), ...(share.split === 'guest' && f.id === form.invBy ? { inv: 1 } : {}) })) };
 }
 
 /* ---------- Avisos al 80 % y al 100 % del límite ---------- */
@@ -3898,9 +4205,10 @@ function renderStreak() {
     big = `💪 Llevas ${s.current} ${s.current === 1 ? 'día' : 'días'} sin salir`;
     sub = s.current >= s.best ? '¡Es tu récord del año! 🏆' : `Tu récord este año: ${s.best} días`;
   }
-  const w = weekStats(), wcls = w.w > RULES.redMin ? 'red' : w.w >= RULES.greenMax ? 'amber' : 'green';
+  const w = semWeek(), lv = SEM_LV[w.level], over = w.ube > SEM.ubeSemana;
   $('#streakCard').innerHTML = `<div class="streak-big">${big}</div><div class="streak-sub">${sub}</div>
-    <div class="week-line"><span class="pill ${wcls}">📅 Esta semana: ${w.n} ${w.n === 1 ? 'salida' : 'salidas'}</span><span>${eur(w.spent)} gastados</span></div>`;
+    <div class="week-line"><span class="pill ${lv.cls}">${IC[lv.ic]} Esta semana: ${semNum(w.w)} de ${semNum(w.limit)} · ${lv.label}</span><span>${w.n} ${w.n === 1 ? 'salida' : 'salidas'} · ${eur(w.spent)}</span></div>
+    <div class="week-line ube${over ? ' over' : ''}"><span>🍺 Alcohol esta semana: <b>${semNum(w.ube)} UBE</b>${w.est ? ' (con lo típico donde no lo apuntaste)' : ''}${over ? ' · por encima de lo que Sanidad considera de bajo riesgo (14)' : ''}</span></div>`;
   renderDebtCard();
   const pend = pendingVisits();
   renderDraftCard();
@@ -4221,7 +4529,7 @@ function yearStats(y) {
     for (const d of days.filter(d => d >= from)) { longest = Math.max(longest, prev ? daysBetween(prev, d) - 1 : daysBetween(from, d)); prev = d; }
     longest = Math.max(longest, prev ? daysBetween(prev, end) : daysBetween(from, end) + (since < from ? 1 : 0));
   }
-  const perWeek = weightOf(vs) / Math.max(1, elapsed / 7);
+  const perWeek = semPoints(vs) / Math.max(1, elapsed / 7); // puntos del semáforo por semana
   const bars = vs.filter(v => v.type === 'bar'), rests = vs.filter(v => v.type === 'rest'), clubsV = vs.filter(v => v.type === 'club'), cafesV = vs.filter(v => v.type === 'cafe'), eventsV = vs.filter(v => v.type === 'event');
   const timed = vs.filter(v => v.duration > 0);
   return { y, vs, total, count, daysOut: days.length, months, worst, calm, places, top: places[0] || null, bestRated: rated[0] || null,
@@ -4324,7 +4632,7 @@ function buildSlides(s) {
   sl.push({ t: s.verdict.cls === 'green' ? 2 : s.verdict.cls === 'amber' ? 3 : 1, html: `<p class="wr-text wr-in">Veredicto del año</p>
     <div class="wr-emoji wr-in" style="--d:.15s">${s.verdict.ic}</div>
     <div class="wr-name wr-in" style="--d:.3s">${s.verdict.msg.replace(/\s*[^\p{L}\s,]+$/u, '')}</div>
-    <p class="wr-text wr-in" style="--d:.5s">${perWk(s.perWeek)} visitas por semana de media</p>` });
+    <p class="wr-text wr-in" style="--d:.5s">${semNum(s.perWeek)} puntos por semana de media · ${s.verdict.label}</p>` });
   sl.push({ t: 0, last: true, html: `<p class="wr-kicker wr-in">Mi ${s.y} en el bar</p>
     <div class="wr-card wr-in" style="--d:.15s">
       <div class="wide"><small>He gastado</small><b>${eur(s.total)}</b></div>
@@ -4441,7 +4749,7 @@ async function shareYear(plain) {
     ['Visitas · días de salida', `${s.count} · ${s.daysOut}`],
     ['Por tipo', `🍺 ${eurShort(s.bars.total)}   🍽️ ${eurShort(s.rests.total)}   💃 ${eurShort(s.clubs.total)}   🎟️ ${eurShort(s.events.total)}${s.cafes && s.cafes.n ? '   ☕ ' + eurShort(s.cafes.total) : ''}`],
     s.top && ['Mi sitio', s.top.name], ['Mes más caro', cap(MONTHS[s.worst.m])],
-    ['Racha sin salir', `${s.longest} días`], [`Veredicto ${plain ? s.verdict.emoji : s.verdict.ic}`, `${perWk(s.perWeek)} visitas/semana`]
+    ['Racha sin salir', `${s.longest} días`], [`Veredicto ${plain ? s.verdict.emoji : s.verdict.ic}`, `${semNum(s.perWeek)} de 3 puntos/semana`]
   ].filter(Boolean);
   let yy = 1010;
   for (const [k, v] of rows) {
@@ -4522,6 +4830,7 @@ function formSnapshot() {
   return { id: form.id, date: form.date, dateValue: dateEl.value, type: form.type, amount: amountEl.value, place: placeEl.value.trim(), nearPick: form.nearPick || null,
     people: form.people, split: form.split, fixedShare: form.fixedShare, paidAll: !!form.paidAll, debts: form.paidAll ? form.debts : [], drinks: form.drinks || {},
     moment: form.moment, duration: form.duration, rating: form.rating, company: companyEl.value.trim(), note: noteEl.value.trim(), tags: form.tags, fav: form.fav ?? null,
+    endTime: form.endTime || null, alc: form.alc || null, who: form.who || null, occasion: form.occasion ?? null,
     items: form.items || [], photo: form.photo ? 1 : 0, removePhoto: !!form.removePhoto, food: (form.food || []).map(x => ({ key: x.key, isNew: !!x.isNew, removed: !!x.removed })) };
 }
 function clearDraft() {
@@ -4553,10 +4862,11 @@ async function restoreDraft(d) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(d.dateValue || '')) dateEl.value = d.dateValue;
   Object.assign(form, { nearPick: d.nearPick || null, touched: { amount: !!d.amount, place: !!d.place }, people: d.people || 1, split: d.split || null, fixedShare: d.fixedShare || 0,
     paidAll: !!d.paidAll, debts: d.debts || [], drinks: cleanDrinks(d.drinks), moment: d.moment || null, duration: d.duration || null, rating: d.rating || null,
-    tags: [...(d.tags || [])], fav: d.fav ?? null, items: d.items || [], removePhoto: !!d.removePhoto });
+    tags: [...(d.tags || [])], fav: d.fav ?? null, items: d.items || [], removePhoto: !!d.removePhoto,
+    endTime: d.endTime || null, alc: d.alc || null, who: d.who || null, occasion: d.occasion ?? null });
   form.food = (d.food || []).filter(x => !x.isNew).map(x => ({ key: x.key, removed: x.removed }));
-  $('#moreBox').open = !!(d.rating || d.company || d.note || (d.tags && d.tags.length));
-  $('#draftBanner').hidden = false;
+  $('#moreBox').open = !!(d.rating || d.company || d.note || (d.tags && d.tags.length) || d.endTime || d.alc || d.who || d.occasion != null);
+  $('#draftBanner').hidden = false; renderSemForm();
   renderStars(); renderTagChips(); renderCompanySugg(); renderShare(); renderTiming(); renderFormDrinks(); renderFood(); renderSuggestions(); updatePhotoUI(); updateDayHeader();
   // Fotos del borrador
   if (d.ticket) { const b = await photos.get('draft-ticket').catch(() => null); if (b && form.draftTok === tok && !form.photo) { form.photo = { blob: b, url: URL.createObjectURL(b) }; updatePhotoUI(); } }
@@ -4744,17 +5054,13 @@ $('#dmBody').addEventListener('click', async e => {
 
 /* ---------- Esta semana ---------- */
 function weekStartYmd(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); }
-function weekStats() {
-  const s = weekStartYmd(), e = todayYmd();
-  const vs = state.visits.filter(v => v.date >= s && v.date <= e);
-  return { n: vs.length, w: weightOf(vs), spent: sum(vs) };
-}
+function weekStats() { return semWeek(); }
 function weekAlerts(date, isNew) {
   if (!isNew || date < weekStartYmd() || date > todayYmd()) return [];
-  const w = weekStats().w;
-  if (w > RULES.redMin) return [`🚨 Esta semana llevas ${fmtNum(w, Number.isInteger(w) ? 0 : 1)} salidas`];
-  if (w >= 3) return ['⚠️ Esta semana llevas 3 salidas'];
-  return [];
+  const s = semWeek(), out = [];
+  if (s.level >= 1) out.push(`${SEM_LV[s.level].emoji} Esta semana: ${semNum(s.w)} de ${semNum(s.limit)} · ${SEM_LV[s.level].label}`);
+  if (s.ube > SEM.ubeSemana) out.push(`🍺 ${semNum(s.ube)} UBE de alcohol esta semana`);
+  return out;
 }
 
 /* ---------- Recordatorio por la mañana (preferencia guardada en la nube) ---------- */
@@ -4844,7 +5150,8 @@ function toggleWant(id) {
    Se guarda en este dispositivo. Por defecto, el del sistema.
    ========================================================= */
 const PREFS_KEY = 'barometro:prefs';
-function getPrefs() { try { return { theme: 'system', accent: 'ambar', skin: 'clasico', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return { theme: 'system', accent: 'ambar', skin: 'clasico' }; } }
+const PREF_DEF = { theme: 'system', accent: 'ambar', skin: 'clasico', ui: 'clasica', reelsView: 'reels' };
+function getPrefs() { try { return { ...PREF_DEF, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return { ...PREF_DEF }; } }
 function applyPrefs() {
   const p = getPrefs(), root = document.documentElement;
   if (p.theme === 'light' || p.theme === 'dark') root.setAttribute('data-theme', p.theme); else root.removeAttribute('data-theme');
@@ -4852,6 +5159,9 @@ function applyPrefs() {
   if (p.skin === 'cristal') root.setAttribute('data-skin', 'cristal'); else root.removeAttribute('data-skin');
   $$('#skinSeg [data-skin-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skinOpt === p.skin)));
   $$('#themeSeg [data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === p.theme)));
+  $$('#uiSeg [data-ui-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.uiOpt === p.ui)));
+  $$('#rviewSeg [data-rview-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rviewOpt === p.reelsView)));
+  $('#rviewBox').hidden = p.ui !== 'reels';
   const accShown = p.skin === 'cristal' && p.accent === 'ambar' && !p.accentPicked ? 'azul' : p.accent; // en Cristal, sin elegir color, es el azul del sistema
   $$('#accentSw [data-accent-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentOpt === accShown)));
   const ai = window.applyAppIcon ? window.applyAppIcon() : 'auto';
@@ -4860,10 +5170,23 @@ function applyPrefs() {
   requestAnimationFrame(() => { const m = $('#themeColor'); if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#F3EEE7'; });
 }
 function setPref(k, v) {
-  const p = getPrefs(); p[k] = v;
+  const p = getPrefs(), old = p[k]; p[k] = v;
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
   applyPrefs();
+  if (old === v) return;
+  if (k === 'ui') applyUi();
+  if (k === 'reelsView') syncImmersive();
+  if (k === 'ui' || k === 'skin') { reportVersionUsage(true); if (!settingsModal.hidden) renderOpinion(); }
+  bmEmit('prefs', getPrefs());
 }
+$('#uiSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-ui-opt]'); if (!b) return;
+  if (b.dataset.uiOpt === 'reels' && !(CLOUD && userId)) { toast('La versión Reels necesita entrar con tu cuenta'); return; }
+  setPref('ui', b.dataset.uiOpt);
+  if (b.dataset.uiOpt === 'reels') { closeModal(settingsModal); toast('Versión Reels activada · toca dos veces el icono del centro para la vista Social'); }
+  else toast('Has vuelto a la versión Clásica');
+});
+$('#rviewSeg').addEventListener('click', e => { const b = e.target.closest('[data-rview-opt]'); if (b) setPref('reelsView', b.dataset.rviewOpt); });
 $('#skinSeg').addEventListener('click', e => { const b = e.target.closest('[data-skin-opt]'); if (b) setPref('skin', b.dataset.skinOpt); });
 $('#themeSeg').addEventListener('click', e => { const b = e.target.closest('[data-theme-opt]'); if (b) setPref('theme', b.dataset.themeOpt); });
 $('#accentSw').addEventListener('click', e => { const b = e.target.closest('[data-accent-opt]'); if (b) { const p = getPrefs(); p.accentPicked = true; try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (err) {} setPref('accent', b.dataset.accentOpt); } });
@@ -5207,13 +5530,16 @@ renderLockUI();
 function handleDeepLink() {
   if (deepLinkDone) return;
   const q = new URLSearchParams(location.search);
-  const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto'), unir = q.get('unir');
-  if (!nueva && !foto && !unir) return;
+  const nueva = q.has('nueva') || q.get('accion') === 'nueva', foto = q.has('foto'), unir = q.get('unir'), post = UUID_RE.test(q.get('post') || '') ? q.get('post') : null;
+  if (!nueva && !foto && !unir && !post) return;
   if (unir && CLOUD && (!userId || !sb)) return; // se abrirá al entrar con la cuenta y tener conexión
+  if (post && CLOUD && !userId) return; // la publicación se abre al entrar con la cuenta
   deepLinkDone = true;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   if (!$('#install').hidden) $('#install').hidden = true;
   if (unir) { receiveSharedVisit(unir); return; }
+  // ?post=<id>: una publicación de un amigo (en Reels, desde el Inicio)
+  if (post) { if (reelsOn) setTab('inicio'); loadAmigos().then(() => { if (window.Amigos && typeof Amigos.openPost === 'function') Amigos.openPost(post); }).catch(() => toast('⚠️ Sin conexión')); return; }
   openDay(todayYmd(), { focus: true });
   if (foto) { const b = $('#takePhoto'); b.scrollIntoView({ block: 'center' }); flash(b); toast('📷 Toca "Hacer foto" para leer el ticket'); }
 }
@@ -5344,11 +5670,11 @@ async function connectCloud() {
   if (userId && userId !== session.user.id) await endSession();
   if (!userId) { await startSession(session.user); return; }
   // Ya estaba pintado con la copia local: se completa lo que necesita conexión
-  userEmail = session.user.email || userEmail; isAdmin = session.user.app_metadata?.role === 'admin';
+  userEmail = session.user.email || userEmail; isAdmin = session.user.app_metadata?.role === 'admin'; userName = session.user.user_metadata?.username || userName;
   renderPushUI(); handleDeepLink();
   await maybeMigrate();
   await syncNow();
-  reportPresence();
+  reportPresence(); reportVersionUsage();
 }
 async function boot() {
   maybeShowInstall();
@@ -5416,7 +5742,14 @@ $('#fabQuedar').addEventListener('click', () => { setFabMenu(false); loadAmigos(
 /* ---------- Pestañas: Inicio, Mapa y Amigos ---------- */
 const TABS = ['inicio', 'mapa', 'amigos'];
 let curTab = 'inicio';
+// Nombres de la versión Reels → pestaña interna (Inicio = #reelsView, Explorar = Mapa, Quedadas = Amigos, Mis salidas = el Inicio clásico)
+const RTAB_IN = { inicio: 'reels', explorar: 'mapa', quedadas: 'amigos', salidas: 'inicio', reels: 'reels', mapa: 'mapa', amigos: 'amigos' };
+const RTAB_OUT = { reels: 'inicio', mapa: 'explorar', amigos: 'quedadas', inicio: 'salidas' };
+const RTAB_ORDER = ['inicio', 'explorar', 'quedadas', 'salidas'];
+let reelsOn = false; // versión Reels activa (preferencia + sesión iniciada)
 function setTab(t, opts = {}) {
+  if (reelsOn) return setReelsTab(t, opts);
+  t = { explorar: 'mapa', quedadas: 'amigos', salidas: 'inicio', reels: 'inicio' }[t] || t;
   if (!TABS.includes(t)) t = 'inicio';
   const prev = curTab; curTab = t;
   document.body.dataset.tab = t;
@@ -5445,6 +5778,194 @@ function loadAmigos() {
   return amigosP;
 }
 (() => { let t = 'inicio'; try { t = sessionStorage.getItem('barometro:tab') || 'inicio'; } catch (e) {} setTab(t, { quiet: true }); })();
+
+/* =========================================================
+   Versión «Reels»: concha (barra de 4 pestañas, abanico del +, inicio a pantalla completa)
+   y la API window.Barometro que usa reels.js
+   ========================================================= */
+const bmListeners = {};
+function bmEmit(evt, data) { (bmListeners[evt] || []).slice().forEach(fn => { try { fn(data); } catch (e) { console.error(e); } }); }
+const semPublic = () => { const s = semWeek(), L = SEM_LV[s.level]; return { w: round2(s.w), level: s.level, color: L.color, label: L.label, limit: s.limit, ube: round2(s.ube) }; };
+let semSig = '', visSig = null;
+// Tras cada pintado: tinte del fondo con el color del semáforo y avisos 'sem' y 'visits'
+function semNotify() {
+  let s; try { s = semPublic(); } catch (e) { return; }
+  document.documentElement.style.setProperty('--sem-c', s.color);
+  const sig = JSON.stringify(s);
+  if (sig !== semSig) { semSig = sig; bmEmit('sem', s); }
+  if (visSig !== localVersion + ':' + state.visits.length) { visSig = localVersion + ':' + state.visits.length; bmEmit('visits', state.visits); }
+}
+window.Barometro = {
+  sem: semPublic,
+  prefs: () => getPrefs(),
+  setPref: (k, v) => setPref(k, v),
+  openNewVisit: dateKey => openDay(/^\d{4}-\d{2}-\d{2}$/.test(dateKey || '') ? dateKey : todayYmd(), { focus: true }),
+  openDay: dateKey => openDay(/^\d{4}-\d{2}-\d{2}$/.test(dateKey || '') ? dateKey : todayYmd(), { focus: false }),
+  setTab: name => setTab(name),
+  tab: () => reelsOn ? RTAB_OUT[curTab] || 'inicio' : curTab,
+  toast: (msg, label, fn) => toast(msg, label, fn),
+  user: () => userId ? { id: userId, username: userName || null, isAdmin } : null,
+  esc,
+  on(evt, fn) { if (typeof fn !== 'function') return () => {}; (bmListeners[evt] = bmListeners[evt] || []).push(fn); return () => { bmListeners[evt] = (bmListeners[evt] || []).filter(f => f !== fn); }; },
+  openSettings: () => { openSettings(); renderLockUI(); },
+  visits: () => state.visits,
+  photoUrl: key => photos.url(key)
+};
+
+let reelsP = null, reelsMounted = false;
+function loadReels() {
+  if (!reelsP) reelsP = new Promise((res, rej) => {
+    if (!document.getElementById('reelsCss')) { const l = document.createElement('link'); l.id = 'reelsCss'; l.rel = 'stylesheet'; l.href = 'reels.css'; document.head.appendChild(l); }
+    const s = document.createElement('script'); s.src = 'reels.js'; s.async = true;
+    s.onload = () => res(); s.onerror = () => { reelsP = null; s.remove(); rej(new Error('reels')); };
+    document.head.appendChild(s);
+  });
+  return reelsP;
+}
+function reelsPlaceholder(failed) {
+  const el = $('#reelsView'); if (!el || reelsMounted) return;
+  el.innerHTML = `<div class="rv-ph"><div class="rv-ph-ic">${icSvg('semaforo')}</div><b>${failed ? 'No se pudo cargar el inicio' : 'Cargando…'}</b>
+    ${failed ? '<p>Comprueba la conexión. Mientras, tienes todo en Mis salidas.</p><button type="button" class="btn soft" data-rv-go="salidas">Abrir Mis salidas</button>' : ''}</div>`;
+}
+$('#reelsView').addEventListener('click', e => { const b = e.target.closest('[data-rv-go]'); if (b && !reelsMounted) setTab(b.dataset.rvGo); });
+function mountReels() {
+  if (!reelsOn) return;
+  if (!reelsMounted) reelsPlaceholder(false);
+  loadReels().then(() => {
+    if (!reelsOn || reelsMounted) return;
+    if (window.Reels && typeof Reels.mount === 'function') {
+      const el = $('#reelsView'); el.innerHTML = '';
+      try { Reels.mount(el); reelsMounted = true; } catch (e) { console.error(e); reelsPlaceholder(true); }
+    } else reelsPlaceholder(true);
+  }).catch(() => reelsPlaceholder(true));
+}
+// Activa o desactiva la versión Reels según la preferencia (solo con sesión iniciada)
+function applyUi() {
+  const want = getPrefs().ui === 'reels' && CLOUD && !!userId;
+  if (want === reelsOn) { if (want) mountReels(); return; }
+  setRFan(false);
+  if (want) {
+    reelsOn = true; document.body.classList.add('ui-reels');
+    let t = 'inicio'; try { t = sessionStorage.getItem('barometro:rtab') || 'inicio'; } catch (e) {}
+    setReelsTab(t, { quiet: true });
+    mountReels();
+  } else {
+    reelsOn = false;
+    if (reelsMounted) { try { window.Reels && Reels.unmount && Reels.unmount(); } catch (e) { console.error(e); } reelsMounted = false; }
+    $('#reelsView').innerHTML = '';
+    document.body.classList.remove('ui-reels', 'rv-immersive');
+    setTab('inicio', { quiet: true });
+  }
+}
+function setReelsTab(name, opts = {}) {
+  const t = RTAB_IN[name] || 'reels', out = RTAB_OUT[t], prev = curTab;
+  curTab = t; document.body.dataset.tab = t;
+  const idx = RTAB_ORDER.indexOf(out);
+  $$('#rtabs .rtab').forEach(b => b.dataset.rtab === out ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#rtabs .rtabind').style.transform = `translateX(${idx * 100}%)`;
+  // la barra clásica sigue sabiendo dónde estamos (por si se vuelve a Clásica)
+  $$('#tabs .tab').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (prev !== t && !opts.quiet) {
+    const view = t === 'amigos' ? $('#amigosView') : t === 'reels' ? $('#reelsView') : $('.layout');
+    view.classList.remove('tab-in'); void view.offsetWidth; view.classList.add('tab-in');
+    if (t !== 'reels') window.scrollTo({ top: 0 });
+  }
+  if (t === 'reels') mountReels();
+  if (t === 'mapa') { scheduleMap(); setTimeout(() => { if (lmap) lmap.invalidateSize(); }, 90); }
+  if (t === 'amigos') loadAmigos().then(() => Amigos.show()).catch(() => { $('#amigosView').innerHTML = '<p class="empty-state">No se pudo cargar Quedadas. Comprueba la conexión.</p>'; });
+  try { sessionStorage.setItem('barometro:rtab', out); } catch (e) {}
+  syncImmersive();
+  bmEmit('tab', out);
+}
+// Inicio en vista Reels (fotos a pantalla completa sobre negro): la barra de abajo va siempre en cristal oscuro
+function syncImmersive() { document.body.classList.toggle('rv-immersive', reelsOn && curTab === 'reels' && getPrefs().reelsView !== 'social'); }
+$('#rtabs').addEventListener('click', e => { const b = e.target.closest('.rtab'); if (b) { setRFan(false); setTab(b.dataset.rtab); } });
+// Avisos pendientes de Amigos también en la pestaña Quedadas
+new MutationObserver(() => { $('#rDot').textContent = $('#amDot').textContent; }).observe($('#amDot'), { childList: true, characterData: true, subtree: true });
+function setRFan(open) {
+  $('#rfan').classList.toggle('on', open); $('#rfanDim').classList.toggle('on', open);
+  $('#rfab').setAttribute('aria-expanded', String(open));
+  $('#rfab').setAttribute('aria-label', open ? 'Cerrar opciones' : 'Crear: nueva salida, momento, quedar…');
+}
+$('#rfab').addEventListener('click', () => setRFan($('#rfab').getAttribute('aria-expanded') !== 'true'));
+$('#rfanDim').addEventListener('click', () => setRFan(false));
+$('#rfan').addEventListener('click', e => {
+  const b = e.target.closest('[data-rfan]'); if (!b) return;
+  setRFan(false);
+  const k = b.dataset.rfan;
+  if (k === 'add') openDay(todayYmd(), { focus: true });
+  else if (k === 'mom') loadReels().then(() => { if (window.Reels && typeof Reels.newMoment === 'function') Reels.newMoment(); else toast('Pronto podrás subir momentos desde aquí'); }).catch(() => toast('⚠️ Sin conexión'));
+  else if (k === 'quedar') loadAmigos().then(() => Amigos.openQuedar()).catch(() => toast('⚠️ Sin conexión'));
+  else if (k === 'ticket') pickPhoto('quick', true);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#rfab').getAttribute('aria-expanded') === 'true') { setRFan(false); e.stopPropagation(); } }, true);
+
+/* ---------- Versión y estilo en uso, y opiniones ---------- */
+const curUi = () => getPrefs().ui === 'reels' ? 'reels' : 'clasica';
+const curSkin = () => getPrefs().skin === 'cristal' ? 'cristal' : 'barometro';
+const VNAME = (ui, skin) => ui === 'reels' ? 'Reels · ' + (skin === 'cristal' ? 'Cristal' : 'Barómetro') : skin === 'cristal' ? 'Clásica · Cristal' : 'Clásica';
+async function reportVersionUsage(force) {
+  if (!sb || !userId) return;
+  const ui = curUi(), skin = curSkin(), k = 'barometro:op:' + userId + ':usage', sig = ui + '|' + skin;
+  try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!force && o && o.sig === sig && Date.now() - o.t < 6 * 3600e3) return; } catch (e) {}
+  try { await chk(sb.from('version_usage').upsert({ user_id: userId, ui, skin, seen_at: new Date().toISOString() })); localStorage.setItem(k, JSON.stringify({ sig, t: Date.now() })); } catch (e) {}
+}
+const opKey = () => 'barometro:op:' + (userId || 'local') + ':' + curUi() + ':' + curSkin();
+let op = { stars: 0, comment: '', sent: 0 };
+function readOp() { try { const o = JSON.parse(localStorage.getItem(opKey()) || 'null'); return o && o.stars ? o : null; } catch (e) { return null; } }
+function renderOpinion(keepDraft) {
+  const saved = readOp();
+  if (!keepDraft) op = saved ? { stars: saved.stars, comment: saved.comment || '', sent: saved.stars } : { stars: 0, comment: '', sent: 0 };
+  $('#opSub').textContent = (op.sent ? `Ya valoraste «${VNAME(curUi(), curSkin())}» con ${op.sent} ${op.sent === 1 ? 'estrella' : 'estrellas'}. Puedes cambiarlo cuando quieras.`
+    : `Estás usando «${VNAME(curUi(), curSkin())}». Tu opinión nos ayuda a decidir qué versión se queda.`);
+  $$('#opStars [data-op]').forEach(b => { b.classList.toggle('on', +b.dataset.op <= op.stars); b.setAttribute('aria-pressed', String(+b.dataset.op === op.stars)); });
+  if (document.activeElement !== $('#opTxt')) $('#opTxt').value = op.comment;
+  $('#opSend').textContent = op.sent ? 'Actualizar opinión' : 'Enviar opinión';
+  $('#opSend').disabled = !op.stars; $('#opSend').style.opacity = op.stars ? '' : '.55';
+  $('#opGroup').hidden = !(CLOUD && userId);
+}
+async function loadOpinion() {
+  if (!sb || !userId) return;
+  const ui = curUi(), skin = curSkin(), key = opKey();
+  try {
+    const d = await chk(sb.from('version_feedback').select('stars,comment').eq('ui', ui).eq('skin', skin).maybeSingle());
+    if (d && d.stars) { localStorage.setItem(key, JSON.stringify({ stars: d.stars, comment: d.comment || '' })); if (key === opKey() && !op.stars) renderOpinion(); }
+  } catch (e) {}
+}
+$('#opStars').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; op.stars = +b.dataset.op; renderOpinion(true); });
+$('#opTxt').addEventListener('input', e => { op.comment = e.target.value.slice(0, 500); });
+$('#opSend').addEventListener('click', async () => {
+  if (!op.stars) { toast('Elige de 1 a 5 estrellas'); return; }
+  if (!sb || !userId) { toast('⚠️ Necesitas entrar con tu cuenta'); return; }
+  const row = { user_id: userId, ui: curUi(), skin: curSkin(), stars: op.stars, comment: (op.comment || '').trim().slice(0, 500), updated_at: new Date().toISOString() };
+  $('#opSend').disabled = true;
+  try {
+    await chk(sb.from('version_feedback').upsert(row, { onConflict: 'user_id,ui,skin' }));
+    try { localStorage.setItem(opKey(), JSON.stringify({ stars: row.stars, comment: row.comment })); } catch (e) {}
+    const again = !!op.sent; op.sent = row.stars; renderOpinion(true);
+    toast(again ? '⭐ Opinión actualizada' : '⭐ Gracias por tu opinión');
+    loadVersionStats();
+  } catch (e) { toast('⚠️ No se pudo enviar (¿sin conexión?)'); }
+  finally { $('#opSend').disabled = !op.stars; }
+});
+async function loadVersionStats() {
+  const box = $('#opAdmin'); box.hidden = !(isAdmin && sb && userId); if (box.hidden) return;
+  let d = null;
+  try { d = await chk(sb.rpc('admin_version_stats')); } catch (e) { $('#opAdminBody').innerHTML = '<p class="set-note">No se pudieron cargar las opiniones (¿falta aplicar el SQL o no hay conexión?).</p>'; return; }
+  const vers = ((d && d.versions) || []).map(v => ({ ...v, avg: v.avg == null ? null : +v.avg, ratings: +v.ratings || 0, users: +v.users || 0, active: +v.active || 0 }));
+  const order = ['clasica|barometro', 'reels|barometro', 'reels|cristal', 'clasica|cristal'];
+  vers.sort((a, b) => order.indexOf(a.ui + '|' + a.skin) - order.indexOf(b.ui + '|' + b.skin));
+  const rated = vers.filter(v => v.ratings > 0), best = rated.length ? rated.reduce((a, b) => (b.avg > a.avg || (b.avg === a.avg && b.ratings > a.ratings) ? b : a)) : null;
+  const mine = curUi() + '|' + curSkin();
+  const cards = vers.map(v => { const top = v === best && rated.length > 1;
+    return `<div class="vstat${top ? ' best' : ''}"><div class="vstat-h"><b>${esc(VNAME(v.ui, v.skin))}</b>${top ? '<span class="vstat-top">La que más gusta</span>' : ''}</div>
+      <div class="vstat-avg"><b>${v.avg == null ? '—' : fmtNum(v.avg, 1)}</b><i>★</i><span>${v.ratings} ${v.ratings === 1 ? 'valoración' : 'valoraciones'}${v.ratings && v.ui + '|' + v.skin === mine && op.sent ? ' · la tuya incluida' : ''}</span></div>
+      <div class="vstat-bar"><i style="width:${v.avg == null ? 0 : Math.round(v.avg / 5 * 100)}%"></i></div>
+      <div class="vstat-use">${v.active} ${v.active === 1 ? 'persona la usa' : 'personas la usan'} ahora${v.users > v.active ? ` · ${v.users} en total` : ''}</div></div>`; }).join('');
+  const asks = ((d && d.comments) || []).filter(c => c && c.comment).map(c => `<div class="vask"><p>«${esc(c.comment)}»</p><small>${esc(c.username ? '@' + String(c.username).replace(/^@/, '') : 'Alguien')} · ${esc(VNAME(c.ui, c.skin))} · ${'★'.repeat(+c.stars || 0)}</small></div>`).join('');
+  $('#opAdminBody').innerHTML = (cards || '<p class="set-note">Aún nadie ha valorado ninguna versión.</p>') +
+    `<div class="vasks"><h5>Lo que más piden mejorar</h5>${asks || '<p class="set-note">Sin comentarios todavía.</p>'}</div>`;
+}
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'barometro-open') loadAmigos().then(() => Amigos.openUrl(e.data.url)).catch(() => {}); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fabs').classList.contains('open')) { setFabMenu(false); e.stopPropagation(); } }, true);
 
@@ -5492,6 +6013,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+applyUi();
 boot();
 </script>
 </body>
