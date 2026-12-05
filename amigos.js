@@ -522,17 +522,34 @@ function afterCard(p, i) {
   return `<button type="button" class="am-ban hl" data-am="after" data-id="${p.id}" style="--i:${i};box-shadow:inset 0 0 0 1.5px var(--accent),var(--shadow)"><span class="am-vi">${typeIc(p.type)}</span><span class="am-grow"><span class="am-t" style="display:block">¿Al final fuisteis a ${esc(p.place)}?</span><span class="am-s">${fwhen(p.day, p.time)} · apúntalo en un momento</span></span><span class="am-chev">›</span></button>`;
 }
 function afterSheet(p) {
-  const S = A.after = A.after && A.after.id === p.id ? A.after : { id: p.id, went: true, with: Object.fromEntries(p.members.filter(m => m.id !== userId && m.r === 'yes').map(m => [m.id, true])), amount: '', split: true };
-  const came = p.members.filter(m => m.id !== userId && S.with[m.id]), n = 1 + came.length, amt = parseAmount(S.amount) || 0, mine = S.split && n > 1 ? round2(amt / n) : amt;
+  const S = A.after = A.after && A.after.id === p.id ? A.after : { id: p.id, went: true, with: Object.fromEntries(p.members.filter(m => m.id !== userId && m.r === 'yes').map(m => [m.id, true])), amount: '', pay: 'equal', invBy: p.owner !== userId ? p.owner : null };
+  const { came, n, mine } = afterCalc(p);
   const budget = +lsGet(ck('budget:' + p.id), 0);
   return sheetWrap('¿Al final fuisteis?', `Habíais quedado en ${esc(p.place)} ${fwhen(p.day, p.time)}`,
     `<div class="am-opts two"><button type="button" class="am-opt am-c" style="height:auto;padding:12px;display:grid;text-align:left;border-radius:16px;white-space:normal" data-am="went" data-v="1" aria-pressed="${S.went}"><b>Sí, fuimos</b><small>La apunto como salida</small></button><button type="button" class="am-opt am-c" style="height:auto;padding:12px;display:grid;text-align:left;border-radius:16px;white-space:normal" data-am="went" data-v="0" aria-pressed="${!S.went}"><b>No, al final no</b><small>Se quita el aviso</small></button></div>
     ${S.went ? `<section class="am-card"><div class="am-t">¿Quién vino?</div><div class="am-s">Vienen marcados los que dijeron que sí.</div><div class="am-chipset">${p.members.filter(m => m.id !== userId).map(m => `<button type="button" class="am-c" data-am="came" data-id="${m.id}" aria-pressed="${!!S.with[m.id]}">${av(m.u, 'sm')}@${esc(m.u)}</button>`).join('')}</div></section>
     <section class="am-card"><div class="am-t">¿Cuánto fue la cuenta?</div><div class="am-input-row"><input class="input am-amt" id="amAfterAmt" inputmode="decimal" placeholder="0" value="${esc(S.amount)}" aria-label="Importe"><span class="am-t" style="align-self:center">€</span></div>
-      ${n > 1 ? `<button type="button" class="am-row between" data-am="aftersplit" style="width:100%;text-align:left"><span class="am-t" style="font-size:14px">Repartir entre los ${n}</span><span class="am-sw" role="switch" aria-checked="${S.split}"></span></button>` : ''}
-      <div class="am-info" id="amAfterInfo">${ic('deben')}<span>Tu parte: <b>${eur(mine)}</b>${S.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}</span></div></section>
+      ${n > 1 ? `<div class="am-t" style="font-size:14px;margin-top:12px">¿Quién pagó?</div><div class="am-chipset">${AFTER_PAY.map(([k, t]) => `<button type="button" class="am-c" data-am="afterpay" data-v="${k}" aria-pressed="${S.pay === k}">${t}</button>`).join('')}</div>
+      ${S.pay === 'guest' ? `<div class="am-chipset" style="margin-top:6px">${came.map(m => `<button type="button" class="am-c" data-am="afterinv" data-id="${m.id}" aria-pressed="${S.invBy === m.id}">${av(m.u, 'sm')}@${esc(m.u)}</button>`).join('')}</div>` : ''}` : ''}
+      <div class="am-info" id="amAfterInfo">${ic('deben')}<span>${afterInfo(p)}</span></div></section>
     ${budget ? budgetCmp(budget, mine) : ''}` : ''}`,
     S.went ? `<button type="button" class="btn primary" data-am="aftersave" data-id="${p.id}">Apuntar la salida</button>` : `<button type="button" class="btn soft" data-am="afterdrop" data-id="${p.id}">Quitar el aviso</button>`);
+}
+const AFTER_PAY = [['equal', 'A partes iguales'], ['me', 'Pagué yo, me deben'], ['treat', 'Invito yo'], ['guest', 'Me invitaron'], ['each', 'Cada uno lo suyo']];
+function afterCalc(p) {
+  const S = A.after, came = p.members.filter(m => m.id !== userId && S.with[m.id]), n = 1 + came.length, amt = parseAmount(S.amount) || 0;
+  const pay = n > 1 ? S.pay : 'each';
+  if (pay === 'guest' && !came.some(m => m.id === S.invBy)) S.invBy = came[0] ? came[0].id : null;
+  const mine = pay === 'treat' || pay === 'each' ? amt : pay === 'guest' ? 0 : round2(amt / n);
+  return { came, n, amt, pay, mine };
+}
+function afterInfo(p) {
+  const { came, pay, mine, n } = afterCalc(p), who = came.map(m => '@' + esc(m.u)).join(' y '), by = came.find(m => m.id === A.after.invBy);
+  if (n === 1) return `Tu gasto: <b>${eur(mine)}</b>`;
+  if (pay === 'treat') return `Tu gasto: <b>${eur(mine)}</b> (la cuenta entera) · a ${who} le llega «Te ha invitado»`;
+  if (pay === 'guest') return `Se guarda con 0 € y «Te invitó @${esc(by ? by.u : '')}»`;
+  if (pay === 'each') return `Tu parte: <b>${eur(mine)}</b> · ${who} ${came.length > 1 ? 'pondrán' : 'pondrá'} solo lo suyo`;
+  return `Tu parte: <b>${eur(mine)}</b> · ${who} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte ya puesta${pay === 'me' ? ' y te la deberá' + (came.length > 1 ? 'n' : '') : ''}`;
 }
 function budgetCmp(b, v) {
   const over = v > b;
@@ -1121,9 +1138,17 @@ function afterSave(v, ctx) {
   const claims = split === 'items' ? (form.items || []).map((i, k) => i.on ? k : -1).filter(k => k >= 0) : [];
   const payload = { date: v.date, type: v.type, place: v.place, address: pl ? pl.address : '', lat: pl ? pl.lat : null, lon: pl ? pl.lon : null,
     total: split === 'each' ? null : total, split, paid: !!form.paidAll && split !== 'each' && split !== 'treat', items, my_share: v.amount, my_claims: claims,
-    members: v.friends.map(f => ({ id: f.id, share })), planId: form.amPlan || null };
+    members: v.friends.map(f => ({ id: f.id, share })), planId: form.amPlan || planFor(v) };
   form.amPlan = null;
+  if (payload.planId) lsSet(ck('after:' + payload.planId), 1);
   createOuting(v, payload).then(id => { if (id) setTimeout(() => toast(`${IC.grupo} Enviada a ${v.friends.map(f => '@' + f.u).join(' y ')}`), 2800); else toast('⚠️ No se pudo enviar a tus amigos: se reintentará'); });
+}
+
+// El plan de ese día con alguno de esos amigos (para no volver a preguntar «¿Al final fuisteis?»)
+function planFor(v) {
+  const ids = new Set((v.friends || []).map(f => f.id));
+  const p = ((A.st && A.st.plans) || []).find(p => p.status === 'open' && p.day === v.date && !p.outing_id && myResp(p) === 'yes' && p.members.some(m => m.id !== userId && ids.has(m.id)));
+  return p ? p.id : null;
 }
 
 /* ---------- Compartir una salida ya guardada ---------- */
@@ -1431,10 +1456,14 @@ function calMarks() {
   for (const k in m) m[k].html = `<span class="am-faces" aria-hidden="true">${m[k].faces.map(u => `<i style="--avc:${avc(u)}">${esc(u[0])}</i>`).join('')}</span>${m[k].kind === 'inv' ? '<span class="am-q" aria-hidden="true">?</span>' : ''}`;
   return m;
 }
-function onDay(key) {
-  const mk = calMarksRaw()[key]; if (!mk) return false;
-  if (key < todayYmd() && dayVisits(key).length) return false;
-  openPlan(mk.id); return true;
+function onDay() { return false; } // el día normal se abre siempre; el plan sale dentro (dayPlan)
+function dayPlan(key) {
+  const ps = ((A.st && A.st.plans) || []).filter(p => p.status === 'open' && p.day === key && myResp(p) !== 'no');
+  return ps.map(p => {
+    const yes = p.members.filter(m => m.id !== userId && m.r === 'yes').map(m => '@' + m.u), past = key <= todayYmd() && myResp(p) === 'yes' && !p.outing_id && !lsGet(ck('after:' + p.id), false);
+    const inv = p.owner !== userId && myResp(p) === 'pending';
+    return `<button type="button" class="am-ban" data-am="${past ? 'dayafter' : 'plan'}" data-id="${p.id}"><span class="am-vi">${ic('calendario')}</span><span class="am-grow"><span class="am-t am-ell" style="display:block">${inv ? 'Te invitan: ' : 'Plan: '}${esc(p.place)}${p.time ? ' · ' + esc(p.time) : ''}</span><span class="am-s am-ell" style="display:block">${past ? '¿Al final fuisteis? Apunta lo que costó' : yes.length ? 'Con ' + esc(yes.join(' y ')) : 'Ver el plan'}</span></span><span class="am-chev">›</span></button>`;
+  }).join('');
 }
 
 /* ---------- Mapa: lo que recomiendan tus amigos ---------- */
@@ -1509,7 +1538,7 @@ function onInput(e) {
   else if (id === 'amQTime' && t.value) { A.q.time = t.value; updQWhen(); }
   else if (id === 'amPickQ') { A.pick.q = t.value; A.pick.res = null; $('#amPickList').innerHTML = pickList(); userSearch(t.value, res => { if (A.pick && A.pick.q === t.value) { A.pick.res = res; $('#amPickList').innerHTML = pickList(); } }); }
   else if (id === 'amAddQ') { A.add.q = t.value; A.add.res = null; $('#amAddList').innerHTML = addList(); userSearch(t.value, res => { if (A.add && A.add.q === t.value) { A.add.res = res; $('#amAddList').innerHTML = addList(); } }); }
-  else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); if (!p) return; const came = p.members.filter(m => m.id !== userId && A.after.with[m.id]), n = 1 + came.length, amt = parseAmount(t.value) || 0, mine = A.after.split && n > 1 ? round2(amt / n) : amt; const info = $('#amAfterInfo span'); if (info) info.innerHTML = `Tu parte: <b>${eur(mine)}</b>${A.after.split && came.length ? ` · ${came.map(m => '@' + esc(m.u)).join(' y ')} ${came.length > 1 ? 'recibirán' : 'recibirá'} la salida con su parte` : ''}`; }
+  else if (id === 'amAfterAmt') { A.after.amount = t.value; const p = planById(A.after.id); if (!p) return; const info = $('#amAfterInfo span'); if (info) info.innerHTML = afterInfo(p); }
   else if (id === 'amRSearch') { A.rec.query = t.value; clearTimeout(A.searchT); const q = t.value.trim(); if (!q) { renderRecList(); return; } A.searchT = setTimeout(async () => { try { const r = await searchPlaces(q); if (A.rec && A.rec.query.trim() === q) { A.rec.results = r.map(x => ({ name: x.name, type: x.type, lat: x.lat, lon: x.lon, address: x.address })); renderRecList(); } } catch (err) {} }, 420); }
   else if (id === 'amRNote') A.rec.note = t.value;
   else if (id === 'amCText' && A.post) A.post.draft = t.value;
@@ -1535,7 +1564,7 @@ const ONCE_ACTS = new Set(['reqok', 'outno', 'pollclose', 'retosave', 'postdel',
 const BUSY = new Set();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-am]'); if (!b) return;
-  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb')) return;
+  if (!b.closest('#amigosView,.am-sheet,#amInicio,#amSettings,#amBox,#amWantsBox,#pmFb,#amDayPlan')) return;
   const act = b.dataset.am, id = b.dataset.id, v = b.dataset.v;
   const p = id ? planById(id) : null, o = id ? ((A.st && A.st.outings) || []).find(x => x.id === id) : null;
   if (PLAN_ACTS.has(act) && !p) { toast('Ese plan ya no está'); refresh(true); return; }
@@ -1569,6 +1598,7 @@ document.addEventListener('click', async e => {
     // Planes
     case 'quedar': openQuedar(); break;
     case 'plan': openPlan(id); break;
+    case 'dayafter': openAfter(id); break;
     case 'rsvp': try { const m = p.members.find(x => x.id === userId), prev = m && m.r; if (m) m.r = v; afterState(); await rpc('plan_rsvp', { pid: id, resp: v }); flushPush(); toast(v === 'yes' ? `${IC.visto} ¡Vas! Le llega a @${uOf(p.owner)}` : prev === 'yes' ? `Te has rajado 😅 Le llega a @${uOf(p.owner)}` : `Le llega a @${uOf(p.owner)} que no puedes`); refresh(true); } catch (err) { netErr(err); } break;
     case 'vote': { const m = p.members.find(x => x.id === userId); if (!m) break; const i = +b.dataset.i; const vs = (m.votes || []).map(Number); const k = vs.indexOf(i); if (k >= 0) vs.splice(k, 1); else vs.push(i); m.votes = vs; if (A.sheet) renderSheet(); renderView(); updateBadge(); rpc('plan_vote', { pid: id, p_votes: vs }).catch(netErr); break; }
     case 'pollclose': { const c = p.options.map((x, k) => ({ k, n: p.members.filter(m => (m.votes || []).map(Number).includes(k)).length, d: x.d + x.t })).sort((a, c2) => c2.n - a.n || a.d.localeCompare(c2.d))[0]; try { await rpc('plan_close', { pid: id, idx: c.k }); flushPush(); const op = p.options[c.k]; toast(`${IC.calendario} Plan cerrado: ${fwhen(op.d, op.t)}. A todos les llega la invitación.`); refresh(true); } catch (err) { netErr(err); } break; }
@@ -1578,7 +1608,8 @@ document.addEventListener('click', async e => {
     case 'after': openAfter(id); break;
     case 'went': A.after.went = v === '1'; renderSheet(); break;
     case 'came': A.after.with[id] = !A.after.with[id]; renderSheet(); break;
-    case 'aftersplit': A.after.split = !A.after.split; renderSheet(); break;
+    case 'afterpay': A.after.pay = v; renderSheet(); break;
+    case 'afterinv': A.after.invBy = id; renderSheet(); break;
     case 'afterdrop': lsSet(ck('after:' + id), 1); closeSheet(); afterState(); break;
     case 'aftersave': saveAfter(planById(id)); break;
     // Quedar
@@ -1713,15 +1744,20 @@ document.addEventListener('click', async e => {
 });
 async function saveAfter(p) {
   if (!p || !A.after) { closeSheet(); return; }
-  const S = A.after, came = p.members.filter(m => m.id !== userId && S.with[m.id]), n = 1 + came.length, amt = parseAmount(S.amount);
-  if (!(amt >= 0) || !String(S.amount).trim()) { const i = $('#amAfterAmt'); if (i) { i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); } toast('Pon cuánto fue la cuenta'); return; }
-  const split = S.split && n > 1, mine = split ? round2(amt / n) : amt;
-  const v = sanitizeVisit({ id: uid(), date: p.day, type: p.type, amount: mine, place: p.place, createdAt: Date.now(), total: split ? amt : null, people: split ? n : 1, split: split ? 'equal' : null,
-    friends: came.map(m => ({ id: m.id, u: m.u })), moment: momentFor(new Date(`${p.day}T${p.time || '21:00'}`)) });
+  const S = A.after, { came, n, pay, mine } = afterCalc(p), amt = pay === 'guest' ? 0 : parseAmount(S.amount);
+  if (pay !== 'guest' && (!(amt >= 0) || !String(S.amount).trim())) { const i = $('#amAfterAmt'); if (i) { i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); } toast('Pon cuánto fue la cuenta'); return; }
+  const vsplit = n === 1 ? null : pay === 'me' ? 'equal' : pay;
+  const v = sanitizeVisit({ id: uid(), date: p.day, type: p.type, amount: mine, place: p.place, createdAt: Date.now(), total: n > 1 && pay !== 'each' && pay !== 'guest' && amt > 0 ? amt : null, people: n, split: vsplit,
+    friends: came.map(m => ({ id: m.id, u: m.u, ...(pay === 'guest' && m.id === S.invBy ? { inv: 1 } : {}) })), moment: momentFor(new Date(`${p.day}T${p.time || '21:00'}`)),
+    debts: pay === 'me' && amt > 0 ? came.map(m => ({ who: '@' + m.u, amount: round2(amt / n), paid: false })) : [] });
   v.placeId = ensurePlace(p.place, { type: p.type, lat: p.lat, lon: p.lon, address: p.address || '' });
   state.visits.push(v); persist(); sync.push({ kind: 'upsert', v: { ...v } }); render();
   lsSet(ck('after:' + p.id), 1); closeSheet();
-  if (came.length) createOuting(v, { date: p.day, type: p.type, place: p.place, address: p.address || '', lat: p.lat, lon: p.lon, total: split ? amt : null, split: split ? 'equal' : 'each', paid: false, items: [], my_share: mine, my_claims: [], members: came.map(m => ({ id: m.id, share: split ? mine : null })), planId: p.id });
+  // Me invitaron: la salida la comparte quien pagó; aquí solo se guarda la mía
+  if (came.length && pay !== 'guest') {
+    const split = pay === 'me' ? 'equal' : pay, share = pay === 'treat' ? 0 : pay === 'each' ? null : round2(amt / n);
+    createOuting(v, { date: p.day, type: p.type, place: p.place, address: p.address || '', lat: p.lat, lon: p.lon, total: pay === 'each' ? null : amt, split, paid: pay === 'me', items: [], my_share: mine, my_claims: [], members: came.map(m => ({ id: m.id, share })), planId: p.id });
+  }
   const budget = +lsGet(ck('budget:' + p.id), 0);
   toast(budget ? (mine > budget ? `Apuntada · te has pasado ${eur(mine - budget)} del presupuesto` : `Apuntada · ${eur(budget - mine)} por debajo de tu presupuesto ${IC.aplauso}`) : `${TYPES[p.type].icon} Salida apuntada · ${eur(mine)}`);
   afterState();
@@ -1904,7 +1940,7 @@ window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
   openQuedar, openUrl,
   canShare: () => ready() && !!ME(),
-  openShare, formSync, afterSave, calMarks, onDay, mapPins, sharer, wantAudience, placeFeedback,
+  openShare, formSync, afterSave, calMarks, onDay, dayPlan, mapPins, sharer, wantAudience, placeFeedback,
   onDebtPaid(v, d) { if (!v.outingId || !String(d.who).startsWith('@')) return; const f = (v.friends || []).find(x => '@' + x.u === d.who); if (f) rpc('outing_paid', { oid: v.outingId, member: f.id, p_paid: !!d.paid }).catch(() => {}); }
 };
 resetIfUserChanged();

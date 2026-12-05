@@ -614,6 +614,8 @@ button.srow:hover{background:var(--surface-2)}
 .chip.tag[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .chip.tag.add{background:transparent;border:1.5px dashed var(--faint);color:var(--muted)}
 .day-note{margin-bottom:14px}
+#amDayPlan{display:grid;gap:8px;margin:-4px 0 14px}
+#amDayPlan[hidden]{display:none}
 .day-note .input{height:44px;font-size:15px;background:var(--surface-2);border-color:transparent}
 .day-note .input:focus{background:var(--surface)}
 .tagbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:0 4px}
@@ -1124,6 +1126,7 @@ body:not([data-tab="amigos"]) #amigosView{display:none}
     </div>
     <form class="sheet-body" id="visitForm" autocomplete="off" novalidate>
       <div class="day-note"><input class="input" id="dayNote" type="text" placeholder="Nota del día (opcional)" maxlength="300" enterkeyhint="done" aria-label="Nota del día"></div>
+      <div id="amDayPlan" hidden></div>
       <div id="dayListWrap" hidden>
         <div class="section-title"><span>Visitas de este día</span></div>
         <div class="visits" id="dayList"></div>
@@ -2210,6 +2213,7 @@ function openDay(key, { focus = true } = {}) {
   $('#dayNote').value = state.dayNotes[key] || '';
   resetForm(key);
   renderDayList();
+  { const dp = $('#amDayPlan'), h = window.Amigos && Amigos.dayPlan ? Amigos.dayPlan(key) : ''; dp.innerHTML = h; dp.hidden = !h; } // si ese día hay un plan, sale aquí (el día se abre igual)
   openModal(dayModal);
   $('#visitForm').scrollTop = 0;
   // Si dejaste una visita a medias en este día, se recupera
