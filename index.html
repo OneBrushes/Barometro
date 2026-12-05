@@ -576,6 +576,8 @@ button.srow:hover{background:var(--surface-2)}
 .pmap .leaflet-tile-pane{filter:grayscale(.38) sepia(.08) contrast(.9) brightness(1.05)}
 [data-skin="cristal"] .pmap .leaflet-tile-pane{filter:grayscale(.5) contrast(.9) brightness(1.06)}
 .pmap.dark-tiles .leaflet-tile-pane,[data-skin="cristal"] .pmap.dark-tiles .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.35) brightness(.8) contrast(.9)}
+.pmap.gl.leaflet-container{background:#f8f4f0}.pmap.gl.dark-tiles.leaflet-container{background:#45516E}
+.pmap.gl .leaflet-tile-pane,[data-skin="cristal"] .pmap.gl .leaflet-tile-pane,.pmap.gl.dark-tiles .leaflet-tile-pane,[data-skin="cristal"] .pmap.gl.dark-tiles .leaflet-tile-pane{filter:none}
 .pl-body{padding:12px 18px 16px}
 .pl-body #mapNote{margin-top:0}
 .pl-title{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:16px}
@@ -594,6 +596,10 @@ button.srow:hover{background:var(--surface-2)}
 /* Botones del mapa: acercar/alejar (solo con ratón), mi ubicación y ver todo */
 .pm-ctl{position:absolute;right:12px;top:62px;z-index:700;display:grid;gap:8px;justify-items:end}
 .pm-ctl[hidden]{display:none}
+.pm-ctl .am-mapfr{width:auto;height:38px;white-space:nowrap;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--text);background:var(--mapui-bg);border:1px solid var(--mapui-line);box-shadow:var(--mapui-sh);-webkit-backdrop-filter:var(--mapui-blur);backdrop-filter:var(--mapui-blur);-webkit-tap-highlight-color:transparent;transition:transform .2s var(--ease)}
+.pm-ctl .am-mapfr:active{transform:scale(.94)}
+.pm-ctl .am-mapfr .ic{font-size:16px}
+.pm-ctl .am-mapfr[aria-pressed="true"]{background:#8B5CF6;color:#fff;border-color:transparent}
 .pm-ctl-g,.pm-ctl-b{background:var(--mapui-bg);border:1px solid var(--mapui-line);box-shadow:var(--mapui-sh);-webkit-backdrop-filter:var(--mapui-blur);backdrop-filter:var(--mapui-blur);border-radius:14px}
 .pm-ctl-g{display:grid;overflow:hidden}
 .pm-ctl-g button+button{border-top:1px solid var(--mapui-line)}
@@ -4474,6 +4480,8 @@ function renderPlaces() {
     (list.length > 6 ? `<button type="button" class="link-btn" id="placesMore">${placesShowAll ? 'Ver menos' : `Ver los ${list.length} sitios`}</button>` : '');
 }
 $('#placeFilter').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (!b) return; placeFilterMode = b.dataset.pf; renderPlaces(); });
+// «De amigos» (lo pone amigos.js en la fila de filtros): no cabe en la fila, va arriba en la columna de botones del mapa
+new MutationObserver(() => { const f = $('#placeFilter .am-mapfr'); if (f) $('#pmCtl').prepend(f); }).observe($('#placeFilter'), { childList: true });
 $('#placeList').addEventListener('click', e => {
   if (e.target.closest('.pgo')) return;
   const fav = e.target.closest('[data-fav]'); if (fav) { toggleFavorite(fav.dataset.fav); return; }
@@ -4592,10 +4600,42 @@ const MAP_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_
 const MAP_IC = { bar: 'bar', rest: 'rest', club: 'club', event: 'event', cafe: 'cafeteria' };
 const mapCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mapItems = [], mapSel = null;
+/* Mapa vectorial (OpenFreeMap, sin clave): «Liberty» de día y «Fiord» (azul pizarra) de noche, sin nombres de
+   locales, sin metro y sin señales, para que no quede cargado. Se carga solo al abrir Explorar; mientras tanto,
+   sin conexión o sin WebGL, se queda el mapa de OpenStreetMap de siempre. */
+const MAPGL_JS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js';
+const MAPGL_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css';
+const MAPGL_LF = 'https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js';
+const MAPGL_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' + MAP_ATTR;
+const MAPGL_LABELS = /^(highway-name-(minor|major)|highway_name_other|label_(other|village|town|city|city_capital)|place_(other|suburb|village|town|city|city_large)|water_name.*)$/;
+let mapGl = null, mapGlP = null, mapGlDark = null, mapGlFail = false; const mapGlStyles = {};
+function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+function mapGlStyle(dark) {
+  const k = dark ? 'fiord' : 'liberty';
+  return mapGlStyles[k] || (mapGlStyles[k] = fetch('https://tiles.openfreemap.org/styles/' + k).then(r => { if (!r.ok) throw new Error('estilo'); return r.json(); }).then(st => {
+    st.layers = st.layers.filter(l => (l.type !== 'symbol' || MAPGL_LABELS.test(l.id)) && !/^tunnel_.*rail|^railway_transit/.test(l.id));
+    return st;
+  }).catch(e => { delete mapGlStyles[k]; throw e; }));
+}
 function syncMapTiles() {
   if (!lmap || !window.L) return;
-  $('#placeMap').classList.toggle('dark-tiles', isDark());
+  const dark = isDark(); $('#placeMap').classList.toggle('dark-tiles', dark);
+  if (mapGl) {
+    if (mapGlDark !== dark) { mapGlDark = dark; mapGlStyle(dark).then(st => { if (mapGl && mapGlDark === dark) mapGl.getMaplibreMap().setStyle(st); }).catch(() => {}); }
+    return;
+  }
   if (!ltiles) ltiles = L.tileLayer(MAP_TILES, { maxZoom: 19, attribution: MAP_ATTR }).addTo(lmap);
+  if (mapGlFail || mapGlP || !webglOk()) return;
+  mapGlP = (async () => {
+    if (!window.maplibregl) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = MAPGL_CSS; document.head.appendChild(l); }
+    const [st] = await Promise.all([mapGlStyle(dark), window.maplibregl ? null : withTimeout(loadScript(MAPGL_JS), 20000)]);
+    if (!L.maplibreGL) await withTimeout(loadScript(MAPGL_LF), 15000);
+    mapGlDark = dark;
+    mapGl = L.maplibreGL({ style: st, attribution: MAPGL_ATTR }).addTo(lmap);
+    $('#placeMap').classList.add('gl');
+    mapGl.getMaplibreMap().once('idle', () => { if (ltiles) { lmap.removeLayer(ltiles); ltiles = null; } });
+    if (isDark() !== dark) syncMapTiles();
+  })().catch(() => { mapGlFail = true; });
 }
 function placePin(s, sel) {
   const p = s.p, want = p.want && !s.count;
