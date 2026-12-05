@@ -263,7 +263,9 @@ new MutationObserver(muts => {
 const CFG = window.BAROMETRO_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'barometro-admin' } });
+// La sesión de admin dura lo que la pestaña (no se queda en localStorage, que comparte origen con la app)
+try { localStorage.removeItem('barometro-admin'); } catch (e) {}
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, storage: window.sessionStorage, storageKey: 'barometro-admin' } });
 const LIMIT_DB = 500e6, LIMIT_FILES = 1e9; // plan gratuito de Supabase
 let data = null, me = null;
 

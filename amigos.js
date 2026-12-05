@@ -98,7 +98,7 @@ button.am-li:active{background:var(--surface-2)}
 .am-map{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--surface-2);text-decoration:none;color:inherit}
 .am-mini{width:54px;height:54px;border-radius:12px;overflow:hidden;flex:none;--block:color-mix(in srgb,var(--surface-3) 70%,var(--surface));--water:#9CC9F0;--street:var(--surface)}
 .am-mini svg{width:100%;height:100%;display:block}
-.am-go{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:11px;background:var(--surface);font-weight:800;font-size:13px;color:var(--accent-2);white-space:nowrap}
+.am-go{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:11px;background:var(--surface);font-weight:800;font-size:13px;color:var(--accent-ink,var(--accent-2));white-space:nowrap}
 .am-quote{font-size:14px;font-weight:600;line-height:1.45;padding:2px 2px}
 .am-stars{color:#FFB800;letter-spacing:1px;font-size:13px}
 .am-stars i{font-style:normal;opacity:.25}
@@ -113,17 +113,17 @@ button.am-li:active{background:var(--surface-2)}
 .am-eur{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .am-total{display:flex;justify-content:space-between;padding:10px 8px 6px;border-top:1.5px dashed var(--border);margin-top:4px;font-weight:800}
 .am-settle{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--surface-2)}
-.am-arrow{color:var(--accent-2);font-weight:900;animation:amArrow 1.4s ease-in-out infinite}
+.am-arrow{color:var(--accent-ink,var(--accent-2));font-weight:900;animation:amArrow 1.4s ease-in-out infinite}
 @keyframes amArrow{0%,100%{transform:translateX(-2px)}50%{transform:translateX(3px)}}
 .am-ins{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:13px 14px;border-radius:20px;background:linear-gradient(135deg,var(--accent-soft),var(--surface) 70%);border:1px solid var(--border);box-shadow:var(--shadow)}
-.am-ins .ic{font-size:22px;flex:none;color:var(--accent-2)}
+.am-ins .ic{font-size:22px;flex:none;color:var(--accent-ink,var(--accent-2))}
 .am-ins-t{flex:1;font-weight:700;font-size:14px;line-height:1.35;animation:amIns .5s var(--ease)}
 @keyframes amIns{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .am-dots{display:flex;gap:4px;flex:none}
 .am-dots i{width:5px;height:5px;border-radius:50%;background:var(--faint);transition:background .3s,width .3s}
 .am-dots i.on{background:var(--accent);width:12px;border-radius:3px}
 .am-ban{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
-.am-ban .am-vi{background:var(--accent-soft);color:var(--accent-2)}
+.am-ban .am-vi{background:var(--accent-soft);color:var(--accent-ink,var(--accent-2))}
 .am-sheet .sheet-body{display:grid;gap:12px;align-content:start}
 .am-sheet .sheet-head h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .am-sheet .sheet-head p{font-size:13px;color:var(--muted);font-weight:600}
@@ -203,7 +203,7 @@ textarea.input{height:auto;padding:12px 14px;line-height:1.4;resize:none}
 img[data-pp]{cursor:zoom-in}
 .am-me-av{display:flex;align-items:center;gap:12px}
 .am-me-av .am-av{width:56px;height:56px;font-size:22px}
-.am-gift{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-2);font-size:13px;flex:none}
+.am-gift{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-ink,var(--accent-2));font-size:13px;flex:none}
 /* Textos largos (sitios, direcciones, notas): nunca ensanchan la pantalla */
 .amv,.am-card,.am-stag,.am-list,.am-paper,.am-sheet .sheet-body,.am-opts:not(.two),.am-tiles > *{grid-template-columns:minmax(0,1fr)}
 .am-opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -934,15 +934,19 @@ function updateChallengeColor() {
 }
 
 /* ---------- Con quién gastas más ---------- */
-function friendStats(id) {
+function friendBase() {
   const from = addDays(todayYmd(), -90), vs = state.visits.filter(v => v.date >= from && !v.pending);
-  const withF = vs.filter(v => v.friends && v.friends.some(f => f.id === id)), solo = vs.filter(v => (!v.friends || !v.friends.length) && (v.people || 1) === 1 && v.amount > 0);
+  return { vs, solo: vs.filter(v => (!v.friends || !v.friends.length) && (v.people || 1) === 1 && v.amount > 0) };
+}
+function friendStats(id, base = friendBase()) {
+  const { vs, solo } = base;
+  const withF = vs.filter(v => v.friends && v.friends.some(f => f.id === id));
   if (!withF.length) return null;
   const tot = withF.reduce((a, v) => a + v.amount, 0), avg = tot / withF.length, savg = solo.length ? solo.reduce((a, v) => a + v.amount, 0) / solo.length : 0;
   return { n: withF.length, pm: withF.length / 3, avg, m: tot / 3, vs: savg ? (avg - savg) / savg * 100 : null, savg, list: withF.sort((a, b) => b.date.localeCompare(a.date)) };
 }
 function gastoCard(i) {
-  const rows = friends().map(f => ({ f, s: friendStats(f.id) })).filter(r => r.s).sort((a, b) => b.s.m - a.s.m).slice(0, 5);
+  const base = friendBase(), rows = friends().map(f => ({ f, s: friendStats(f.id, base) })).filter(r => r.s).sort((a, b) => b.s.m - a.s.m).slice(0, 5);
   if (!rows.length) return '';
   const max = rows[0].s.m || 1;
   return `<section class="am-card" style="--i:${i}"><div class="am-row between"><span class="am-t">Con quién gastas más</span><span class="am-s">al mes, tu parte</span></div><div class="am-stag" style="display:grid;gap:10px">${rows.map((r, k) => `<button type="button" class="am-gas" data-am="friend" data-id="${r.f.id}" style="--i:${k}"><div class="am-row">${av(r.f.u, 'sm')}<span class="am-t am-grow">@${esc(r.f.u)}</span><b class="am-eur" data-count="${round2(r.s.m)}" data-fmt="eur">${eur(r.s.m)}</b></div><div class="am-gbar"><b style="width:${Math.max(4, r.s.m / max * 100)}%;--i:${k}"></b></div><div class="am-s">${r.s.n} ${r.s.n === 1 ? 'salida' : 'salidas'} en 3 meses · ${eur(r.s.avg)} de media${r.s.vs != null ? ` · <span style="color:${r.s.vs > 0 ? 'var(--red)' : 'var(--green)'};font-weight:800">${r.s.vs > 0 ? '+' : '−'}${Math.abs(Math.round(r.s.vs))} % que solo</span>` : ''}</div></button>`).join('')}</div><div class="am-s">Solo lo ves tú.</div></section>`;
@@ -1444,7 +1448,7 @@ function insights() {
   }
   const inv = month.filter(v => (v.debts || []).length);
   if (inv.length >= 2) out.push(`Este mes has pagado tú la cuenta ${inv.length} veces: te debían ${eur(inv.reduce((a, v) => a + v.debts.reduce((x, d) => x + d.amount, 0), 0))}.`);
-  const fs = friends().map(f => ({ f, s: friendStats(f.id) })).filter(r => r.s && r.s.n >= 2 && r.s.vs != null && Math.abs(r.s.vs) >= 15).sort((a, b) => Math.abs(b.s.vs) - Math.abs(a.s.vs))[0];
+  const fb = friendBase(), fs = friends().map(f => ({ f, s: friendStats(f.id, fb) })).filter(r => r.s && r.s.n >= 2 && r.s.vs != null && Math.abs(r.s.vs) >= 15).sort((a, b) => Math.abs(b.s.vs) - Math.abs(a.s.vs))[0];
   if (fs) out.push(`Cuando sales con @${fs.f.u} gastas un ${Math.abs(Math.round(fs.s.vs))} % ${fs.s.vs > 0 ? 'más' : 'menos'} que solo.`);
   const clubs = vs.filter(v => v.type === 'club').sort((a, b) => b.date.localeCompare(a.date));
   if (clubs.length >= 2) { const d = daysBetween(clubs[0].date, t); if (d >= 14) out.push(`Llevas ${d >= 21 ? Math.floor(d / 7) + ' semanas' : d + ' días'} sin pisar una discoteca.`); }
@@ -1822,7 +1826,7 @@ const TOUR_CSS = `
 .tour-card{position:fixed;left:16px;right:16px;margin:0 auto;max-width:400px;background:var(--surface);border-radius:22px;padding:18px 18px 14px;box-shadow:0 20px 50px -12px rgba(0,0,0,.5);display:grid;gap:8px;transition:top .5s cubic-bezier(.22,1,.36,1),bottom .5s cubic-bezier(.22,1,.36,1)}
 .tour-card.in{animation:tourIn .42s cubic-bezier(.22,1,.36,1)}
 @keyframes tourIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-.tour-card .tour-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--accent-soft);color:var(--accent-2)}
+.tour-card .tour-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--accent-soft);color:var(--accent-ink,var(--accent-2))}
 .tour-card h4{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .tour-card p{font-size:14.5px;line-height:1.45;color:var(--muted);font-weight:600}
 .tour-card p b{color:var(--text)}
