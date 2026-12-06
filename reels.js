@@ -353,7 +353,7 @@ function postReel(it, first) {
   const n = it.photos.length, cur = S.ph[it.k] || 0, t = titleOf(it), who = it.mine ? 'Tú' : '@' + it.u;
   const hint = first && !LS.get(HINT, false);
   return `<section class="rl-sec rl-dark${it.liked ? ' on-like' : ''}${it.saved ? ' on-save' : ''}" data-k="${it.k}" style="--t:${tvar(it.type)}" aria-label="Publicación de ${esc(who)} en ${esc(it.place)}">
-  <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : ''}</div>
+  <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : it.mine ? `<button type="button" class="rl-addph rl-pr" data-am="postedit" data-id="${esc(it.id)}">${ic('img')}<span>Añadir foto</span></button>` : ''}</div>
   ${n ? '<i class="rl-gt"></i>' : ''}<i class="rl-gb"></i>
   ${n > 1 ? `<div class="rl-segs" aria-hidden="true">${segsHTML(it, false)}</div><span class="rl-cnt" aria-live="polite">${cur + 1}/${n}</span>` : ''}
   ${hint ? `<span class="rl-hint">${ic('cam')}<span>${n > 1 ? 'Toca a los lados para ver más fotos' : 'Dos toques: me gusta'}</span></span>` : ''}
@@ -385,7 +385,7 @@ function postCard(it, first) {
   return `<article class="rl-card${it.liked ? ' on-like' : ''}${it.saved ? ' on-save' : ''}" data-k="${it.k}" style="--t:${tvar(it.type)}" aria-label="Publicación de ${esc(who)} en ${esc(it.place)}">
   <div class="rl-chead">${whoBtn(it)}</div>
   <div class="rl-cph${n ? '' : ' nop'}">
-    <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : ''}</div>
+    <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : it.mine ? `<button type="button" class="rl-addph rl-pr" data-am="postedit" data-id="${esc(it.id)}">${ic('img')}<span>Añadir foto</span></button>` : ''}</div>
     <i class="rl-gb"></i>
     ${n > 1 ? `<div class="rl-segs" aria-hidden="true">${segsHTML(it, false)}</div><span class="rl-cnt" aria-live="polite">${cur + 1}/${n}</span>` : ''}
     ${hint ? `<span class="rl-hint">${ic('cam')}<span>Toca a los lados para ver más fotos</span></span>` : ''}
