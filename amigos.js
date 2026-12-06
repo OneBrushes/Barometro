@@ -145,9 +145,27 @@ button.am-li:active{background:var(--surface-2)}
 .am-input-row .input{min-width:0}
 .am-amt{font-weight:800;font-size:20px}
 textarea.input{height:auto;padding:12px 14px;line-height:1.4;resize:none}
-.pin.am-fr{background:#8B5CF6!important;color:#fff;border-color:#fff}
-.am-mapfr{height:30px;padding:0 10px;border-radius:9px;font-size:12.5px;font-weight:700;background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;gap:5px}
-.am-mapfr[aria-pressed="true"]{background:#8B5CF6;color:#fff}
+/* Mapa: sitios de amigos (círculo con su cara o inicial) y la burbuja de abajo a la izquierda para verlos */
+.mpf{display:block}
+.mpf .mpf-a{position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--avc);color:#fff;font-weight:800;font-size:15px;border:2.5px solid #fff;box-shadow:0 6px 16px -4px rgba(0,0,0,.4);transition:transform .2s}
+.mpf .mpf-a img{width:100%;height:100%;object-fit:cover}
+.mpf::after{content:"";position:absolute;left:50%;top:33px;width:9px;height:9px;margin-left:-4.5px;background:#fff;transform:rotate(45deg);border-radius:2px;z-index:-1}
+.mpf b{position:absolute;right:-7px;top:-6px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--surface);color:var(--text);font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.mpf i{position:absolute;left:-6px;top:-5px;width:19px;height:19px;border-radius:50%;background:var(--surface);color:var(--text);display:grid;place-items:center;font-size:11px;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.dark-tiles .mpf .mpf-a{border-color:#1c1c20}.dark-tiles .mpf::after{background:#1c1c20}
+.mpf:hover .mpf-a{transform:translateY(-2px)}
+.am-mapbub{position:absolute;left:12px;bottom:30px;z-index:700;height:48px;border-radius:24px;padding:0 15px 0 8px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 24px);color:var(--text);text-align:left;
+  background:var(--mapui-bg,var(--surface));border:1px solid var(--mapui-line,var(--border));box-shadow:var(--mapui-sh,0 8px 22px -8px rgba(0,0,0,.35));-webkit-backdrop-filter:var(--mapui-blur,none);backdrop-filter:var(--mapui-blur,none);
+  transition:transform .2s cubic-bezier(.3,1.3,.5,1),opacity .2s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.am-mapbub:active{transform:scale(.95)}
+.am-mapbub[aria-pressed="true"]{background:var(--grad,var(--accent));color:var(--on-accent,#fff);border-color:transparent}
+[data-skin="cristal"] .am-mapbub[aria-pressed="true"]{background:var(--accent)}
+.am-mapbub .am-avs{display:inline-flex;flex:none}
+.am-mapbub .am-avs .am-av{width:30px;height:30px;font-size:12px;margin-left:-11px;border:2px solid var(--surface);flex:none}
+.am-mapbub .am-avs .am-av:first-child{margin-left:0}
+.am-mapbub span.t{font-weight:800;font-size:13.5px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-mapbub small{display:block;font-weight:600;font-size:11px;opacity:.72}
+.pmw:has(#pmCard:not([hidden])) .am-mapbub{opacity:0;transform:translateY(10px);pointer-events:none}
 .am-empty{text-align:center;display:grid;gap:8px;justify-items:center;padding:18px 10px}
 .am-empty .ic{font-size:34px;color:var(--faint)}
 .am-num{font-variant-numeric:tabular-nums}
@@ -1373,7 +1391,7 @@ function renderSettings() {
     <label class="toggle-line"><input type="checkbox" data-am-pref="push" ${push ? 'checked' : ''}><span>Avisos de amigos <small style="display:block;font-weight:600;color:var(--muted)">Invitaciones, salidas compartidas y solicitudes</small></span></label>` : ''}`;
 }
 document.addEventListener('change', async e => {
-  if (e.target.id === 'amAvatarFile' && e.target.files && e.target.files[0]) { setAvatar(e.target.files[0]); return; }
+  if ((e.target.id === 'amAvatarFile' || (e.target.dataset && 'amAvatar' in e.target.dataset)) && e.target.files && e.target.files[0]) { setAvatar(e.target.files[0]); e.target.value = ''; return; }
   const k = e.target.dataset && e.target.dataset.amPref; if (!k) return;
   const on = e.target.checked;
   try {
@@ -1513,25 +1531,43 @@ function dayPlan(key) {
 
 /* ---------- Mapa: lo que recomiendan tus amigos ---------- */
 A.mapOn = () => lsGet('barometro:amigos:mapfr', true);
+// Lo que recomiendan o quieren probar tus amigos, agrupado por sitio (un círculo con la cara de quien lo recomienda)
+function friendSpots() {
+  const by = new Map(), add = (x, kind) => {
+    if (x.lat == null || x.lon == null) return;
+    const k = norm(x.place) + '|' + (+x.lat).toFixed(4) + '|' + (+x.lon).toFixed(4);
+    let g = by.get(k); if (!g) by.set(k, g = { place: x.place, lat: x.lat, lon: x.lon, address: x.address, items: [] });
+    g.items.push({ kind, u: x.u, stars: x.stars, note: x.note, me2: x.me2 });
+  };
+  for (const p of (A.st && A.st.posts) || []) if (p.owner !== userId) add(p, 'rec');
+  for (const w of friendWants()) add(w, 'want');
+  return [...by.values()];
+}
 function mapPins(layer) {
-  ensureMapToggle();
+  const spots = ME() ? friendSpots() : [];
+  ensureMapToggle(spots);
   if (!A.mapOn() || !window.L) return;
-  for (const w of friendWants()) {
-    if (w.lat == null) continue;
-    L.marker([w.lat, w.lon], { icon: L.divIcon({ className: 'pin am-want', html: '<span>📌</span>', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }), title: w.place })
-      .addTo(layer).bindPopup(`<b>${esc(w.place)}</b><br>@${esc(w.u)} quiere ir${w.me2 ? ' · tú también' : ''}<br><a href="${esc(mapsLink(w))}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>`);
-  }
-  for (const p of (A.st && A.st.posts) || []) {
-    if (p.owner === userId || p.lat == null) continue;
-    L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'pin am-fr', html: `<span>${p.type === 'rest' ? '🍽️' : p.type === 'club' ? '💃' : p.type === 'event' ? '🎟️' : p.type === 'cafe' ? '☕' : '🍺'}</span>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }), title: p.place })
-      .addTo(layer).bindPopup(`<b>${esc(p.place)}</b><br>Lo recomienda @${esc(p.u)}${p.stars ? ' · ' + '★'.repeat(p.stars) : ''}${p.note ? `<br>«${esc(p.note)}»` : ''}<br><a href="${esc(mapsLink(p))}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>`);
+  for (const g of spots) {
+    const rec = g.items.find(x => x.kind === 'rec'), who = (rec || g.items[0]).u, n = new Set(g.items.map(x => x.u)).size;
+    const face = AVU[who] ? `<img src="${esc(AVU[who])}" alt="">` : esc(String(who || '?')[0].toUpperCase());
+    const lines = g.items.map(x => x.kind === 'rec' ? `Lo recomienda @${esc(x.u)}${x.stars ? ' · ' + '★'.repeat(x.stars) : ''}${x.note ? `<br>«${esc(x.note)}»` : ''}` : `@${esc(x.u)} quiere ir${x.me2 ? ' · tú también' : ''}`).join('<br>');
+    L.marker([g.lat, g.lon], { icon: L.divIcon({ className: 'mpf', html: `<span class="mpf-a" style="--avc:${avc(who)}">${face}</span>${n > 1 ? `<b>${n}</b>` : ''}${rec ? '' : '<i>🔖</i>'}`, iconSize: [38, 38], iconAnchor: [19, 46], popupAnchor: [0, -44] }), title: g.place, zIndexOffset: -50 })
+      .addTo(layer).bindPopup(`<b>${esc(g.place)}</b><br>${lines}<br><a href="${esc(mapsLink(g))}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>`);
   }
 }
-function ensureMapToggle() {
-  if ($('#amMapFr') || !ME()) return;
-  const head = $('.places-sec .sec-head'); if (!head) return;
-  head.insertAdjacentHTML('beforeend', `<button type="button" class="am-mapfr" id="amMapFr" aria-pressed="${A.mapOn()}">${ic('grupo')} De amigos</button>`);
-  $('#amMapFr').addEventListener('click', e => { const on = !A.mapOn(); lsSet('barometro:amigos:mapfr', on); e.currentTarget.setAttribute('aria-pressed', String(on)); scheduleMap(); });
+// La burbuja de amigos (abajo a la izquierda del mapa): un toque los enseña, otro los esconde
+function ensureMapToggle(spots) {
+  const wrap = $('#placeMapWrap'); if (!wrap) return;
+  let b = $('#amMapFr');
+  if (!ME() || !spots || !spots.length) { if (b) b.hidden = true; return; }
+  if (!b) {
+    wrap.insertAdjacentHTML('beforeend', '<button type="button" class="am-mapbub" id="amMapFr"></button>'); b = $('#amMapFr');
+    b.addEventListener('click', () => { const on = !A.mapOn(); lsSet('barometro:amigos:mapfr', on); scheduleMap(); });
+  }
+  const on = A.mapOn(), us = [...new Set(spots.flatMap(g => g.items.map(x => x.u)))];
+  b.hidden = false; b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Ocultar los sitios de tus amigos' : 'Ver los sitios de tus amigos');
+  b.innerHTML = `<span class="am-avs">${us.slice(0, 3).map(u => av(u)).join('')}</span><span class="t">${on ? 'Amigos visibles' : 'Ver amigos'}<small>${on ? 'Toca para ocultarlos' : spots.length + (spots.length === 1 ? ' sitio recomendado' : ' sitios recomendados')}</small></span>`;
 }
 
 /* ---------- Hojas (modales) ---------- */
@@ -1760,6 +1796,7 @@ document.addEventListener('click', async e => {
     case 'usave': saveUser(b.closest('.am-sheet,#amigosView')); break;
     case 'ulater': lsSet(ck('later'), Date.now()); closeSheet(); toast('Vale. Lo tienes en Amigos cuando quieras'); break;
     case 'uedit': closeModal(settingsModal); setTimeout(() => openSheet(userSheet, { live: false }), 260); break;
+    case 'uedit2': closeSheet(); setTimeout(() => openSheet(userSheet, { live: false }), 260); break;
     case 'insnext': nextIns(); startIns(); break;
     case 'avdel': try { const old = A.st.me.avatar; await rpc('profile_avatar', { p_path: null }); if (old) sb.storage.from('avatars').remove([old]).catch(() => {}); A.st.me.avatar = null; lsSet(ck('st'), A.st); afterState(); toast('Foto quitada'); } catch (err) { netErr(err); } break;
     // Me gusta y comentarios
@@ -2022,6 +2059,15 @@ function meSheet() {
     <div class="am-btns"><button type="button" class="am-btn" data-am="recommend">${ic('favorito')} Recomendar un sitio</button></div>
     <div class="am-info">${ic('candado')}<span>Tus amigos no ven tus salidas ni lo que gastas. Solo lo que compartes tú con ellos.</span></div>`);
 }
+// Editar perfil (desde «Tu perfil» de la versión Reels): foto y usuario
+function editSheet() {
+  const me = ME(); if (!me) return userSheet();
+  return sheetWrap('Editar perfil', 'Lo que ven tus amigos de ti',
+    `<section class="am-card"><div class="am-me-av">${meAv('lg')}<div class="am-grow"><div class="am-t">Tu foto</div><div class="am-s">La ven tus amigos</div></div></div>
+      <div class="am-btns"><label class="am-btn pri" style="cursor:pointer">${ic('camara')} ${me.avatar ? 'Cambiar foto' : 'Poner foto'}<input type="file" accept="image/*" data-am-avatar hidden></label>${me.avatar ? '<button type="button" class="am-btn" data-am="avdel">Quitar</button>' : ''}</div></section>
+    <section class="am-card"><div class="am-row"><div class="am-grow"><div class="am-t am-ell">@${esc(me.u)}</div><div class="am-s">Tu usuario: así te encuentran</div></div><button type="button" class="am-btn sm" data-am="uedit2">Cambiar</button></div></section>
+    <div class="am-info">${ic('candado')}<span>Tus amigos no ven tus salidas ni lo que gastas. Solo lo que compartes tú con ellos.</span></div>`);
+}
 // Enlaces firmados de fotos privadas (post-photos y moments), con caché de una hora
 const MPH = {}, SFAIL = {};
 async function signed(bucket, paths) {
@@ -2070,6 +2116,7 @@ const Reels = {
   avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, notifCount, compressPhoto: toPostBlob,
   openNotifs() { if (!ready()) { toast('Los avisos de amigos necesitan tu cuenta'); return; } openSheet(notifSheet); },
   openMe() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? meSheet : userSheet, { live: !!ME() }); },
+  openEdit() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? editSheet : userSheet, { live: !!ME() }); },
   openAdd() { if (!ready()) { toast('Añadir amigos necesita tu cuenta'); return; } if (!ME()) { openSheet(userSheet, { live: false }); return; } A.add = { q: '', res: null }; openSheet(addSheet, { live: false }); },
   sharePost: (pid, to, msg) => rpc('post_share', { pid, p_to: to, p_msg: msg || '' }).then(n => { flushPush(); return n; }),
   moments: Moments

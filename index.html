@@ -1350,7 +1350,7 @@ body.rv-immersive .rtab .dot{box-shadow:0 0 0 2px #141418}
       <section class="card sec places-sec" aria-label="Mis sitios">
         <div class="pmw" id="placeMapWrap">
           <div class="pmap" id="placeMap"></div>
-          <!-- Filtros flotando sobre el mapa (amigos.js añade aquí «De amigos») -->
+          <!-- Filtros flotando sobre el mapa (amigos.js pone abajo a la izquierda la burbuja de amigos) -->
           <div class="sec-head pm-chips" id="placeFilter" role="group" aria-label="Filtro de sitios">
             <button type="button" class="pm-chip" data-pf="all" aria-pressed="true">Todos</button>
             <button type="button" class="pm-chip" data-pf="fav" aria-pressed="false">⭐ Favoritos</button>
@@ -4480,8 +4480,6 @@ function renderPlaces() {
     (list.length > 6 ? `<button type="button" class="link-btn" id="placesMore">${placesShowAll ? 'Ver menos' : `Ver los ${list.length} sitios`}</button>` : '');
 }
 $('#placeFilter').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (!b) return; placeFilterMode = b.dataset.pf; renderPlaces(); });
-// «De amigos» (lo pone amigos.js en la fila de filtros): no cabe en la fila, va arriba en la columna de botones del mapa
-new MutationObserver(() => { const f = $('#placeFilter .am-mapfr'); if (f) $('#pmCtl').prepend(f); }).observe($('#placeFilter'), { childList: true });
 $('#placeList').addEventListener('click', e => {
   if (e.target.closest('.pgo')) return;
   const fav = e.target.closest('[data-fav]'); if (fav) { toggleFavorite(fav.dataset.fav); return; }

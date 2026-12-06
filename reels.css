@@ -123,7 +123,7 @@
 .rl-ph img.ok{opacity:1}
 .rl-ph.fit img{object-fit:contain}
 /* Copia de la misma foto, diminuta, desenfocada y oscura, que llena el hueco cuando la foto va entera */
-.rl-bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;filter:blur(22px) brightness(.5) saturate(1.25);transform:scale(1.25)}
+.rl-bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}  /* ya viene difuminada y oscurecida del lienzo: sin filter, que en iOS cuesta memoria de GPU en cada tarjeta */
 .rl-bg[hidden]{display:none}
 .rl-ph.fit::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(0,0,0,.35)}
 .rl-ph img.r{animation:rlPhR .25s ease-out both}.rl-ph img.l{animation:rlPhL .25s ease-out both}
@@ -224,7 +224,11 @@
 
 /* ---------- Vista Social: tarjetas ---------- */
 .rl-social{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;background:transparent;padding:calc(var(--rl-st) + 144px) 0 calc(120px + var(--rl-sb))}
-.rl-card{position:relative;margin:0 10px 12px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--border);color:var(--text);content-visibility:auto;contain-intrinsic-size:auto 560px;animation:rlZin .5s var(--rl-ease) both}
+.rl-card{position:relative;margin:0 10px 12px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--border);color:var(--text);}
+/* Sin content-visibility ni animaciones que se queden puestas: en iOS (Safari 18+) las tarjetas que entraban con el
+   desplazamiento por inercia se pintaban vacías (solo su fondo blanco) y la altura estimada hacía saltar la lista.
+   Solo las primeras tarjetas entran con animación, y la clase se quita al acabar. */
+.rl-card.rl-zin{animation:rlZin .5s var(--rl-ease) backwards}
 [data-skin="cristal"] .rl-card{border:0;border-radius:var(--r-lg,28px);box-shadow:var(--shadow)}
 @keyframes rlZin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .rl-chead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px}
@@ -261,7 +265,7 @@
 .rl-card .rl-cta.sec{background:var(--surface-2)}
 
 /* Cambio de vista: el feed entra con un pequeño giro */
-.rl-in{animation:rlViewIn .55s var(--rl-ease) both}
+.rl-in{animation:rlViewIn .55s var(--rl-ease) backwards}
 @keyframes rlViewIn{from{opacity:0;transform:perspective(900px) rotateY(-8deg) scale(.96)}to{opacity:1;transform:none}}
 
 /* ---------- Consejo de la primera vez ---------- */
@@ -428,3 +432,79 @@
 .rl-ph.soft{background:radial-gradient(circle at 70% 18%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 60%),var(--bg)}
 .rl-cph.nop{aspect-ratio:auto;height:190px}
 .rl-card .rl-ph.soft{background:radial-gradient(circle at 70% 18%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%),var(--surface)}
+
+/* ---------- Tu perfil (al tocar tu avatar) ---------- */
+.rl-layer.rl-pushin{animation:rlPushIn .42s cubic-bezier(.2,.9,.2,1) backwards}
+.rl-layer.rl-pushout{animation:rlPushOut .3s cubic-bezier(.4,0,.8,.4) both}
+@keyframes rlPushIn{from{transform:translate3d(100%,0,0);box-shadow:-20px 0 40px rgba(0,0,0,0)}to{transform:none;box-shadow:-20px 0 40px rgba(0,0,0,.18)}}
+@keyframes rlPushOut{to{transform:translate3d(100%,0,0)}}
+.rl-prof{background:var(--bg);color:var(--text)}
+.rl-pf-sc{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--rl-st) + 8px) 0 calc(40px + var(--rl-sb))}
+.rl-pf-top{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+.rl-pf-ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.rl-pf-h{display:flex;align-items:center;gap:8px;min-width:0}
+.rl-pf-h b{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl-pf-h em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 7px;border-radius:6px;background:var(--surface-3);color:var(--muted)}
+.rl-pf-hd{display:flex;align-items:center;gap:16px;padding:12px 16px 0}
+.rl-pf-ring{flex:none;padding:3px;border-radius:30px;background:var(--ring)}
+.rl-pf-av{width:84px;height:84px;border-radius:27px;border:3px solid var(--bg);background:var(--avc,var(--accent));color:#fff;font-size:34px;font-weight:800;display:grid;place-items:center;overflow:hidden;text-transform:uppercase}
+.rl-pf-av img{width:100%;height:100%;object-fit:cover;display:block}
+.rl-pf-st{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.rl-pf-st b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.rl-pf-st small{display:block;font-size:12px;color:var(--muted)}
+.rl-pf-st button{min-height:44px}
+.rl-pf-nm{padding:12px 16px 0}
+.rl-pf-nm b{display:block;font-size:19px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.rl-pf-nm p{font-size:14px;color:var(--muted);line-height:1.45;margin:4px 0 0}
+.rl-pf-bt{display:flex;gap:6px;padding:12px 16px 0}
+.rl-pf-bt button{flex:1;height:44px;border-radius:12px;background:var(--surface-2);font-weight:800;font-size:14px;white-space:nowrap}
+.rl-pf-bt .rl-pf-sq{flex:0 0 48px;display:grid;place-items:center}
+.rl-pf-bt .rl-pf-sq .rl-i{width:20px;height:20px}
+.rl-pf-lb{display:flex;align-items:baseline;justify-content:space-between;padding:18px 16px 8px}
+.rl-pf-lb span{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
+.rl-pf-lb small{font-size:12px;color:var(--muted)}
+.rl-pf-hl{display:flex;gap:12px;overflow-x:auto;padding:0 16px}
+.rl-pf-hl>button{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:66px}
+.rl-pf-hl small{font-size:12px;font-weight:700;max-width:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.rl-pf-hl>button:first-child small{color:var(--muted)}
+.rl-pf-nw{width:62px;height:62px;border-radius:19px;border:1.5px dashed color-mix(in srgb,var(--text) 30%,transparent);display:grid;place-items:center}
+.rl-pf-hr{display:block;padding:3px;border-radius:21px;background:var(--c)}
+.rl-pf-hr>span{width:56px;height:56px;border-radius:18px;border:2.5px solid var(--bg);display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--t),color-mix(in srgb,var(--t) 40%,#000)) center/cover}
+.rl-pf-hr>span .rl-i{width:22px;height:22px}
+.rl-pf-tabs{display:flex;margin-top:16px;border-bottom:1px solid var(--border)}
+.rl-pf-tabs button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:800;margin-bottom:-1px;white-space:nowrap;color:var(--faint,var(--muted));border-bottom:2.5px solid transparent;transition:color .2s,border-color .25s}
+.rl-pf-tabs button .rl-i{width:18px;height:18px}
+.rl-pf-tabs [aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent-ink,var(--accent))}
+.rl-pf-body.in{animation:rlZin .35s ease-out backwards}
+.rl-pf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:150px;gap:2px;margin-top:2px}
+.rl-pf-tile{position:relative;overflow:hidden;color:#fff;text-align:left;background:linear-gradient(150deg,var(--t),color-mix(in srgb,var(--t) 35%,#000)) center/cover;background-color:#111}
+.rl-pf-tile .rl-pf-ti{position:absolute;right:8px;top:8px;width:15px;height:15px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.rl-pf-tile em{position:absolute;left:8px;top:7px;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.45)}
+.rl-pf-tile>span{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 8px;background:linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,0))}
+.rl-pf-tile b{display:block;font-size:12px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-pf-tile small{display:block;font-size:11px;margin-top:2px;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl-pf-new{background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:12px;font-weight:800;padding:8px;text-align:center}
+.rl-pf-new .rl-i{width:26px;height:26px}
+.rl-pf-empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;margin:0}
+.rl-pf-list{padding:10px 16px 0}
+.rl-pf-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.rl-pf-rl{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
+.rl-pf-rl i{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;color:#fff;background:var(--t)}
+.rl-pf-rl i .rl-i{width:20px;height:20px}
+.rl-pf-rl span{min-width:0}
+.rl-pf-rl b{display:block;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-pf-rl small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-pf-q{height:38px;padding:0 14px;border-radius:999px;font-weight:800;font-size:12px;flex:none;background:var(--rl-btn);color:var(--on-accent)}
+.rl-pf-nums{padding:12px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rl-pf-nums>div{padding:14px;border-radius:20px;background:var(--surface);min-width:0}
+.rl-pf-nums small{display:block;font-size:12px;color:var(--muted);font-weight:800}
+.rl-pf-nums b{display:block;font-size:26px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.rl-pf-nums b span{font-size:13px;color:var(--muted)}
+.rl-pf-nums>div>span{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-pf-pill{display:inline-block;margin-top:6px;font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--c) 22%,transparent);color:color-mix(in srgb,var(--c) 70%,var(--text))}
+.rl-pf-cta{grid-column:span 2;height:54px;border-radius:16px;background:var(--rl-btn);color:var(--on-accent);font-weight:800;font-size:15px}
+[data-skin="cristal"] .rl-pf-ring{border-radius:50%}
+[data-skin="cristal"] .rl-pf-av,[data-skin="cristal"] .rl-pf-nw,[data-skin="cristal"] .rl-pf-hr,[data-skin="cristal"] .rl-pf-hr>span{border-radius:50%}
+[data-skin="cristal"] .rl-pf-bt button{border-radius:14px}
+[data-skin="cristal"] .rl-pf-nums>div{border-radius:22px}
+@media (prefers-reduced-motion: reduce){.rl-layer.rl-pushin,.rl-layer.rl-pushout,.rl-pf-body.in{animation:none}}

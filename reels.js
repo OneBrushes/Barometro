@@ -40,6 +40,7 @@ const B = {
   toast(m) { try { const b = BP(); if (b && b.toast) { b.toast(m); return; } } catch (e) {} if (typeof W.toast === 'function') W.toast(m); },
   openNewVisit(k) { try { const b = BP(); if (b && b.openNewVisit) { b.openNewVisit(k); return; } } catch (e) {} if (typeof W.openDay === 'function') W.openDay(ymdOf(new Date()), { focus: true }); },
   openSettings() { try { const b = BP(); if (b && b.openSettings) { b.openSettings(); return; } } catch (e) {} const a = AM(); if (a) a.openMe(); },
+  user() { try { const b = BP(); if (b && b.user) return b.user(); } catch (e) {} return null; },
   on(evt, fn) { try { const b = BP(); if (b && b.on) return b.on(evt, fn); } catch (e) {} return null; }
 };
 const AM = () => (W.Amigos && W.Amigos.onChange ? W.Amigos : null);
@@ -69,6 +70,11 @@ const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" id="rlSprite" aria-hidde
 <symbol id="rl-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 <symbol id="rl-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol>
 <symbol id="rl-near" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+<symbol id="rl-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></symbol>
+<symbol id="rl-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="rl-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="rl-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="rl-uplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
 <symbol id="rl-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14.5a6 6 0 0 1 4 5.5"/></symbol>
 <symbol id="rl-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
 <symbol id="rl-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
@@ -112,9 +118,9 @@ function mount(el) {
   listen(S.root, 'wheel', onWheel, { passive: false });
   listen(S.root, 'focusin', onFocusIn);
   listen(D, 'visibilitychange', () => apTick());
-  listen(D, 'keydown', onKey);
+  listen(W, 'keydown', onKey, true);  // en captura: así Escape cierra antes la hoja de encima (Ajustes) y no también tu perfil
   listen(W, 'resize', () => { if (S.layer && S.layer.dataset.kind === 'view') setK(S.layer, S.layer.clientWidth); if (S.layer && S.layer.dataset.kind === 'mc') fitFrame(); if (S.view === 'reels') pgSet(0, 0); });
-  const off1 = B.on('sem', () => updateSem()); if (typeof off1 === 'function') S.offs.push(off1);
+  const off1 = B.on('sem', () => { updateSem(); renderProf(); }); if (typeof off1 === 'function') S.offs.push(off1);
   const off2 = B.on('prefs', () => { const v = B.prefs().reelsView; if ((v === 'social' || v === 'reels') && v !== S.view) setView(v, false); }); if (typeof off2 === 'function') S.offs.push(off2);
   updateSem(); renderMoms(); renderFeed(true); attachAmigos();
   T.mom = setInterval(() => { if (visible() && !D.hidden) loadMoms(); }, 120000);
@@ -142,7 +148,7 @@ function attachAmigos() {
   const go = () => {
     const a = AM(); if (!a || !S.on || S.unsub) return;
     // Los momentos se piden en cuanto hay cuenta lista (antes solo se pedían al montar y, si aún no estaba, a los 2 minutos)
-    S.unsub = a.onChange(() => { if (!S.on) return; updateHead(); renderFeed(); if (!S.momLoaded) loadMoms(); else renderMoms(); });
+    S.unsub = a.onChange(() => { if (!S.on) return; updateHead(); renderFeed(); if (!S.momLoaded) loadMoms(); else renderMoms(); renderProf(); });
     updateHead(); renderFeed(); a.refresh(false); loadMoms();
     setTimeout(() => { try { a.moments.purge(); } catch (e) {} }, 5000);
   };
@@ -157,7 +163,7 @@ function loadMoms() {
     S.momBusy = false; if (!S.on) return;
     S.moms = Array.isArray(list) ? list : [];
     const need = S.moms.map(m => m.photo);
-    return a.signed('moments', need).then(u => { S.momUrls = Object.assign(S.momUrls || {}, u); renderMoms(); if (S.layer && S.layer.dataset.kind === 'view') renderV(); });
+    return a.signed('moments', need).then(u => { S.momUrls = Object.assign(S.momUrls || {}, u); renderMoms(); if (S.layer && S.layer.dataset.kind === 'view') renderV(); renderProf(); });
   }).catch(e => { S.momBusy = false; S.momLoaded = false; console.warn('momentos', e); });
 }
 
@@ -347,7 +353,7 @@ function postReel(it, first) {
   const n = it.photos.length, cur = S.ph[it.k] || 0, t = titleOf(it), who = it.mine ? 'Tú' : '@' + it.u;
   const hint = first && !LS.get(HINT, false);
   return `<section class="rl-sec rl-dark${it.liked ? ' on-like' : ''}${it.saved ? ' on-save' : ''}" data-k="${it.k}" style="--t:${tvar(it.type)}" aria-label="Publicación de ${esc(who)} en ${esc(it.place)}">
-  <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}">` : ''}</div>
+  <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : ''}</div>
   ${n ? '<i class="rl-gt"></i>' : ''}<i class="rl-gb"></i>
   ${n > 1 ? `<div class="rl-segs" aria-hidden="true">${segsHTML(it, false)}</div><span class="rl-cnt" aria-live="polite">${cur + 1}/${n}</span>` : ''}
   ${hint ? `<span class="rl-hint">${ic('cam')}<span>${n > 1 ? 'Toca a los lados para ver más fotos' : 'Dos toques: me gusta'}</span></span>` : ''}
@@ -379,7 +385,7 @@ function postCard(it, first) {
   return `<article class="rl-card${it.liked ? ' on-like' : ''}${it.saved ? ' on-save' : ''}" data-k="${it.k}" style="--t:${tvar(it.type)}" aria-label="Publicación de ${esc(who)} en ${esc(it.place)}">
   <div class="rl-chead">${whoBtn(it)}</div>
   <div class="rl-cph${n ? '' : ' nop'}">
-    <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}">` : ''}</div>
+    <div class="rl-ph" data-r="ph" data-k="${it.k}" data-n="${n}">${n ? `<img alt="Foto de ${esc(who)} en ${esc(it.place)}" decoding="async" data-p="${esc(it.photos[cur])}"${PURL[it.photos[cur]] ? ` src="${esc(PURL[it.photos[cur]])}"` : ''}>` : ''}</div>
     <i class="rl-gb"></i>
     ${n > 1 ? `<div class="rl-segs" aria-hidden="true">${segsHTML(it, false)}</div><span class="rl-cnt" aria-live="polite">${cur + 1}/${n}</span>` : ''}
     ${hint ? `<span class="rl-hint">${ic('cam')}<span>Toca a los lados para ver más fotos</span></span>` : ''}
@@ -464,6 +470,10 @@ function renderFeed(force, anim) {
   } else {
     PG.secs = [];
     if (keepK && !anim) { const n = S.feed.querySelector(`[data-k="${keepK}"]`); if (n) S.feed.scrollTop = n.offsetTop - 150; }
+    // Solo entran con animación las tarjetas que se ven al pintar de cero; al repintar por datos nuevos, nada parpadea
+    if ((!old || anim) && !rm()) { const top = S.feed.scrollTop, bot = top + (S.feed.clientHeight || 844); [...S.feed.children].forEach(c => { if (c.offsetTop < bot && c.offsetTop + c.offsetHeight > top) c.classList.add('rl-zin'); }); }
+    // y la animación no se queda puesta: el contenedor que se desplaza acaba sin transform ni capa propia
+    S.feed.addEventListener('animationend', e => { const t = e.target; if (t === S.feed) t.classList.remove('rl-in'); else if (t.parentNode === S.feed) t.classList.remove('rl-zin'); });
   }
   S.lastTop = S.anchor = S.feed.scrollTop;
   observe();
@@ -507,10 +517,14 @@ function loadImgs(node) {
   }).catch(() => {});
 }
 function setImg(img, url) {
-  if (!url || img.getAttribute('src') === url) return;
+  if (!url) return;
+  const same = img.getAttribute('src') === url;
+  if (same && img.__on) return;
+  img.__on = true;
   img.onload = () => { img.classList.add('ok'); fitImg(img); };
   img.onerror = () => img.classList.remove('ok');
-  img.src = url;
+  if (!same) img.src = url;
+  else if (img.complete && img.naturalWidth) img.onload();
 }
 /* Fotos que no son verticales como la pantalla: enteras (contain) sobre una copia desenfocada y oscurecida
    que llena el hueco, como Instagram. Las verticales parecidas a la pantalla llenan (cover). */
@@ -528,11 +542,17 @@ function fitImg(img) {
   try {   // un recorte del centro con la forma del hueco, a 36×64: el desenfoque lo pone el CSS y no cuesta nada al mover
     const x = c.getContext('2d'), W0 = img.naturalWidth, H0 = img.naturalHeight, k = 36 / 64;
     let sw = W0, sh = W0 / k; if (sh > H0) { sh = H0; sw = H0 * k; }
-    x.drawImage(img, (W0 - sw) / 2, (H0 - sh) / 2, sw, sh, 0, 0, 36, 64);
+    // se reduce a 9×16 y se vuelve a ampliar (eso ya difumina), y se oscurece: así no hace falta filter en el CSS
+    const m = SOFT || (SOFT = D.createElement('canvas')); m.width = 9; m.height = 16;
+    const mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high';
+    mx.drawImage(img, (W0 - sw) / 2, (H0 - sh) / 2, sw, sh, 0, 0, 9, 16);
+    x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(m, 0, 0, 9, 16, 0, 0, 36, 64);
+    x.fillStyle = 'rgba(0,0,0,.48)'; x.fillRect(0, 0, 36, 64);
   } catch (e) {}
 }
 
 /* ---------- Varias fotos: tercios, avance cada 4 s y barra abajo ---------- */
+let SOFT = null;  // lienzo pequeño para el fondo difuminado
 const PURL = {};  // enlaces firmados ya conocidos (ruta → url)
 const AP = { k: null, acc: 0, t0: 0, run: false, iv: 0 };
 function nodeOf(k) { return S.feed && S.feed.querySelector(`[data-k="${k}"]`); }
@@ -618,7 +638,7 @@ function onClick(e) {
     case 'tab': setTab(t.dataset.v); break;
     case 'brand': brandClick(); break;
     case 'bell': if (a) a.openNotifs(); else B.toast('Cargando amigos…'); break;
-    case 'me': B.openSettings(); break;
+    case 'me': openProf(); break;
     case 'amme': if (a) a.openMe(); break;
     case 'expand': setCompact(false); break;
     case 'salidas': hideTip(); B.setTab('salidas'); break;
@@ -870,7 +890,7 @@ function closeLayer(now) {
   S.layer = null; clearInterval(V.iv); V.iv = 0;
   if (el.dataset.kind === 'mc' && MC && MC.url) { URL.revokeObjectURL(MC.url); }
   if (el.dataset.kind === 'mc') MC = null;
-  if (now || rm()) el.remove(); else { el.classList.remove('in', 'zin'); el.classList.add('out'); setTimeout(() => el.remove(), 300); }
+  if (now || rm()) el.remove(); else { el.classList.remove('in', 'zin', 'rl-pushin'); el.classList.add(el.dataset.kind === 'prof' ? 'rl-pushout' : 'out'); setTimeout(() => el.remove(), 320); }
   renderMoms(); setTimeout(apTick, 50);
 }
 const setK = (el, w) => el.style.setProperty('--k', String(Math.max(.3, (w || 390) / 390)));
@@ -881,6 +901,94 @@ function tSt(sty, col, size) {
   if (sty === 2) return `display:inline-block;font-weight:800;font-size:${f(size * .6)};line-height:1.1;padding:.15em .4em .2em;border-radius:.2em;background:${col};color:${dark ? '#FFFFFF' : '#13100D'};transform:translate(-50%,-50%) rotate(-2deg)`;
   if (sty === 3) return `font-weight:600;font-style:italic;font-size:${f(size * .62)};line-height:1.15;color:${col};text-shadow:0 2px 12px rgba(0,0,0,.6)`;
   return `font-weight:800;font-size:${f(size * .74)};line-height:.9;letter-spacing:-.01em;color:${col};text-shadow:0 3px 18px rgba(0,0,0,.45)`;
+}
+
+/* ---------- Tu perfil (el avatar de arriba): como en la maqueta, con tus datos de verdad ---------- */
+const PF = { tab: 'posts', urls: {} };
+function stateOf() { try { return typeof state !== 'undefined' ? state : null; } catch (e) { return null; } } // eslint-disable-line no-undef
+function openProf() {
+  const a = AM();
+  if (!a) { if (typeof W.loadAmigos === 'function') W.loadAmigos().then(() => openProf()).catch(() => B.toast('⚠️ Sin conexión')); return; }
+  if (!a.ready() || !a.me()) { a.openMe(); return; }
+  PF.tab = 'posts';
+  const el = openLayer('prof', 'rl-prof', 'rl-pushin');
+  el.setAttribute('aria-label', 'Tu perfil');
+  el.addEventListener('click', onPfClick);
+  renderProf();
+  setTimeout(() => { const b = S.layer === el && $('[data-p="back"]', el); if (b) b.focus({ preventScroll: true }); }, 60);
+}
+function pfNums() {
+  const st = stateOf(), vs = st ? (st.visits || []).filter(v => !v.pending) : [], today = ymdOf(new Date()), mk = today.slice(0, 7), yk = today.slice(0, 4);
+  const places = new Set(); vs.forEach(v => { const k = normS(v.place); if (k) places.add(k); });
+  const month = vs.filter(v => v.date.slice(0, 7) === mk).reduce((s, v) => s + (+v.amount || 0), 0);
+  const days = [...new Set(vs.map(v => v.date).filter(d => d <= today))].sort();
+  const dd = (x, y) => Math.round((Date.parse(y + 'T12:00:00') - Date.parse(x + 'T12:00:00')) / 864e5);
+  const last = days[days.length - 1], streak = last ? Math.max(0, dd(last, today)) : null;
+  let rec = 0; const yd = days.filter(d => d.slice(0, 4) === yk); for (let i = 1; i < yd.length; i++) rec = Math.max(rec, dd(yd[i - 1], yd[i]) - 1);
+  if (streak != null && last && last.slice(0, 4) === yk) rec = Math.max(rec, streak);
+  let owed = 0, owedWho = ''; vs.forEach(v => (v.debts || []).forEach(d => { if (!d.paid && +d.amount > 0) { owed += +d.amount; if (!owedWho) owedWho = String(d.who || '').replace(/^@/, '@') + (v.place ? ' · ' + v.place : ''); } }));
+  const wants = st ? (st.places || []).filter(p => p && p.want && p.name) : [];
+  return { sal: vs.length, sit: places.size, month, mName: new Date().toLocaleDateString('es-ES', { month: 'long' }), streak, rec, owed, owedWho, wants, yCount: vs.filter(v => v.date.slice(0, 4) === yk).length };
+}
+function renderProf() {
+  const el = S.layer; if (!el || el.dataset.kind !== 'prof') return;
+  const a = AM(), me = a && a.me(); if (!a || !me) { closeLayer(); return; }
+  const uid = a.uid(), st = a.st() || {}, N = pfNums(), s = B.sem(), adm = B.user() && B.user().isAdmin;
+  const posts = (st.posts || []).filter(p => p.owner === uid).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  const fr = a.friends().length, likes = posts.reduce((n, p) => n + (p.likes || 0), 0);
+  const G = momGroups(), mine = G.mine ? G.mine.items : [], murls = S.momUrls || {};
+  const url = a.avatar(me.u), cols = mine.map(m => tvar(m.place_type));
+  const ring = cols.length ? `conic-gradient(from -45deg,${cols.map((c, k) => `${c} ${k * 360 / cols.length}deg ${(k + 1) * 360 / cols.length}deg`).join(',')})` : 'var(--border)';
+  const sc = $('.rl-pf-sc', el), keep = sc ? sc.scrollTop : 0;
+  const need = posts.map(p => (p.photos || [])[0]).filter(x => x && !PF.urls[x]);
+  if (need.length) a.signed('post-photos', need).then(u => { Object.assign(PF.urls, u); Object.assign(PURL, u); if (S.layer === el) $$('[data-ph]', el).forEach(t => { const v = PF.urls[t.dataset.ph]; if (v && !t.style.backgroundImage) t.style.backgroundImage = `url("${v}")`; }); }).catch(() => {});
+  const tabs = [['posts', 'grid', 'Publicaciones'], ['wants', 'save', 'Quiero ir'], ['nums', 'chart', 'Mis números']];
+  const tile = p => { const ph = (p.photos || [])[0], u = ph && PF.urls[ph], t = tkey(p.type);
+    return `<button type="button" class="rl-pf-tile" data-p="post" data-id="${esc(p.id)}" style="--t:${tvar(t)}${u ? `;background-image:url(&quot;${esc(u)}&quot;)` : ''}"${ph ? ` data-ph="${esc(ph)}"` : ''} aria-label="${esc(p.place)}, ${esc(ago(p.at))}">${ic(t, 'rl-pf-ti')}${(p.photos || []).length > 1 ? `<em>${p.photos.length}</em>` : ''}<span><b>${esc(p.place)}</b><small>${p.stars ? p.stars + ' estrellas' : p.amount != null ? eur(+p.amount) : TYPE[t]} · ${esc(ago(p.at))}</small></span></button>`; };
+  const want = p => `<div class="rl-pf-row"><button type="button" class="rl-pf-rl" data-p="place" data-id="${esc(p.id)}"><i style="--t:${tvar(tkey(p.type))}">${ic(tkey(p.type))}</i><span><b>${esc(p.name)}</b><small>${TYPE[tkey(p.type)]}${p.address ? ' · ' + esc(p.address) : ''}</small></span></button><button type="button" class="rl-pf-q rl-pr" data-p="quedar" data-id="${esc(p.id)}">Quedar</button></div>`;
+  const lv = Math.max(0, Math.min(3, s.level | 0));
+  let body = '';
+  if (PF.tab === 'posts') body = `<div class="rl-pf-grid">${posts.map(tile).join('')}<button type="button" class="rl-pf-new" data-am="recommend">${ic('star')}<span>Recomendar un sitio</span></button></div>${posts.length ? '' : '<p class="rl-pf-empty">Aún no has recomendado nada. Lo que publiques en el tablón saldrá aquí.</p>'}`;
+  else if (PF.tab === 'wants') body = `<div class="rl-pf-list">${N.wants.map(want).join('') || '<p class="rl-pf-empty">Nada guardado todavía. Toca «Quiero ir» en lo que recomiendan tus amigos.</p>'}</div>`;
+  else body = `<div class="rl-pf-nums">
+    <div><small>Semana</small><b>${esc(dec(s.w))} <span>de ${s.limit || 3}</span></b><em class="rl-pf-pill" style="--c:${esc(s.color || '#34D399')}" data-l="${lv}">${esc(s.label || '')}</em></div>
+    <div><small>${esc(cap(N.mName))}</small><b>${eur(N.month)}</b><span>${esc(dec(s.w))} de ${s.limit || 3} esta semana</span></div>
+    <div><small>Racha sin salir</small><b>${N.streak == null ? '—' : N.streak + (N.streak === 1 ? ' día' : ' días')}</b><span>${N.rec ? 'Récord del año: ' + N.rec : N.yCount ? N.yCount + (N.yCount === 1 ? ' salida' : ' salidas') + ' este año' : 'Aún no hay salidas'}</span></div>
+    <div><small>Te deben</small><b>${eur(N.owed)}</b><span>${N.owed ? esc(N.owedWho) : 'Nadie te debe nada'}</span></div>
+    <button type="button" class="rl-pf-cta rl-pr" data-p="salidas">Abrir Mis salidas</button></div>`;
+  el.innerHTML = `<div class="rl-pf-sc rl-sc">
+  <div class="rl-pf-top"><button type="button" class="rl-pf-ib rl-pr" data-p="back" aria-label="Volver">${ic('left')}</button>
+    <div class="rl-pf-h"><b>@${esc(me.u)}</b>${adm ? '<em>ADMIN</em>' : ''}</div>
+    <button type="button" class="rl-pf-ib rl-pr" data-p="settings" aria-label="Ajustes">${ic('menu')}</button></div>
+  <div class="rl-pf-hd"><button type="button" class="rl-pf-ring rl-pr" data-p="ring" aria-label="${mine.length ? 'Ver tus momentos' : 'Subir un momento'}" style="--ring:${ring}"><span class="rl-pf-av" style="--avc:${a.color(me.u)}">${url ? `<img src="${esc(url)}" alt="">` : esc(String(me.u)[0])}</span></button>
+    <div class="rl-pf-st"><div><b>${N.sal}</b><small>${N.sal === 1 ? 'salida' : 'salidas'}</small></div><div><b>${N.sit}</b><small>${N.sit === 1 ? 'sitio' : 'sitios'}</small></div><button type="button" data-p="friends"><b>${fr}</b><small>${fr === 1 ? 'amigo' : 'amigos'}</small></button></div></div>
+  <div class="rl-pf-nm"><b>${esc(me.u)}</b><p>${posts.length ? `${posts.length} ${posts.length === 1 ? 'recomendación' : 'recomendaciones'} en el tablón${likes ? ` · ${likes} me gusta` : ''}` : 'Tus amigos ven lo que recomiendas y tus momentos. Tus salidas y lo que gastas, no.'}</p></div>
+  <div class="rl-pf-bt"><button type="button" class="rl-pr" data-p="edit">Editar perfil</button><button type="button" class="rl-pr" data-am="invite">Compartir perfil</button><button type="button" class="rl-pr rl-pf-sq" data-p="add" aria-label="Buscar amigos">${ic('uplus')}</button></div>
+  <div class="rl-pf-lb"><span>MOMENTOS</span><small>${mine.length ? 'Toca uno para verlo' : 'Duran 24 horas'}</small></div>
+  <div class="rl-pf-hl rl-sc"><button type="button" class="rl-pr" data-p="newm"><span class="rl-pf-nw">${ic('plus')}</span><small>Nuevo</small></button>${mine.map((m, k) => { const u = murls[m.photo]; return `<button type="button" class="rl-pr" data-p="mom" data-i="${k}" aria-label="Tu momento${m.place ? ' en ' + esc(m.place) : ''}"><span class="rl-pf-hr" style="--c:${tvar(m.place_type)}"><span style="--t:${tvar(m.place_type)}${u ? `;background-image:url(&quot;${esc(u)}&quot;)` : ''}">${u ? '' : ic(tkey(m.place_type))}</span></span><small>${esc(m.place || ago(m.at))}</small></button>`; }).join('')}</div>
+  <div class="rl-pf-tabs" role="tablist" aria-label="Perfil">${tabs.map(t => `<button type="button" role="tab" data-p="tab" data-v="${t[0]}" aria-selected="${PF.tab === t[0]}">${ic(t[1])}${t[2]}</button>`).join('')}</div>
+  <div class="rl-pf-body${PF.anim ? ' in' : ''}">${body}</div>
+</div>`;
+  PF.anim = false;
+  const nsc = $('.rl-pf-sc', el); if (nsc && keep) nsc.scrollTop = keep;
+}
+function onPfClick(e) {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const a = AM(), el = S.layer;
+  switch (b.dataset.p) {
+    case 'back': closeLayer(); break;
+    case 'settings': B.openSettings(); break;
+    case 'edit': if (a && a.openEdit) a.openEdit(); else B.openSettings(); break;
+    case 'add': if (a) a.openAdd(); break;
+    case 'friends': closeLayer(); B.setTab('quedadas'); break;
+    case 'ring': case 'mom': { const G = momGroups(); if (!G.mine) { closeLayer(true); newMoment(); break; } closeLayer(true); openMoms('me'); V.ii = Math.min(+b.dataset.i || 0, V.groups[0].items.length - 1); renderV(true); break; }
+    case 'newm': closeLayer(true); newMoment(); break;
+    case 'tab': if (PF.tab !== b.dataset.v) { PF.tab = b.dataset.v; PF.anim = !rm(); renderProf(); const t = el && $('.rl-pf-tabs', el), sc = el && $('.rl-pf-sc', el); if (t && sc && sc.scrollTop > t.offsetTop) sc.scrollTop = t.offsetTop; } break;
+    case 'post': if (a) a.openPost(b.dataset.id); break;
+    case 'place': { const p = (stateOf() || {}).places && stateOf().places.find(x => x.id === b.dataset.id); if (p && typeof W.openPlace === 'function') W.openPlace(p.id); else if (p) goMap(p); break; }
+    case 'quedar': { const p = (stateOf() || {}).places && stateOf().places.find(x => x.id === b.dataset.id); if (a && a.openQuedar) a.openQuedar({ place: p ? { name: p.name, type: p.type, lat: p.lat, lon: p.lon, address: p.address || '' } : null }); break; }
+    case 'salidas': closeLayer(); B.setTab('salidas'); break;
+  }
 }
 
 /* ---------- Visor de momentos: toques a los lados, barra de progreso y avance solo ---------- */
@@ -946,7 +1054,7 @@ async function onVClick(e) {
     case 'close': closeLayer(); break;
     case 'prev': vPrev(); break;
     case 'next': vNext(); break;
-    case 'me': closeLayer(); B.openSettings(); break;
+    case 'me': closeLayer(true); openProf(); break;
     case 'place': if (m) { const it = { place: m.place }; let st = null; try { st = typeof state !== 'undefined' ? state : null; } catch (er) {} const p = st && (st.places || []).find(x => normS(x.name) === normS(m.place)); if (p && typeof W.openPlace === 'function') { V.hold = true; W.openPlace(p.id); setTimeout(() => { V.hold = false; }, 400); } else goMap(it); } break; // eslint-disable-line no-undef
     case 'send': sendReply(); break;
     case 'like': if (m && a) { m.liked = !m.liked; b.setAttribute('aria-pressed', String(m.liked)); b.closest('.rl-vfoot').classList.toggle('on-like', m.liked); a.moments.like(m.id, m.liked).catch(() => { m.liked = !m.liked; }); } break;
