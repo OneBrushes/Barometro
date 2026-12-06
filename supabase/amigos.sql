@@ -1811,7 +1811,7 @@ create table if not exists public.moments (
   sx          smallint not null default 50 check (sx between 0 and 100),    -- posición de la pegatina del sitio
   sy          smallint not null default 56 check (sy between 0 and 100),
   created_at  timestamptz not null default now(),
-  expires_at  timestamptz not null default now() + interval '24 hours'
+  expires_at  timestamptz not null default now() + interval '7 days'
 );
 create index if not exists moments_user_idx on public.moments (user_id, expires_at desc);
 create index if not exists moments_exp_idx on public.moments (expires_at);

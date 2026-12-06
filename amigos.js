@@ -691,7 +691,7 @@ async function fillPhotos(root) {
 }
 // Fotos del tablón y de los momentos: hasta 2048 px por el lado largo, calidad alta (~0,85) y como mucho ~650 KB.
 // El navegador ya gira la foto según su EXIF al pintarla (image-orientation: from-image), así que sale derecha.
-const POST_MAX = 2048, POST_CAP = 650 * 1024;
+const POST_MAX = 2560, POST_CAP = 1600 * 1024;   // casi tamaño original (el almacén admite hasta 2 MB por foto)
 function drawScaled(img, w, h) {
   // Se reduce a la mitad en pasos: en Safari (que ignora imageSmoothingQuality) así no salen dientes de sierra
   let src = img, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
@@ -712,10 +712,10 @@ async function toPostBlob(b) {
     // Si ya es ligera, del tamaño justo y en un formato que se ve en todos lados, se sube tal cual
     if (long <= POST_MAX && b.size && b.size <= POST_CAP && /^image\/(jpeg|webp)$/.test(b.type || '')) return b;
     let out = null;
-    for (const max of [POST_MAX, 1600]) {
+    for (const max of [POST_MAX, 2048]) {
       const s = Math.min(1, max / long), c = drawScaled(img, Math.max(1, Math.round(W0 * s)), Math.max(1, Math.round(H0 * s)));
-      let q = webp ? .85 : .86; out = await canvasToBlob(c, type, q);
-      while (out.size > POST_CAP && q > .66) { q -= .05; out = await canvasToBlob(c, type, q); }
+      let q = webp ? .9 : .9; out = await canvasToBlob(c, type, q);
+      while (out.size > POST_CAP && q > .72) { q -= .05; out = await canvasToBlob(c, type, q); }
       c.width = c.height = 0;
       if (out.size <= POST_CAP) break;
     }

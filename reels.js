@@ -966,7 +966,7 @@ function renderProf() {
     <div class="rl-pf-st"><div><b>${N.sal}</b><small>${N.sal === 1 ? 'salida' : 'salidas'}</small></div><div><b>${N.sit}</b><small>${N.sit === 1 ? 'sitio' : 'sitios'}</small></div><button type="button" data-p="friends"><b>${fr}</b><small>${fr === 1 ? 'amigo' : 'amigos'}</small></button></div></div>
   <div class="rl-pf-nm"><b>${esc(me.u)}</b><p>${posts.length ? `${posts.length} ${posts.length === 1 ? 'recomendación' : 'recomendaciones'} en el tablón${likes ? ` · ${likes} me gusta` : ''}` : 'Tus amigos ven lo que recomiendas y tus momentos. Tus salidas y lo que gastas, no.'}</p></div>
   <div class="rl-pf-bt"><button type="button" class="rl-pr" data-p="edit">Editar perfil</button><button type="button" class="rl-pr" data-am="invite">Compartir perfil</button><button type="button" class="rl-pr rl-pf-sq" data-p="add" aria-label="Buscar amigos">${ic('uplus')}</button></div>
-  <div class="rl-pf-lb"><span>MOMENTOS</span><small>${mine.length ? 'Toca uno para verlo' : 'Duran 24 horas'}</small></div>
+  <div class="rl-pf-lb"><span>MOMENTOS</span><small>${mine.length ? 'Toca uno para verlo' : 'Duran una semana'}</small></div>
   <div class="rl-pf-hl rl-sc"><button type="button" class="rl-pr" data-p="newm"><span class="rl-pf-nw">${ic('plus')}</span><small>Nuevo</small></button>${mine.map((m, k) => { const u = murls[m.photo]; return `<button type="button" class="rl-pr" data-p="mom" data-i="${k}" aria-label="Tu momento${m.place ? ' en ' + esc(m.place) : ''}"><span class="rl-pf-hr" style="--c:${tvar(m.place_type)}"><span style="--t:${tvar(m.place_type)}${u ? `;background-image:url(&quot;${esc(u)}&quot;)` : ''}">${u ? '' : ic(tkey(m.place_type))}</span></span><small>${esc(m.place || ago(m.at))}</small></button>`; }).join('')}</div>
   <div class="rl-pf-tabs" role="tablist" aria-label="Perfil">${tabs.map(t => `<button type="button" role="tab" data-p="tab" data-v="${t[0]}" aria-selected="${PF.tab === t[0]}">${ic(t[1])}${t[2]}</button>`).join('')}</div>
   <div class="rl-pf-body${PF.anim ? ' in' : ''}">${body}</div>
@@ -1116,7 +1116,7 @@ function renderMC() {
       <div class="rl-help">Arrastra el texto con el dedo · llévalo a la papelera para quitarlo</div>`,
     () => `<label class="rl-field">${ic('search')}<span class="rl-vh">Buscar sitio</span><input data-m="q" value="${esc(M.q)}" placeholder="Busca el sitio" autocomplete="off"><button type="button" class="rl-pr" data-m="near">${ic('near')}Cerca de mí</button></label>
       <div class="rl-chipset" id="rlMcPl">${placeChips()}</div><div class="rl-help">La pegatina aparece en la foto: arrástrala donde quieras</div>`,
-    () => `<div class="rl-info2">${ic('lock')}<span><b style="color:var(--text)">Lo ven tus amigos durante 24 horas.</b> Pueden darle me gusta y responderte. Luego desaparece solo.</span></div>
+    () => `<div class="rl-info2">${ic('lock')}<span><b style="color:var(--text)">Lo ven tus amigos durante una semana.</b> Pueden darle me gusta y responderte. Luego desaparece solo.</span></div>
       <button type="button" class="rl-opt rl-pr" data-m="also" aria-pressed="${M.also}">${ic('bar')}<span><b>Apuntar también la salida</b><small>Abre «Nueva salida» después de publicar</small></span><i class="rl-sw"></i></button>`
   ][M.step]();
   el.innerHTML = `<div class="rl-mch"><button type="button" class="rl-pr" data-m="close" aria-label="Cerrar">${ic('x')}</button><h2>Subir momento</h2><small>${M.step + 1} de 4</small></div>
@@ -1219,7 +1219,7 @@ async function publish() {
     await a.moments.create({ id: up.id, photo: up.path, body: M.hasTxt ? M.txt.trim() : '', tx: Math.round(M.tx), ty: Math.round(M.ty), tstyle: M.sty, tcolor: M.col, tsize: M.size,
       place: M.hasStk ? M.place : '', place_type: M.t, sx: Math.round(M.sx), sy: Math.round(M.sy) });
     const also = M.also;
-    closeLayer(); B.toast('¡Momento publicado! Lo verán tus amigos durante 24 h'); loadMoms();
+    closeLayer(); B.toast('¡Momento publicado! Lo verán tus amigos durante una semana'); loadMoms();
     if (also) setTimeout(() => B.openNewVisit(), 350);
   } catch (e) {
     console.warn('momento', e);
