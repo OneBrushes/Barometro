@@ -556,7 +556,7 @@ let SOFT = null;  // lienzo pequeño para el fondo difuminado
 const PURL = {};  // enlaces firmados ya conocidos (ruta → url)
 const AP = { k: null, acc: 0, t0: 0, run: false, iv: 0 };
 function nodeOf(k) { return S.feed && S.feed.querySelector(`[data-k="${k}"]`); }
-function apCan() { return !!AP.k && !rm() && !D.hidden && visible() && S.hold !== AP.k && S.shrinkK !== AP.k && !S.layer && !sheetOpen() && !S.tipOpen && !fabOpen() && Date.now() - S.scT > 160; }
+function apCan() { return !!AP.k && !rm() && !D.hidden && visible() && S.hold !== AP.k && S.shrinkK !== AP.k && !S.layer && !sheetOpen() && !S.tipOpen && !fabOpen() && !W.__pinch && Date.now() - S.scT > 160; }
 const fabOpen = () => { const f = D.getElementById('fabs'); return !!(f && f.classList.contains('open')); };  // el menú del «+» de la app
 function setSegs(k, run) { const it = S.byK[k], n = nodeOf(k); if (!it || !n) return; const sg = $('.rl-segs', n); if (!sg) return; sg.innerHTML = segsHTML(it, run); sg.classList.toggle('pause', !AP.run); }
 function apSync() {
@@ -631,6 +631,7 @@ function goMap(it) {
 
 /* ---------- Toques ---------- */
 function onClick(e) {
+  if (W.__pinch || Date.now() - (W.__pinchEnd || 0) < 450) { e.preventDefault(); e.stopPropagation(); return; }   // al soltar después de ampliar una foto
   if (Date.now() < S.noClick) { e.preventDefault(); e.stopPropagation(); return; }   // el click que deja un arrastre
   const t = e.target.closest('[data-r]'); if (!t || !S.root.contains(t)) return;
   const r = t.dataset.r, it = t.dataset.k ? S.byK[t.dataset.k] : null, a = AM();
@@ -734,6 +735,7 @@ function pgChanged(prev) {
 // Los reels lejanos no se pintan (content-visibility), los cercanos sí
 function pgFar() { PG.secs.forEach((n, j) => { const far = Math.abs(j - PG.idx) > 2; if (n.__far !== far) { n.__far = far; n.classList.toggle('far', far); n.setAttribute('aria-hidden', String(j !== PG.idx)); } else if (!far) n.setAttribute('aria-hidden', String(j !== PG.idx)); }); }
 function pgDown(e) {
+  if (!e.isPrimary && PG.drag) { const d = PG.drag; PG.drag = null; if (d.on) pgSet(0, 220); S.noClick = Date.now() + 500; return; }   // segundo dedo: es para ampliar la foto, no para pasar de reel
   if (S.view !== 'reels' || !S.feed || !e.isPrimary || e.button > 0 || !S.feed.contains(e.target)) return;
   if (e.target.closest('.rl-near,input,textarea')) return;
   PG.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, off: 0, s: [[e.timeStamp, e.clientY]], h: S.feed.clientHeight || 1 };
