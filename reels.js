@@ -103,9 +103,9 @@ function mount(el) {
   if (!el) return;
   if (S.on) unmount();
   S.el = el; S.on = true; injectSprite();
-  const p = B.prefs(); S.view = p.reelsView === 'social' ? 'social' : 'reels'; S.tab = 'amigos'; S.sig = ''; S.momSig = ''; S.cmp = false; S.momLoaded = false;
+  const p = B.prefs(); S.view = p.reelsView === 'social' ? 'social' : 'reels'; S.tab = 'amigos'; S.sig = ''; S.momSig = ''; S.cmp = false; S.momLoaded = false; S.head = hv();
   PG.idx = 0; PG.drag = null; BR.last = 0; BR.down = false;
-  el.innerHTML = `<div class="rl intro" data-view="${S.view}"><div class="rl-fw"></div>${headHTML()}</div>`;
+  el.innerHTML = `<div class="rl intro" data-view="${S.view}" data-head="${S.head}"><div class="rl-fw"></div>${headHTML()}</div>`;
   S.root = el.firstElementChild;
   later('intro', () => { if (S.root) S.root.classList.remove('intro'); }, rm() ? 0 : 1400);
   listen(S.root, 'click', onClick);
@@ -121,7 +121,7 @@ function mount(el) {
   listen(W, 'keydown', onKey, true);  // en captura: así Escape cierra antes la hoja de encima (Ajustes) y no también tu perfil
   listen(W, 'resize', () => { if (S.layer && S.layer.dataset.kind === 'view') setK(S.layer, S.layer.clientWidth); if (S.layer && S.layer.dataset.kind === 'mc') fitFrame(); if (S.view === 'reels') pgSet(0, 0); });
   const off1 = B.on('sem', () => { updateSem(); renderProf(); }); if (typeof off1 === 'function') S.offs.push(off1);
-  const off2 = B.on('prefs', () => { const v = B.prefs().reelsView; if ((v === 'social' || v === 'reels') && v !== S.view) setView(v, false); }); if (typeof off2 === 'function') S.offs.push(off2);
+  const off2 = B.on('prefs', () => { if (hv() !== S.head) rebuildHead(); const v = B.prefs().reelsView; if ((v === 'social' || v === 'reels') && v !== S.view) setView(v, false); }); if (typeof off2 === 'function') S.offs.push(off2);
   updateSem(); renderMoms(); renderFeed(true); attachAmigos();
   T.mom = setInterval(() => { if (visible() && !D.hidden) loadMoms(); }, 120000);
   later('coach', maybeCoach, 1600);
@@ -167,15 +167,58 @@ function loadMoms() {
   }).catch(e => { S.momBusy = false; S.momLoaded = false; console.warn('momentos', e); });
 }
 
-/* ---------- Cabecera ---------- */
+/* ---------- Cabecera ----------
+   Se elige en Ajustes › Cabecera: A «Píldora», B «Pestañas» (por defecto), C «Cápsula», D «Mi momento» u O (la original). */
+const HEADS = ['A', 'B', 'C', 'D', 'O'];
+const hv = () => { const h = B.prefs().reelsHead; return HEADS.includes(h) ? h : 'B'; };
+const COACH_TXT = {
+  O: ['Toca dos veces el icono para cambiar entre Reels y Social', 'Mantén pulsado para ver tu semana'],
+  A: ['Toca Reels o Social para cambiar de vista', 'Toca la píldora para ver tu semana'],
+  B: ['Toca «Barómetro» para elegir Reels o Social', 'Doble toque: cambia de vista al momento'],
+  C: ['Cambia entre Reels y Social aquí', 'Toca el punto de color para ver tu semana'],
+  D: ['Cambia entre Reels y Social aquí', 'Mantén pulsado tu momento para ver tu semana']
+};
+function rebuildHead() {
+  if (!S.root) return;
+  hideTip(); hideCoach();
+  S.head = hv(); S.root.dataset.head = S.head; S.momSig = '';
+  const old = $('.rl-top', S.root); if (old) old.outerHTML = headHTML();
+  updateSem(); updateHead(); renderMoms();
+}
 function headHTML() {
+  const h = S.head || 'B', soc = S.view === 'social', cer = S.tab === 'cerca';
+  const vseg = cls => `<div class="rl-vseg ${cls || ''}" role="tablist" aria-label="Vista: Reels o Social" data-i="${soc ? 1 : 0}" data-coach><b></b><button type="button" role="tab" data-r="view" data-v="reels" aria-label="Vista Reels" aria-selected="${!soc}">${ic('reel')}</button><button type="button" role="tab" data-r="view" data-v="social" aria-label="Vista Social" aria-selected="${soc}">${ic('cards')}</button></div>`;
+  const tabs = cls => `<div class="rl-tabs ${cls}" role="tablist" aria-label="Qué ver" data-i="${cer ? 1 : 0}"><button type="button" role="tab" data-r="tab" data-v="amigos" aria-selected="${!cer}">Amigos<i></i></button><button type="button" role="tab" data-r="tab" data-v="cerca" aria-selected="${cer}">Cerca de ti<i></i></button><b></b></div>`;
+  const bell = `<button type="button" class="rl-bell rl-pr" data-r="bell" aria-label="Avisos">${ic('bell')}<em></em></button>`;
+  const me = `<button type="button" class="rl-me rl-pr" data-r="me" aria-label="Tu perfil"><span>·</span></button>`;
+  const mbox = `<div class="rl-mbox"><div class="rl-mrow rl-sc" role="list" aria-label="Momentos"></div></div>`;
+  const strip = `<button type="button" class="rl-strip" data-r="expand" aria-label="Ver momentos"></button>`;
+  const dot = '<i class="rl-dot"></i>';
+  if (h === 'A') return `<div class="rl-top">
+  <div class="rl-bar rl-ha"><button type="button" class="rl-hw" data-r="brand" aria-label="Barómetro. Toca dos veces para cambiar de vista; mantén pulsado para ver tu semana">Barómetro</button><button type="button" class="rl-pill rl-pr" data-r="week" aria-label="Tu semana"><span>${dot}<em data-wk="full"></em></span></button><span class="rl-fl"></span>${vseg()}${bell}${me}</div>
+  ${mbox}
+  <div class="rl-row3">${tabs('u')}${strip}</div>
+</div>`;
+  if (h === 'B') return `<div class="rl-top">
+  <div class="rl-bar rl-hb"><button type="button" class="rl-hw" data-r="brand" data-coach aria-haspopup="menu" aria-expanded="false" aria-label="Barómetro: menú con la vista y tu semana. Doble toque para cambiar entre Reels y Social"><span>Barómetro</span><svg class="rl-i rl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><button type="button" class="rl-gauge rl-pr" data-r="week" aria-label="Tu semana"><span class="rl-gbars"><i></i><i></i><i></i></span><em data-wk="num"></em></button><span class="rl-fl"></span>${bell}${me}</div>
+  <div class="rl-row2">${tabs('f')}${strip}</div>
+  ${mbox}
+</div>`;
+  if (h === 'C') return `<div class="rl-top"><i class="rl-cbg"></i>
+  <div class="rl-bar rl-hc">${vseg('rl-gl')}<div class="rl-cap rl-gl"><button type="button" class="rl-csem" data-r="week" aria-label="Tu semana">${dot}<em data-wk="num"></em></button><i class="rl-cdiv"></i>${tabs('p')}</div><div class="rl-cright rl-gl">${bell}${me}</div></div>
+  ${mbox}${strip}
+</div>`;
+  if (h === 'D') return `<div class="rl-top">
+  <div class="rl-bar rl-hd"><div class="rl-dmw"><button type="button" class="rl-dmini" data-r="brand" data-d="me" aria-label="Tu perfil. Mantén pulsado para ver tu semana"><span class="rl-dring"><span class="rl-dav">·</span></span></button></div>${tabs('d')}<span class="rl-fl"></span>${vseg()}${bell}</div>
+  ${mbox}
+</div>`;
   return `<div class="rl-top">
   <div class="rl-bar">
     <div class="rl-seg" role="tablist" aria-label="Qué ver" data-i="0"><i></i><b></b>
       <button type="button" role="tab" data-r="tab" data-v="amigos" aria-selected="true">Amigos</button>
       <button type="button" role="tab" data-r="tab" data-v="cerca" aria-selected="false">Cerca de ti</button></div>
     <div class="rl-right"><button type="button" class="rl-bell rl-pr" data-r="bell" aria-label="Avisos">${ic('bell')}<em></em></button><button type="button" class="rl-me rl-pr" data-r="me" aria-label="Tu perfil"><span>·</span></button></div>
-    <div class="rl-brand"><span class="rl-word" aria-hidden="true">Barómetro</span><button type="button" class="rl-bbtn" data-r="brand" aria-label="Tu semana"><i class="rl-halo"></i><span class="rl-bico">${brandIco()}</span></button></div>
+    <div class="rl-brand"><span class="rl-word" aria-hidden="true">Barómetro</span><button type="button" class="rl-bbtn" data-r="brand" data-coach aria-label="Tu semana"><i class="rl-halo"></i><span class="rl-bico">${brandIco()}</span></button></div>
   </div>
   <div class="rl-mbox"><div class="rl-mrow rl-sc" role="list" aria-label="Momentos"></div><button type="button" class="rl-strip" data-r="expand" aria-label="Ver momentos"></button></div>
 </div>`;
@@ -187,10 +230,17 @@ function updateSem() {
   const s = B.sem(), c = /^#[0-9a-f]{3,8}$/i.test(String(s.color || '')) || /^(rgb|hsl|var)\(/.test(String(s.color || '')) ? s.color : '#34D399';
   S.root.style.setProperty('--rl-sem', c);
   S.root.classList.toggle('sem3', (s.level | 0) >= 3);
-  const b = $('[data-r="brand"]', S.root);
+  const b = $('.rl-bbtn', S.root);
   if (b) b.setAttribute('aria-label', `Tu semana: ${dec(s.w)} de ${s.limit || 3}, ${s.label || ''}. Mantén pulsado para el detalle; toca dos veces para cambiar de vista`);
   const ico = $('.rl-bico', S.root); if (ico && !ico.classList.contains('flip')) { ico.style.animation = 'none'; void ico.offsetWidth; ico.style.animation = ''; }
   const tip = $('.rl-tip b', S.root); if (tip) tip.innerHTML = tipTxt();
+  // Cabeceras nuevas: la píldora, el medidor de tres barras y el anillo de «Mi momento»
+  const lim = s.limit || 3, w = Math.max(0, +s.w || 0), f = Math.min(1, w / lim) * 3;
+  S.root.style.setProperty('--rl-deg', Math.round(Math.min(1, w / lim) * 360) + 'deg');
+  [0, 1, 2].forEach(k => S.root.style.setProperty('--rl-p' + k, Math.round(Math.max(0, Math.min(1, f - k)) * 100) + '%'));
+  $$('[data-wk]', S.root).forEach(n => { n.textContent = n.dataset.wk === 'full' ? `${dec(w)} de ${lim}` : dec(w); });
+  $$('[data-r="week"]', S.root).forEach(n => n.setAttribute('aria-label', `Tu semana: ${dec(w)} de ${lim}, ${s.label || ''}. Toca para ver el detalle`));
+  const dl = $('.rl-dlab em', S.root); if (dl) dl.textContent = `${dec(w)} de ${lim}`;
 }
 const tipTxt = () => { const s = B.sem(); return `${esc(dec(s.w))} de ${s.limit || 3} · ${esc(s.label || '')}`; };
 function updateHead() {
@@ -198,14 +248,14 @@ function updateHead() {
   const a = AM(), n = a ? a.notifCount() : 0, me = a && a.me();
   const em = $('.rl-bell em', S.root); if (em) em.textContent = n ? (n > 9 ? '9+' : String(n)) : '';
   const bell = $('.rl-bell', S.root); if (bell) bell.setAttribute('aria-label', n ? `Avisos, ${n} ${n === 1 ? 'nuevo' : 'nuevos'}` : 'Avisos');
-  const sp = $('.rl-me span', S.root);
-  if (sp) { const url = me && a.avatar(me.u), h = url ? `<img src="${esc(url)}" alt="">` : esc(String((me && me.u) || '·')[0]); if (sp.__h !== h) { sp.__h = h; sp.innerHTML = h; } }
+  const url = me && a.avatar(me.u), h = url ? `<img src="${esc(url)}" alt="">` : esc(String((me && me.u) || '·')[0]);
+  $$('.rl-me span, .rl-dmini .rl-dav', S.root).forEach(sp => { if (sp.__h !== h) { sp.__h = h; sp.innerHTML = h; } });
 }
 function setTab(t) {
   if (t === S.tab) { toTop(); return; }
   S.tab = t;
-  const seg = $('.rl-seg', S.root); seg.dataset.i = t === 'cerca' ? '1' : '0';
-  $$('.rl-seg button', S.root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === t)));
+  $$('.rl-seg, .rl-tabs', S.root).forEach(n => { n.dataset.i = t === 'cerca' ? '1' : '0'; });
+  $$('[data-r="tab"]', S.root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === t)));
   setCompact(false); renderFeed(true);
 }
 function toTop() {
@@ -221,7 +271,7 @@ const BR = { down: false, long: false, last: 0, x: 0, y: 0, used: 0 };
 function brandDown(e) {
   if (e.button > 0) return;
   const now = Date.now();
-  BR.down = true; BR.long = false; BR.x = e.clientX; BR.y = e.clientY;
+  BR.down = true; BR.long = false; BR.x = e.clientX; BR.y = e.clientY; BR.el = e.target.closest('[data-r="brand"]');
   // segundo toque: si llega a menos de 380 ms de soltar el primero (como el doble toque de Android/iOS)
   BR.second = !!BR.last && now - BR.last < 380;
   if (BR.second) clearTimeout(T.bt);
@@ -234,19 +284,44 @@ function brandUp() {
   if (BR.long) return;
   if (BR.second) { BR.second = false; BR.last = 0; clearTimeout(T.bt); toggleView(); return; }
   BR.last = Date.now();
-  later('bt', () => { BR.last = 0; if (S.tipOpen) { hideTip(); return; } toTop(); }, 380);
+  later('bt', () => { BR.last = 0; if (S.tipOpen) { hideTip(); return; } brandTap(); }, 380);
+}
+// Un toque: en «Pestañas» abre el menú; en «Mi momento» (tu foto) abre tu perfil; en las demás sube arriba
+function brandTap() {
+  if (BR.el && BR.el.dataset.d === 'me') { openProf(); return; }
+  if (S.head === 'B') { showTip(); return; }
+  toTop();
 }
 function showTip() {
   hideCoach(true);
+  const top = $('.rl-top', S.root); if (!top) return;
   let t = $('.rl-tip', S.root);
+  const s = B.sem(), pct = Math.round(Math.min(1, Math.max(0, +s.w || 0) / (s.limit || 3)) * 100);
+  const bar = `<i class="rl-wbar" aria-hidden="true"><i style="width:${pct}%"></i></i>`;
+  if (S.head === 'B') {
+    // «Pestañas»: el menú de «Barómetro» con tu semana y la vista para elegir
+    if (!t) { top.insertAdjacentHTML('beforeend', '<div class="rl-tip rl-menu" role="menu" aria-label="Barómetro"></div>'); t = $('.rl-tip', S.root); }
+    const it = (v, n, sub, i) => `<button type="button" role="menuitemradio" class="rl-mi" data-r="view" data-v="${v}" aria-checked="${S.view === v}"><span class="bx">${ic(i)}</span><span><b>${n}</b><small>${sub}</small></span></button>`;
+    t.innerHTML = `<div class="rl-mwk"><b>${tipTxt()}</b>${bar}</div>${it('reels', 'Reels', 'Pantalla completa, foto a foto', 'reel')}${it('social', 'Social', 'Tarjetas con comentarios', 'cards')}<button type="button" class="rl-mi rl-msal" data-r="salidas" role="menuitem">Ver Mis salidas</button>`;
+    const w = $('.rl-hb .rl-hw', S.root); if (w) w.setAttribute('aria-expanded', 'true');
+    S.tipOpen = true; clearTimeout(T.tip); return;
+  }
   const other = S.view === 'social' ? ['reel', 'Cambiar a vista Reels'] : ['cards', 'Cambiar a vista Social'];
-  if (!t) { $('.rl-bar', S.root).insertAdjacentHTML('beforeend', '<div class="rl-tip" role="status"></div>'); t = $('.rl-tip', S.root); }
-  t.innerHTML = `<b>${tipTxt()}</b><button type="button" class="pri rl-pr" data-r="salidas">Ver Mis salidas</button><button type="button" class="sec rl-pr" data-r="toggle">${ic(other[0])}${other[1]}</button>`;
+  if (!t) { top.insertAdjacentHTML('beforeend', '<div class="rl-tip" role="status"></div>'); t = $('.rl-tip', S.root); }
+  t.innerHTML = `<b>${tipTxt()}</b>${S.head !== 'O' ? bar : ''}<button type="button" class="pri rl-pr" data-r="salidas">Ver Mis salidas</button>${S.head === 'O' ? `<button type="button" class="sec rl-pr" data-r="toggle">${ic(other[0])}${other[1]}</button>` : ''}`;
   S.tipOpen = true; later('tip', hideTip, 4000);
 }
-function hideTip() { const t = S.root && $('.rl-tip', S.root); if (t) t.remove(); S.tipOpen = false; clearTimeout(T.tip); }
-// El click solo cuenta si no vino de un dedo o un ratón (teclado: Intro/Espacio cambia de vista)
-function brandClick() { if (Date.now() - BR.used < 800) return; toggleView(); }
+function hideTip() {
+  const t = S.root && $('.rl-tip', S.root); if (t) t.remove(); S.tipOpen = false; clearTimeout(T.tip);
+  const w = S.root && $('.rl-hb .rl-hw', S.root); if (w) w.setAttribute('aria-expanded', 'false');
+}
+// El click solo cuenta si no vino de un dedo o un ratón (teclado: Intro/Espacio hace lo mismo que un toque; en la original cambia de vista)
+function brandClick(t) {
+  if (Date.now() - BR.used < 800) return;
+  if (t && t.dataset.d === 'me') { openProf(); return; }
+  if (S.head === 'B') { if (S.tipOpen) hideTip(); else showTip(); return; }
+  toggleView();
+}
 function toggleView() { setView(S.view === 'reels' ? 'social' : 'reels', true); }
 function setView(v, anim) {
   if ((v !== 'reels' && v !== 'social') || !S.root) return;
@@ -254,8 +329,11 @@ function setView(v, anim) {
   const from = S.view; S.view = v; S.root.dataset.view = v;
   if (B.prefs().reelsView !== v) B.setPref('reelsView', v);
   hideTip(); coachDone(); setCompact(false);
+  $$('.rl-vseg', S.root).forEach(n => { n.dataset.i = v === 'social' ? '1' : '0'; });
+  $$('.rl-vseg [data-r="view"]', S.root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  const hw = $('.rl-hw', S.root); if (hw && !rm()) { hw.classList.remove('pop'); void hw.offsetWidth; hw.classList.add('pop'); }
   const ico = $('.rl-bico', S.root), btn = $('.rl-bbtn', S.root);
-  if (ico && !rm()) {
+  if (ico && btn && !rm()) {
     ico.classList.add('flip'); ico.innerHTML = `<span class="rl-flip"><span>${ic(from === 'social' ? 'cards' : 'reel')}</span><span>${ic(from === 'social' ? 'reel' : 'cards')}</span></span>`;
     btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
     later('flip', () => { ico.classList.remove('flip'); ico.innerHTML = brandIco(); btn.classList.remove('flash'); }, 950);
@@ -268,10 +346,10 @@ const COACH = 'barometro:reels:coach';
 function maybeCoach() {
   if (!S.on || LS.get(COACH, false)) return;
   if (!visible() || S.layer || sheetOpen()) { later('coach', maybeCoach, 3000); return; }
-  S.root.insertAdjacentHTML('beforeend', `<div class="rl-coach" aria-hidden="true"></div><div class="rl-cfin" aria-hidden="true"><i></i><i></i></div><div class="rl-cbox" role="dialog" aria-label="Consejo"><b>Toca dos veces el icono para cambiar entre Reels y Social</b><small>Mantén pulsado para ver tu semana</small><div><button type="button" class="pri rl-pr" data-r="coachTry">Probar</button><button type="button" class="rl-pr" data-r="coachOk">Entendido</button></div></div>`);
-  $('.rl-bbtn', S.root).classList.add('beat');
+  S.root.insertAdjacentHTML('beforeend', `<div class="rl-coach" aria-hidden="true"></div><div class="rl-cfin" aria-hidden="true"><i></i><i></i></div><div class="rl-cbox" role="dialog" aria-label="Consejo"><b>${COACH_TXT[S.head || 'O'][0]}</b><small>${COACH_TXT[S.head || 'O'][1]}</small><div><button type="button" class="pri rl-pr" data-r="coachTry">Probar</button><button type="button" class="rl-pr" data-r="coachOk">Entendido</button></div></div>`);
+  const c = $('[data-coach]', S.root); if (c) c.classList.add('beat');
 }
-function hideCoach() { if (!S.root) return; $$('.rl-coach,.rl-cbox,.rl-cfin', S.root).forEach(n => n.remove()); const b = $('.rl-bbtn', S.root); if (b) b.classList.remove('beat'); }
+function hideCoach() { if (!S.root) return; $$('.rl-coach,.rl-cbox,.rl-cfin', S.root).forEach(n => n.remove()); $$('.beat', S.root).forEach(b => b.classList.remove('beat')); }
 function coachDone() { if (S.root && $('.rl-cbox', S.root)) LS.set(COACH, true); hideCoach(); clearTimeout(T.coach); LS.set(COACH, true); }
 
 /* ---------- Momentos: la fila de arriba ---------- */
@@ -295,7 +373,11 @@ function renderMoms() {
   const avc = u => a ? a.color(u) : 'var(--accent)';
   let h = '';
   const meU = (me && me.u) || 'tú';
-  if (G.mine) { const r = ringCls(G.mine, true); h += `<button type="button" role="listitem" class="rl-mom nu rl-pr" data-r="mom" data-o="me" aria-label="Ver tus momentos"><span class="rl-ring ${r.cls}" style="${r.st}"><span style="--avc:${avc(meU)}">${esc(meU[0])}${thumb(G.mine)}</span><span class="add" data-r="mc" aria-label="Subir otro momento">${ic('plus')}</span></span><small>Tú</small></button>`; }
+  if (S.head === 'D') {
+    // «Mi momento»: tú vas primero, en grande, con el anillo del semáforo (toque = tu perfil, mantener = tu semana, + = subir)
+    const s = B.sem(), img = G.mine ? thumb(G.mine) : (a && me && a.avatar(me.u) ? `<img src="${esc(a.avatar(me.u))}" alt="">` : '');
+    h += `<div class="rl-dme" role="listitem"><button type="button" class="rl-dbtn" data-r="brand" data-d="me" aria-label="Tu perfil. Mantén pulsado para ver tu semana"><span class="rl-dring"><span class="rl-dav">${esc(meU[0])}${img}</span></span></button><button type="button" class="rl-dadd" data-r="mc" aria-label="Subir un momento"><span>${ic('plus')}</span></button><small class="rl-dlab"><i></i><em>${esc(dec(Math.max(0, +s.w || 0)))} de ${s.limit || 3}</em></small></div>`;
+  } else if (G.mine) { const r = ringCls(G.mine, true); h += `<button type="button" role="listitem" class="rl-mom nu rl-pr" data-r="mom" data-o="me" aria-label="Ver tus momentos"><span class="rl-ring ${r.cls}" style="${r.st}"><span style="--avc:${avc(meU)}">${esc(meU[0])}${thumb(G.mine)}</span><span class="add" data-r="mc" aria-label="Subir otro momento">${ic('plus')}</span></span><small>Tú</small></button>`; }
   else h += `<button type="button" role="listitem" class="rl-mom rl-pr" data-r="mc" aria-label="Subir un momento"><span class="rl-ring"><span style="--avc:${avc(meU)}">${a && me && a.avatar(me.u) ? `<img src="${esc(a.avatar(me.u))}" alt="">` : esc(meU[0])}</span><span class="add">${ic('plus')}</span></span><small>Tú</small></button>`;
   G.others.forEach((g, i) => { const r = ringCls(g, g.nu); h += `<button type="button" role="listitem" class="rl-mom${g.nu ? ' nu' : ''} rl-pr" data-r="mom" data-o="${esc(g.owner)}" aria-label="Momentos de @${esc(g.u)}${g.nu ? ', nuevos' : ', vistos'}"><span class="rl-ring ${r.cls}" style="${r.st}"><span style="--avc:${avc(g.u)}">${esc(String(g.u || '?')[0])}${thumb(g)}</span></span><small>${esc(g.u)}</small></button>`; });
   if (a && a.ready() && !fr) h += `<button type="button" role="listitem" class="rl-mom rl-pr" data-r="add" aria-label="Añadir amigos"><span class="rl-ring"><span style="--avc:var(--surface-3);color:inherit">${ic('users')}</span></span><small>Añadir</small></button>`;
@@ -304,8 +386,8 @@ function renderMoms() {
     + `<b>${fresh.length > 5 ? '+' + (fresh.length - 5) + ' · ' : ''}${fresh.length ? 'Momentos' : 'Momentos · todo visto'}</b>`;
   const sig = h + strip;
   if (sig === S.momSig) return; S.momSig = sig;
-  $('.rl-mrow', S.root).innerHTML = h;
-  $('.rl-strip', S.root).innerHTML = strip;
+  const row = $('.rl-mrow', S.root); if (row) row.innerHTML = h;
+  const st = $('.rl-strip', S.root); if (st) st.innerHTML = strip;
 }
 
 /* ---------- Feed: qué se enseña ---------- */
@@ -635,9 +717,12 @@ function onClick(e) {
   if (Date.now() < S.noClick) { e.preventDefault(); e.stopPropagation(); return; }   // el click que deja un arrastre
   const t = e.target.closest('[data-r]'); if (!t || !S.root.contains(t)) return;
   const r = t.dataset.r, it = t.dataset.k ? S.byK[t.dataset.k] : null, a = AM();
+  if (S.tipOpen && r !== 'brand' && r !== 'week' && !t.closest('.rl-tip')) hideTip();
   switch (r) {
     case 'tab': setTab(t.dataset.v); break;
-    case 'brand': brandClick(); break;
+    case 'brand': brandClick(t); break;
+    case 'view': hideTip(); if (t.dataset.v !== S.view) setView(t.dataset.v, true); break;
+    case 'week': if (S.tipOpen) hideTip(); else showTip(); break;
     case 'bell': if (a) a.openNotifs(); else B.toast('Cargando amigos…'); break;
     case 'me': openProf(); break;
     case 'amme': if (a) a.openMe(); break;

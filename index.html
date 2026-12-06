@@ -1692,6 +1692,15 @@ body.rv-immersive .rtab .dot{box-shadow:0 0 0 2px #141418}
             <button type="button" data-rview-opt="social">Social</button>
           </div>
           <p class="set-note">También puedes tocar dos veces el icono de arriba en el Inicio.</p>
+          <span class="label" style="margin:4px 0 0">Cabecera</span>
+          <div class="segmented" role="group" aria-label="Cabecera del inicio" id="rheadSeg" style="grid-template-columns:repeat(3,1fr)">
+            <button type="button" data-rhead-opt="B">Pestañas</button>
+            <button type="button" data-rhead-opt="A">Píldora</button>
+            <button type="button" data-rhead-opt="C">Cápsula</button>
+            <button type="button" data-rhead-opt="D">Mi momento</button>
+            <button type="button" data-rhead-opt="O">Original</button>
+          </div>
+          <p class="set-note">Prueba las que quieras: el cambio se ve al momento en el Inicio.</p>
         </div>
         <span class="label" style="margin:4px 0 0">Estilo</span>
         <div class="segmented" role="group" aria-label="Estilo" id="skinSeg" style="grid-template-columns:repeat(2,1fr)">
@@ -5483,7 +5492,7 @@ function toggleWant(id) {
    Se guarda en este dispositivo. Por defecto, el del sistema.
    ========================================================= */
 const PREFS_KEY = 'barometro:prefs';
-const PREF_DEF = { theme: 'system', accent: 'ambar', skin: 'clasico', ui: 'clasica', reelsView: 'reels' };
+const PREF_DEF = { theme: 'system', accent: 'ambar', skin: 'clasico', ui: 'clasica', reelsView: 'reels', reelsHead: 'B' };
 function getPrefs() { try { return { ...PREF_DEF, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return { ...PREF_DEF }; } }
 function applyPrefs() {
   const p = getPrefs(), root = document.documentElement;
@@ -5494,6 +5503,7 @@ function applyPrefs() {
   $$('#themeSeg [data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === p.theme)));
   $$('#uiSeg [data-ui-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.uiOpt === p.ui)));
   $$('#rviewSeg [data-rview-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rviewOpt === p.reelsView)));
+  $$('#rheadSeg [data-rhead-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rheadOpt === p.reelsHead)));
   $('#rviewBox').hidden = p.ui !== 'reels';
   const accShown = p.skin === 'cristal' && p.accent === 'ambar' && !p.accentPicked ? 'azul' : p.accent; // en Cristal, sin elegir color, es el azul del sistema
   $$('#accentSw [data-accent-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentOpt === accShown)));
@@ -5521,6 +5531,7 @@ $('#uiSeg').addEventListener('click', e => {
   else toast('Has vuelto a la versión Clásica');
 });
 $('#rviewSeg').addEventListener('click', e => { const b = e.target.closest('[data-rview-opt]'); if (b) setPref('reelsView', b.dataset.rviewOpt); });
+$('#rheadSeg').addEventListener('click', e => { const b = e.target.closest('[data-rhead-opt]'); if (b) setPref('reelsHead', b.dataset.rheadOpt); });
 $('#skinSeg').addEventListener('click', e => { const b = e.target.closest('[data-skin-opt]'); if (b) setPref('skin', b.dataset.skinOpt); });
 $('#themeSeg').addEventListener('click', e => { const b = e.target.closest('[data-theme-opt]'); if (b) setPref('theme', b.dataset.themeOpt); });
 $('#accentSw').addEventListener('click', e => { const b = e.target.closest('[data-accent-opt]'); if (b) { const p = getPrefs(); p.accentPicked = true; try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (err) {} setPref('accent', b.dataset.accentOpt); } });
