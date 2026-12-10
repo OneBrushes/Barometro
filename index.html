@@ -1058,6 +1058,10 @@ input[type="date"].input::-webkit-date-and-time-value{text-align:left}
 .fab-backdrop{background:rgba(22,14,4,.46);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
 #fabQuedar[hidden],.am-box[hidden],.am-board[hidden],#amTicket[hidden],#amPick[hidden],#amBoardBody[hidden],#amSplit[hidden],#amSettings[hidden],#amPay[hidden],#amInv[hidden],#sCafes[hidden],.toggle-line[hidden]{display:none!important}
 #fabQuedar{--fab-dy:197px}
+#fabPost[hidden]{display:none!important}
+.fabs.open #fabPost{transition-delay:.14s}
+.fab-new{display:inline-block;margin-left:7px;padding:2px 6px;border-radius:6px;background:var(--grad);color:var(--on-accent);font-style:normal;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;vertical-align:2px}
+.fab-new[hidden]{display:none}
 .fabs.open #fabQuedar{transition-delay:.1s}
 body[data-tab="mapa"] .layout > .cal,body[data-tab="mapa"] .layout > .side,body[data-tab="mapa"] .extra > :not(.places-sec){display:none}
 body[data-tab="mapa"] .layout{display:block}
@@ -1394,6 +1398,7 @@ body.rv-immersive .rtab .dot{box-shadow:0 0 0 2px #141418}
 </div>
 <div class="fab-backdrop" id="fabBackdrop" hidden></div>
 <div class="fabs" id="fabs">
+  <button type="button" class="fab-opt fsec" id="fabPost" hidden aria-label="Publicar un sitio: recomiéndalo a tus amigos con fotos y estrellas"><span class="fab-label">Publicar un sitio<i class="fab-new" hidden>Nuevo</i></span><span class="fab fab-cam" aria-hidden="true"><i data-ic="estrella"></i></span></button>
   <div id="fabUsuals" style="display:contents"></div>
   <button type="button" class="fab-opt fsec" id="fabQuedar" hidden aria-label="Quedar con amigos"><span class="fab-label">Quedar con amigos</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="calendario"></i></span></button>
   <button type="button" class="fab-opt fsec" id="fabDrink" aria-label="Apuntar una bebida en la salida de hoy" aria-expanded="false"><span class="fab-label">Apuntar una bebida</span><span class="fab fab-cam" aria-hidden="true"><i data-ic="bebida"></i></span></button>
@@ -3599,6 +3604,7 @@ async function endSession({ keepPending = false } = {}) {
         || k === 'barometro:since:' + u || k.startsWith('barometro:seen:' + u) || k.startsWith('barometro:op:' + u) || k === 'barometro:tours:' + u || k === 'barometro:lastPos' || k === 'barometro:area').forEach(k => localStorage.removeItem(k));
     } catch (e) {}
     lastPos = null; areaCache = null; nearbyCache = null;
+    try { if (window.caches) caches.delete('barometro-fotos'); } catch (e) {}   // fotos de amigos guardadas en este móvil
     userId = null; userEmail = ''; isAdmin = false; userName = ''; $('#adminGroup').hidden = true; $('#opAdmin').hidden = true; sync.queue = []; clearTimeout(sync.timer);
     applyUi();
     state = emptyState();
@@ -5718,6 +5724,8 @@ function usuals() {
 function renderUsuals() {
   const list = renderUsuals.list = usuals(), box = $('#fabUsuals');
   const q = !$('#fabQuedar').hidden, sig = JSON.stringify(list) + q;
+  $('#fabPost').style.setProperty('--fab-dy', (q ? 261 : 197) + list.length * 64 + 'px');   // «Publicar un sitio» va arriba del todo
+  try { $('#fabPost .fab-new').hidden = !!localStorage.getItem('barometro:fabPostSeen'); } catch (e) {}
   if (renderUsuals.sig === sig) return;
   renderUsuals.sig = sig;
   // en la página van de arriba abajo, así que el más habitual (el 0) queda el último, pegado a las otras opciones
@@ -6094,6 +6102,7 @@ $('#fabAdd').addEventListener('click', () => {
   setFabMenu(false); openDay(todayYmd(), { focus: true });
 });
 $('#fabBackdrop').addEventListener('click', () => setFabMenu(false));
+$('#fabPost').addEventListener('click', () => { setFabMenu(false); try { localStorage.setItem('barometro:fabPostSeen', '1'); } catch (e) {} loadAmigos().then(() => Amigos.recommend()).catch(() => toast('⚠️ Sin conexión')); });
 $('#fabQuedar').addEventListener('click', () => { setFabMenu(false); loadAmigos().then(() => Amigos.openQuedar()).catch(() => toast('⚠️ Sin conexión')); });
 
 /* ---------- Pestañas: Inicio, Mapa y Amigos ---------- */

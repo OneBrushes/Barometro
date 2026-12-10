@@ -299,6 +299,18 @@ function timesWith(id) { let n = 0; for (const v of state.visits) if (v.friends 
 function resetIfUserChanged() {
   if (A.uid === userId) return;
   A.uid = userId; A.st = userId ? lsGet(ck('st'), null) : null; A.t = 0; A.calSig = ''; A.sub = 'amigos';
+  sigLoad();
+}
+// Los enlaces firmados de las fotos se guardan lo que les queda de su hora: al volver a abrir la app no hay que pedirlos otra vez
+function sigLoad() {
+  const o = userId ? lsGet(ck('sig'), null) : null, now = Date.now();
+  [PH, MPH].forEach(c => Object.keys(c).forEach(k => delete c[k]));
+  if (o) [[o.p, PH], [o.m, MPH]].forEach(([src, c]) => Object.entries(src || {}).forEach(([k, v]) => { if (v && v.u && v.exp > now + 120e3) c[k] = v; }));
+}
+let sigT = 0;
+function sigSave() {
+  clearTimeout(sigT);
+  sigT = setTimeout(() => { if (!userId) return; const now = Date.now(), pick = c => Object.fromEntries(Object.entries(c).filter(([, v]) => v.exp > now + 120e3).slice(-250)); lsSet(ck('sig'), { p: pick(PH), m: pick(MPH) }); }, 1000);
 }
 async function refresh(force, minAge = 15000) {
   resetIfUserChanged();
@@ -322,7 +334,7 @@ function afterState() {
   for (const k of ['outings', 'plans', 'challenges']) (st[k] || []).forEach(x => { if (!x.members) x.members = []; }); // un reto sin miembros llega como null
   [st.me].concat(st.friends || [], st.req_in || []).forEach(x => { if (x && x.u) { if (x.avatar) AVU[x.u] = avUrl(x.avatar); else delete AVU[x.u]; } });
   updateBadge(); renderInicio(); renderSettings();
-  $('#fabQuedar').hidden = !ready();
+  $('#fabQuedar').hidden = !ready(); { const fp = document.getElementById('fabPost'); if (fp) fp.hidden = !ready(); }
   if (typeof renderUsuals === 'function') { renderUsuals.sig = null; renderUsuals(); }
   const sig = JSON.stringify(calMarksRaw());
   if (sig !== A.calSig) { A.calSig = sig; renderCalendar(); }
@@ -684,7 +696,7 @@ async function fillPhotos(root) {
   const need = [...new Set(imgs.map(i => i.dataset.pp))].filter(p => !(PH[p] && PH[p].exp > Date.now()) && !PHwait.has(p) && !(PHfail[p] > Date.now()));
   if (need.length) {
     need.forEach(p => PHwait.add(p));
-    try { const { data } = await sb.storage.from('post-photos').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) PH[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
+    try { const { data } = await sb.storage.from('post-photos').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) PH[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); sigSave(); } catch (e) {}
     need.forEach(p => { PHwait.delete(p); if (!(PH[p] && PH[p].exp > Date.now())) PHfail[p] = Date.now() + 60e3; });
   } else if (imgs.some(i => PHwait.has(i.dataset.pp))) await new Promise(r => setTimeout(r, 600));
   imgs.forEach(i => { const e = PH[i.dataset.pp]; if (e && i.src !== e.u) i.src = e.u; });
@@ -2075,7 +2087,7 @@ async function signed(bucket, paths) {
   if (!ready() || !list.length) return out;
   const need = list.filter(p => !(cache[p] && cache[p].exp > Date.now()) && !(SFAIL[p] > Date.now()));
   if (need.length) {
-    try { const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) cache[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); } catch (e) {}
+    try { const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600); (data || []).forEach(d => { if (d.signedUrl) cache[d.path] = { u: d.signedUrl, exp: Date.now() + 3300e3 }; }); sigSave(); } catch (e) {}
     need.forEach(p => { if (!(cache[p] && cache[p].exp > Date.now())) SFAIL[p] = Date.now() + 60e3; });
   }
   list.forEach(p => { if (cache[p] && cache[p].exp > Date.now()) out[p] = cache[p].u; });
@@ -2125,6 +2137,7 @@ const Reels = {
 window.Amigos = {
   show() { A.anim = true; renderView(); return refresh(false, 2500); },
   openQuedar, openUrl,
+  recommend() { if (!ready()) { toast('Para publicar necesitas tu cuenta'); return; } newRec(); openSheet(recSheet, { live: false }); },
   canShare: () => ready() && !!ME(),
   openShare, formSync, afterSave, calMarks, onDay, dayPlan, mapPins, sharer, wantAudience, placeFeedback,
   ...Reels,

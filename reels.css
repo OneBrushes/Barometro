@@ -758,3 +758,17 @@
 .rl[data-head="C"] .rl-cfin{left:43px;top:calc(var(--rl-st) + 32px)}
 .rl[data-head="C"] .rl-cbox{left:12px;margin-left:0;top:calc(var(--rl-st) + 64px)}
 .rl[data-head="C"]{--rl-ax:31px}
+
+/* Deslizar a la derecha para una historia nueva */
+.rl-layer.rl-swp{box-shadow:18px 0 44px rgba(0,0,0,.55);will-change:transform}
+.rl-social{touch-action:pan-y}
+.rl-swh{position:absolute;z-index:9;transform:translateX(-24px);padding:9px 13px;border-radius:15px;background:#fff;color:#16120E;font-size:13px;line-height:1.25;box-shadow:0 10px 26px rgba(0,0,0,.4);pointer-events:none;width:max-content;max-width:min(280px,calc(100vw - 24px));animation:rlSwh .4s cubic-bezier(.2,.9,.2,1) both}
+.rl-swh::before{content:"";position:absolute;left:18px;top:-6px;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.rl-swh b{display:block;font-weight:800}
+.rl-swh small{display:block;font-weight:600;color:#6b6258;font-size:11.5px}
+.rl-swh.out{animation:rlSwhOut .25s ease-in both}
+@keyframes rlSwh{from{opacity:0;transform:translate(-24px,6px) scale(.96)}to{opacity:1;transform:translateX(-24px)}}
+@keyframes rlSwhOut{to{opacity:0;transform:translate(-24px,4px)}}
+.rl-swpulse{animation:rlSwPulse 1.4s ease-in-out 3}
+@keyframes rlSwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.rl-swh,.rl-swpulse{animation:none}}

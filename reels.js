@@ -127,6 +127,7 @@ function mount(el) {
   updateSem(); renderMoms(); renderFeed(true); attachAmigos();
   T.mom = setInterval(() => { if (visible() && !D.hidden) loadMoms(); }, 120000);
   later('coach', maybeCoach, 1600);
+  later('swh', swHint, 3200);
 }
 function unmount() {
   if (!S.on) return;
@@ -353,7 +354,7 @@ function maybeCoach() {
   const c = $('[data-coach]', S.root); if (c) c.classList.add('beat');
 }
 function hideCoach() { if (!S.root) return; $$('.rl-coach,.rl-cbox,.rl-cfin', S.root).forEach(n => n.remove()); $$('.beat', S.root).forEach(b => b.classList.remove('beat')); }
-function coachDone() { if (S.root && $('.rl-cbox', S.root)) LS.set(COACH, true); hideCoach(); clearTimeout(T.coach); LS.set(COACH, true); }
+function coachDone() { if (S.root && $('.rl-cbox', S.root)) LS.set(COACH, true); hideCoach(); clearTimeout(T.coach); LS.set(COACH, true); later('swh', swHint, 1500); }
 
 /* ---------- Momentos: la fila de arriba ---------- */
 function momGroups() {
@@ -624,13 +625,29 @@ function fitImg(img) {
   if (!fit) { if (c) c.hidden = true; return; }
   if (!c) { c = D.createElement('canvas'); c.className = 'rl-bg'; c.width = 36; c.height = 64; c.setAttribute('aria-hidden', 'true'); box.insertBefore(c, box.firstChild); }
   c.hidden = false;
+  const W0 = img.naturalWidth, H0 = img.naturalHeight, k = 36 / 64;
+  let sw = W0, sh = W0 / k; if (sh > H0) { sh = H0; sw = H0 * k; }
+  const sx = Math.round((W0 - sw) / 2), sy = Math.round((H0 - sh) / 2), src = img.currentSrc || img.src, job = c.__job = (c.__job || 0) + 1;
+  const paint = bm => { if (c.__job !== job) return; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(bm, 0, 0, 9, 16, 0, 0, 36, 64); x.fillStyle = 'rgba(0,0,0,.48)'; x.fillRect(0, 0, 36, 64); };
+  // Fotos grandes: se reducen fuera del hilo principal (el archivo ya está en la caché), así pasar de reel no da tirones
+  if (BGC.has(src)) { paint(BGC.get(src)); return; }
+  if (W.createImageBitmap && W.fetch && /^https?:/.test(src)) {
+    fetch(src).then(r => r.ok ? r.blob() : Promise.reject(r.status))
+      .then(bl => createImageBitmap(bl, sx, sy, Math.max(1, Math.round(sw)), Math.max(1, Math.round(sh)), { resizeWidth: 9, resizeHeight: 16, resizeQuality: 'medium' }))
+      .then(bm => { BGC.set(src, bm); while (BGC.size > 60) { const o = BGC.keys().next().value; const v = BGC.get(o); BGC.delete(o); if (v && v.close) v.close(); } paint(bm); })
+      .catch(() => { if (c.__job === job) bgSync(c, img, sx, sy, sw, sh); });
+    return;
+  }
+  bgSync(c, img, sx, sy, sw, sh);
+}
+const BGC = new Map();   // fondo difuminado ya hecho, por foto
+function bgSync(c, img, sx, sy, sw, sh) {
   try {   // un recorte del centro con la forma del hueco, a 36×64: el desenfoque lo pone el CSS y no cuesta nada al mover
-    const x = c.getContext('2d'), W0 = img.naturalWidth, H0 = img.naturalHeight, k = 36 / 64;
-    let sw = W0, sh = W0 / k; if (sh > H0) { sh = H0; sw = H0 * k; }
+    const x = c.getContext('2d');
     // se reduce a 9×16 y se vuelve a ampliar (eso ya difumina), y se oscurece: así no hace falta filter en el CSS
     const m = SOFT || (SOFT = D.createElement('canvas')); m.width = 9; m.height = 16;
     const mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high';
-    mx.drawImage(img, (W0 - sw) / 2, (H0 - sh) / 2, sw, sh, 0, 0, 9, 16);
+    mx.drawImage(img, sx, sy, sw, sh, 0, 0, 9, 16);
     x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(m, 0, 0, 9, 16, 0, 0, 36, 64);
     x.fillStyle = 'rgba(0,0,0,.48)'; x.fillRect(0, 0, 36, 64);
   } catch (e) {}
@@ -755,13 +772,16 @@ function onClick(e) {
   }
 }
 function onDown(e) {
+  hideSwHint();
   const br = e.target.closest('[data-r="brand"]'); if (br) { brandDown(e); return; }
+  swDown(e);
   const ph = e.target.closest('.rl-ph[data-k]'); if (ph) { S.hold = ph.dataset.k; apTick(); }
   pgDown(e);
 }
-function onMove(e) { if (BR.down) brandMove(e); if (PG.drag) pgMove(e); }
+function onMove(e) { if (BR.down) brandMove(e); if (SW.d) swMove(e); if (PG.drag) pgMove(e); }
 function onUp(e) {
   if (BR.down) brandUp(e);
+  if (SW.d) swUp(e);
   if (PG.drag) pgUp(e);
   if (S.hold) { S.hold = null; apTick(); }
 }
@@ -792,6 +812,69 @@ function onScroll(e) {
   if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; if (S.feed) feedAt(S.feed.scrollTop); });
   if (S.tipOpen) hideTip();
 }
+
+/* ---------- Deslizar el Inicio hacia la derecha: historia nueva ----------
+   La pantalla de la historia entra desde la izquierda pegada al dedo; al soltar
+   (más de un tercio, o un gesto rápido) se queda y se abre la galería en ese mismo toque. */
+const SW = { d: null, raf: 0 };
+const SWHINT = 'barometro:reels:swipeHint';
+function swDown(e) {
+  if (!e.isPrimary) { if (SW.d) swBack(); return; }   // segundo dedo: es para ampliar la foto
+  if (S.layer || e.button > 0 || !S.feed || !S.feed.contains(e.target) || sheetOpen()) return;
+  if (e.target.closest('input,textarea,select,.rl-mrow,.rl-strip,.rl-tabs,.leaflet-container')) return;
+  const a = AM(); if (!a || !a.ready()) return;
+  SW.d = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, dx: 0, w: W.innerWidth || 1, s: [[e.timeStamp, e.clientX]], el: null };
+}
+function swMove(e) {
+  const d = SW.d; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if (!d.on) {
+    if ((PG.drag && PG.drag.on) || Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { SW.d = null; return; }
+    if (dx < -14) { SW.d = null; return; }
+    if (dx < 14 || dx < Math.abs(dy) * 1.3) return;
+    d.on = true; d.x0 += 14; PG.drag = null;
+    try { S.feed.setPointerCapture(e.pointerId); } catch (er) {}
+    clearTimeout(T.tap); S.lastTap = null; S.hold = null; if (S.tipOpen) hideTip();
+    newMoment(true);   // la pantalla, sin abrir aún la galería
+    const el = S.layer; if (!el || el.dataset.kind !== 'mc') { SW.d = null; return; }
+    d.el = el; el.classList.remove('in'); el.classList.add('rl-swp'); el.style.transition = 'none'; el.style.transform = 'translate3d(-100%,0,0)';
+  }
+  d.dx = Math.max(0, e.clientX - d.x0);
+  d.s.push([e.timeStamp, e.clientX]); if (d.s.length > 8) d.s.shift();
+  if (!SW.raf) SW.raf = requestAnimationFrame(() => { SW.raf = 0; const z = SW.d; if (z && z.el) z.el.style.transform = `translate3d(${Math.round(z.dx - z.w)}px,0,0)`; });
+}
+function swUp(e) {
+  const d = SW.d; if (!d || (e.pointerId != null && e.pointerId !== d.id)) return;
+  SW.d = null; if (!d.on) return;
+  if (SW.raf) { cancelAnimationFrame(SW.raf); SW.raf = 0; }
+  S.noClick = Date.now() + 400;
+  const el = d.el; if (!el || S.layer !== el) return;
+  const t = e.timeStamp || performance.now(), a = d.s.find(p => t - p[0] < 90) || d.s[0], b = d.s[d.s.length - 1];
+  const v = a === b ? 0 : (b[1] - a[1]) / Math.max(8, b[0] - a[0]);
+  const ok = e.type !== 'pointercancel' && (v > 0.35 || (v > -0.2 && d.dx > d.w * 0.33));
+  const rest = ok ? d.w - d.dx : d.dx, dur = rm() ? 0 : Math.round(Math.max(170, Math.min(320, rest * 0.5 / Math.max(Math.abs(v), 1) + 90)));
+  el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.2,1)`;
+  el.style.transform = ok ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)';
+  if (ok) {
+    LS.set(SWHINT, true);
+    setTimeout(() => { if (el.isConnected) { el.style.transition = ''; el.style.transform = ''; el.classList.remove('rl-swp'); } }, dur + 30);
+    const i = $('#rlMcPick', el); if (i) try { i.click(); } catch (er) {}   // en este mismo toque, o el navegador no deja abrir la galería
+  } else setTimeout(() => { if (S.layer === el) closeLayer(true); }, dur + 20);
+}
+function swBack() { const d = SW.d; SW.d = null; if (d && d.on && d.el && S.layer === d.el) { d.el.style.transition = 'transform .2s ease-in'; d.el.style.transform = 'translate3d(-100%,0,0)'; setTimeout(() => { if (S.layer === d.el) closeLayer(true); }, 220); } }
+// Una vez: «Tu círculo = historia · o desliza a la derecha»
+function swHint() {
+  if (!S.on || LS.get(SWHINT, false) || !LS.get(COACH, false)) return;
+  if (!visible() || S.layer || sheetOpen() || S.cmp || $('.rl-cbox', S.root)) { later('swh', swHint, 4000); return; }
+  const me = $('.rl-top [data-r="mc"], .rl-top .rl-mom[data-o="me"], .rl-top .rl-dbtn', S.root) || $('.rl [data-r="mc"]', S.root);
+  if (!me) return;
+  const r = me.getBoundingClientRect(), R = S.root.getBoundingClientRect(); if (!r.width) return;
+  LS.set(SWHINT, true);
+  S.root.insertAdjacentHTML('beforeend', `<div class="rl-swh" style="left:${Math.round(r.left - R.left + r.width / 2)}px;top:${Math.round(r.bottom - R.top + 8)}px" role="status"><b>Tu círculo = historia</b><small>o desliza la pantalla hacia la derecha →</small></div>`);
+  me.classList.add('rl-swpulse');
+  later('swhx', hideSwHint, 6500);
+}
+function hideSwHint() { if (!S.root) return; const h = $('.rl-swh', S.root); if (!h) return; h.classList.add('out'); setTimeout(() => h.remove(), 260); $$('.rl-swpulse', S.root).forEach(n => n.classList.remove('rl-swpulse')); }
 
 /* ---------- Reels: paginador propio, un reel por gesto ----------
    El reel sigue al dedo 1:1 (transform en una sola capa, sin scroll del navegador ni layout),
