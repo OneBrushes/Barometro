@@ -808,3 +808,9 @@
 /* Fotos anchas en Reels: los bordes se funden con el fondo difuminado */
 .rl-sec .rl-ph.fit img{-webkit-mask-image:linear-gradient(180deg,transparent var(--e,0%),#000 calc(var(--e,0%) + 4%),#000 calc(100% - var(--e,0%) - 4%),transparent calc(100% - var(--e,0%)));mask-image:linear-gradient(180deg,transparent var(--e,0%),#000 calc(var(--e,0%) + 4%),#000 calc(100% - var(--e,0%) - 4%),transparent calc(100% - var(--e,0%)))}
 .rl-sec .rl-ph.fit::after{box-shadow:none}
+
+/* iPhone: al encoger, la fila de arriba no recorta (la foto de perfil perdía las esquinas y salía cortada) */
+.rl-hb{overflow:visible}
+.rl.cmp .rl-hb>*{transition:opacity .12s,transform .3s var(--rl-cmp)}
+.rl-me img,.rl-ring img,.rl-strip>span>i img,.rl-dav img{border-radius:inherit}
+.rl-me>span{-webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
