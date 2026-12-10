@@ -74,6 +74,8 @@ const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" id="rlSprite" aria-hidde
 <symbol id="rl-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="rl-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 <symbol id="rl-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="rl-arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="rl-pal" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.6-4-8.2-9-8.2z"/><circle cx="7.5" cy="11.5" r="1.3"/><circle cx="10.5" cy="7.5" r="1.3"/><circle cx="15.5" cy="8.5" r="1.3"/></symbol>
 <symbol id="rl-uplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
 <symbol id="rl-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14.5a6 6 0 0 1 4 5.5"/></symbol>
 <symbol id="rl-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
@@ -161,7 +163,8 @@ function loadMoms() {
   S.momLoaded = true; S.momBusy = true;
   a.moments.list().then(list => {
     S.momBusy = false; if (!S.on) return;
-    S.moms = Array.isArray(list) ? list : [];
+    // El estilo de la pegatina viaja como marca invisible al final del sitio: se separa aquí
+    S.moms = (Array.isArray(list) ? list : []).map(m => { const k = stkOf(m.place); m.place = k.n; m.sst = k.st; return m; });
     const need = S.moms.map(m => m.photo);
     return a.signed('moments', need).then(u => { S.momUrls = Object.assign(S.momUrls || {}, u); renderMoms(); if (S.layer && S.layer.dataset.kind === 'view') renderV(); renderProf(); });
   }).catch(e => { S.momBusy = false; S.momLoaded = false; console.warn('momentos', e); });
@@ -876,7 +879,7 @@ function onWheel(e) {
   go(PG.idx + (e.deltaY > 0 ? 1 : -1));
 }
 function onKey(e) {
-  if (e.key === 'Escape' && S.layer && !sheetOpen()) { e.preventDefault(); closeLayer(); return; }
+  if (e.key === 'Escape' && S.layer && !sheetOpen()) { e.preventDefault(); if (S.layer.dataset.kind === 'mc' && mcEscape()) return; closeLayer(); return; }
   if (S.view !== 'reels' || S.layer || sheetOpen() || !visible() || e.altKey || e.ctrlKey || e.metaKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
   const k = e.key, d = k === 'ArrowDown' || k === 'PageDown' ? 1 : k === 'ArrowUp' || k === 'PageUp' ? -1 : 0;
@@ -1111,7 +1114,7 @@ function renderV(restart) {
     <i class="rl-gt" style="height:170px"></i><i class="rl-gb" style="height:360px"></i>
     <button type="button" class="rl-vnav p" data-v="prev" aria-label="Anterior"></button><button type="button" class="rl-vnav n" data-v="next" aria-label="Siguiente"></button>
     ${m.body ? `<div class="rl-mtxt" style="left:${+m.tx}%;top:${+m.ty}%;${tSt(+m.tstyle, m.tcolor, +m.tsize)}">${esc(m.body)}</div>` : ''}
-    ${m.place ? `<button type="button" class="rl-stk rl-mstk rl-pr" data-v="place" style="left:${+m.sx}%;top:${+m.sy}%">${ic('pin')}<span>${esc(m.place)}</span></button>` : ''}
+    ${m.place ? `<button type="button" class="rl-stk rl-mstk rl-pr${stkCls(m.sst)}" data-v="place" style="left:${+m.sx}%;top:${+m.sy}%">${ic('pin')}<span>${esc(m.place)}</span></button>` : ''}
     <div class="rl-vbars${V.run ? '' : ' pause'}" aria-hidden="true">${g.items.map((x, i) => `<i class="${i < V.ii ? 'done' : i === V.ii ? (rm() ? 'done' : 'run') : ''}"><b></b></i>`).join('')}</div>
     <div class="rl-vhead"><button type="button" class="rl-who" ${mine ? 'data-v="me"' : `data-am="friend" data-id="${esc(m.owner)}"`}>${avHTML(m.u, m.avatar && a ? a.avatar(m.u) : '')}<span style="min-width:0"><b>${mine ? 'Tú' : '@' + esc(m.u)}</b><small>${esc(ago(m.at))}${m.place ? ' · ' + TYPE[tkey(m.place_type)] : ''}</small></span></button><button type="button" class="rl-vx rl-pr" data-v="close" aria-label="Cerrar">${ic('x')}</button></div>
     ${mine ? `<div class="rl-vrep" aria-live="polite"></div><div class="rl-vfoot"><span class="rl-seen">${m.views ? `Lo han visto ${m.views}${(m.viewers || []).length ? ': ' + esc(join(m.viewers.map(u => '@' + u))) : ''}` : 'Aún no lo ha visto nadie'}${m.likes ? ` · ${m.likes} ♥` : ''}</span><button type="button" class="rl-del rl-pr" data-v="del" aria-label="Borrar este momento">${ic('trash')}</button><button type="button" class="rl-cta rl-pr" data-v="new">${ic('plus')}Subir otro</button></div>`
@@ -1155,24 +1158,36 @@ async function onVClick(e) {
   }
 }
 
-/* ---------- Subir un momento: foto, texto, sitio y compartir ---------- */
+/* ---------- Subir un momento: un solo editor a pantalla completa, como las historias de Instagram ----------
+   Al tocar «Tú +» se abre en el mismo toque el selector de fotos del sistema (galería o cámara). Si se cancela
+   queda una pantalla oscura con «Cámara» y «Galería». Con la foto: Aa (texto), sitio (pegatina) y color arriba,
+   y «Compartir» abajo. El editor ocupa la capa entera, igual que el visor: lo que ves es lo que verán. */
 let MC = null;
 const TC = [['#FFFFFF', 'Blanco'], ['#111111', 'Negro'], ['#FFD24A', 'Amarillo'], ['#FF8A5B', 'Coral'], ['#5CC8FF', 'Celeste'], ['#B794FF', 'Violeta']];
 const TSN = ['Gruesa', 'Neón', 'Etiqueta', 'Fina'];
-function newMoment() {
+// Estilo de la pegatina del sitio: blanca, del color de acento u oscura. Viaja como una marca invisible al final
+// del nombre del sitio (sin marca = color de acento, como eran todas antes), así no hace falta tocar la base de datos.
+const SST = ['w', 'a', 'g'], SSTN = { w: 'Blanca', a: 'De color', g: 'Oscura' }, ZWS = { w: '​', g: '‌' };
+const stkOf = p => { const s = String(p || ''), c = s.slice(-1); return { n: s.replace(/[​‌]+$/, ''), st: c === '​' ? 'w' : c === '‌' ? 'g' : 'a' }; };
+const stkCls = st => (st === 'w' || st === 'g' ? ' s' + st : '');
+function newMoment(late) {
   const a = AM();
-  if (!a) { if (typeof W.loadAmigos === 'function') W.loadAmigos().then(() => newMoment()).catch(() => B.toast('⚠️ Sin conexión')); return; }
+  // Sin amigos.js aún: se carga y se abre después, ya sin el toque (el selector no puede abrirse solo: queda la pantalla con Cámara y Galería)
+  if (!a) { if (typeof W.loadAmigos === 'function') W.loadAmigos().then(() => newMoment(true)).catch(() => B.toast('⚠️ Sin conexión')); return; }
   if (!a.ready()) { a.openMe(); return; }
-  MC = { step: 0, blob: null, url: '', txt: '', sty: 0, col: '#FFFFFF', size: 48, tx: 50, ty: 34, hasTxt: true, place: '', t: 'bar', sx: 50, sy: 62, hasStk: false, q: '', also: false, sel: 'txt', busy: false };
-  const el = openLayer('mc', 'rl-mc');
+  MC = { blob: null, url: '', txt: '', sty: 0, col: '#FFFFFF', size: 48, tx: 50, ty: 34, place: '', t: 'bar', sx: 50, sy: 62, sst: 'w', q: '', also: false, sel: 'txt', ov: '', busy: false, done: false, tipped: false, ign: 0 };
+  const el = openLayer('mc', 'rl-mc rl-dark');
   el.setAttribute('aria-label', 'Subir momento');
   el.addEventListener('click', onMcClick);
   el.addEventListener('input', onMcInput);
   el.addEventListener('change', onMcChange);
+  el.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && ev.target.id === 'rlMcTxt') { ev.preventDefault(); closeOv(); } });
   el.addEventListener('pointerdown', dragStart);
   el.addEventListener('pointermove', dragMove);
   el.addEventListener('pointerup', dragEnd); el.addEventListener('pointercancel', dragEnd);
   renderMC();
+  // En el mismo toque: el selector de fotos del sistema (en iPhone ofrece también la cámara)
+  if (late !== true) { const i = $('#rlMcPick', el); if (i) try { i.click(); } catch (e) {} }
 }
 function myPlaces() {
   let st = null; try { st = typeof state !== 'undefined' ? state : null; } catch (e) {} // eslint-disable-line no-undef
@@ -1186,88 +1201,161 @@ function myPlaces() {
 function placeChips() {
   const q = normS(MC.q), all = myPlaces(), list = (q ? all.filter(p => normS(p.n).includes(q)) : all).slice(0, 8);
   let h = list.map(p => `<button type="button" class="rl-pr" data-m="place" data-n="${esc(p.n)}" data-t="${p.t}" aria-pressed="${MC.place === p.n}">${esc(p.n)}</button>`).join('');
-  if (MC.q.trim() && !list.some(p => normS(p.n) === q)) h += `<button type="button" class="rl-pr" data-m="place" data-n="${esc(MC.q.trim().slice(0, 60))}" data-t="${MC.t}" aria-pressed="false">Usar «${esc(MC.q.trim().slice(0, 60))}»</button>`;
+  if (MC.q.trim() && !list.some(p => normS(p.n) === q)) h += `<button type="button" class="rl-pr" data-m="place" data-n="${esc(MC.q.trim().slice(0, 59))}" data-t="${MC.t}" aria-pressed="false">Usar «${esc(MC.q.trim().slice(0, 59))}»</button>`;
   return h || '<span style="font-size:13px;color:var(--muted);padding:8px 2px">Escribe el nombre del sitio</span>';
 }
-function canNext() { return MC.step === 0 ? !!MC.blob : MC.step === 2 ? !!MC.place : true; }
+// Estilo del texto para el cuadro donde se escribe: el mismo que en la foto, sin la posición
+const taSt = () => tSt(MC.sty, MC.col, MC.size).replace(/(^|;)(display|transform):[^;]*/g, '');
+// ¿A qué le da color 🎨? A lo último que tocaste; si no hay texto, a la pegatina
+const palTarget = () => { const M = MC; if (M.sel === 'stk' && M.place) return 'stk'; if (M.txt) return 'txt'; return M.place ? 'stk' : ''; };
+function palHTML() {
+  const M = MC, k = palTarget(); if (!k) return '';
+  const items = k === 'txt'
+    ? TC.map(c => `<button type="button" class="rl-pr" data-m="col" data-c="${c[0]}" aria-label="Texto ${c[1].toLowerCase()}" aria-pressed="${M.col === c[0]}" style="--c:${c[0]}"></button>`).join('')
+    : SST.map(s => `<button type="button" class="rl-pr st" data-m="sst" data-s="${s}" aria-label="Pegatina ${SSTN[s].toLowerCase()}" aria-pressed="${M.sst === s}"><span class="rl-mcss s${s}">${ic('pin')}</span></button>`).join('');
+  return `<div class="rl-mcpal rl-sc" role="group" aria-label="${k === 'txt' ? 'Color del texto' : 'Estilo de la pegatina'}"><small>${k === 'txt' ? 'Texto' : 'Sitio'}</small>${items}</div>`;
+}
+function txtEdHTML() {
+  const M = MC;
+  return `<div class="rl-mctx" role="dialog" aria-label="Escribir texto">
+    <div class="rl-mctx-top"><div class="rl-mcsty rl-sc" role="group" aria-label="Letra">${TSN.map((n, k) => `<button type="button" class="rl-pr" data-m="sty" data-i="${k}" aria-pressed="${M.sty === k}" style="${k === 0 ? 'font-weight:900' : k === 1 ? 'font-weight:800;text-shadow:0 0 8px currentColor' : k === 2 ? 'font-weight:800' : 'font-weight:600;font-style:italic'}">${n}</button>`).join('')}</div>
+      <button type="button" class="rl-mcok rl-pr" data-m="txtok">Listo</button></div>
+    <div class="rl-mccols" role="group" aria-label="Color">${TC.map(c => `<button type="button" class="rl-pr" data-m="col" data-c="${c[0]}" aria-label="${c[1]}" aria-pressed="${M.col === c[0]}" style="--c:${c[0]}"></button>`).join('')}</div>
+    <label class="rl-mcsz"><span class="rl-vh">Tamaño del texto</span><small aria-hidden="true">A</small><input type="range" min="22" max="80" value="${M.size}" data-m="size"><b aria-hidden="true">A</b></label>
+    <div class="rl-mctx-w" data-m="txtok"><textarea id="rlMcTxt" data-m="txt" maxlength="120" rows="1" placeholder="Escribe algo…" aria-label="Texto del momento" autocomplete="off" enterkeyhint="done" style="${taSt()}">${esc(M.txt)}</textarea></div>
+  </div>`;
+}
+function placeHTML() {
+  const M = MC;
+  return `<div class="rl-mcshb" data-m="shx" aria-hidden="true"></div>
+  <div class="rl-mcsh" role="dialog" aria-label="Elegir el sitio"><i class="rl-mcgr" aria-hidden="true"></i>
+    <div class="rl-mcsh-h"><b>¿Dónde estás?</b><button type="button" class="rl-cb rl-pr" data-m="shx" aria-label="Cerrar">${ic('x')}</button></div>
+    <label class="rl-field">${ic('search')}<span class="rl-vh">Buscar sitio</span><input id="rlMcQ" data-m="q" value="${esc(M.q)}" placeholder="Busca el sitio" autocomplete="off"><button type="button" class="rl-pr" data-m="near">${ic('near')}Cerca de mí</button></label>
+    <div class="rl-chipset" id="rlMcPl">${placeChips()}</div>
+    ${M.place ? '<button type="button" class="rl-mcun rl-pr" data-m="unstk">Quitar la pegatina</button>' : ''}
+  </div>`;
+}
 function renderMC() {
   const el = S.layer; if (!el || el.dataset.kind !== 'mc' || !MC) return;
-  const M = MC, ph = !!M.blob;
-  const ctl = [
-    () => `<div class="rl-row rl-g3"><label class="rl-big2 pri rl-pr">${ic('cam')}Hacer foto<input type="file" accept="image/*" capture="environment" data-m="file" aria-label="Hacer foto"></label><label class="rl-big2 rl-pr">${ic('img')}Galería<input type="file" accept="image/*" data-m="file" aria-label="Elegir de la galería"></label></div><div class="rl-help">La foto será el fondo del momento. Se comprime antes de subirla.</div>`,
-    () => `<label class="rl-field">${ic('text')}<span class="rl-vh">Texto</span><input data-m="txt" maxlength="120" value="${esc(M.txt)}" placeholder="¿Qué tal estaba?" autocomplete="off"></label>
-      <div class="rl-row rl-g4" style="margin-top:8px">${TSN.map((n, k) => `<button type="button" class="rl-sty rl-pr" data-m="sty" data-i="${k}" aria-pressed="${M.sty === k}"><span style="${k === 0 ? 'font-size:20px;font-weight:800' : k === 1 ? 'font-size:18px;font-weight:800;text-shadow:0 0 8px currentColor' : k === 2 ? 'font-size:13px;font-weight:800;padding:1px 5px;border-radius:4px;background:currentColor' : 'font-size:18px;font-weight:600;font-style:italic'}"><span style="${k === 2 ? 'color:var(--bg)' : ''}">Aa</span></span><small>${n}</small></button>`).join('')}</div>
-      <div class="rl-cols">${TC.map(c => `<button type="button" class="rl-pr" data-m="col" data-c="${c[0]}" aria-label="${c[1]}" aria-pressed="${M.col === c[0]}" style="background:${c[0]}"></button>`).join('')}</div>
-      <div class="rl-help">Arrastra el texto con el dedo · llévalo a la papelera para quitarlo</div>`,
-    () => `<label class="rl-field">${ic('search')}<span class="rl-vh">Buscar sitio</span><input data-m="q" value="${esc(M.q)}" placeholder="Busca el sitio" autocomplete="off"><button type="button" class="rl-pr" data-m="near">${ic('near')}Cerca de mí</button></label>
-      <div class="rl-chipset" id="rlMcPl">${placeChips()}</div><div class="rl-help">La pegatina aparece en la foto: arrástrala donde quieras</div>`,
-    () => `<div class="rl-info2">${ic('lock')}<span><b style="color:var(--text)">Lo ven tus amigos durante una semana.</b> Pueden darle me gusta y responderte. Luego desaparece solo.</span></div>
-      <button type="button" class="rl-opt rl-pr" data-m="also" aria-pressed="${M.also}">${ic('bar')}<span><b>Apuntar también la salida</b><small>Abre «Nueva salida» después de publicar</small></span><i class="rl-sw"></i></button>`
-  ][M.step]();
-  el.innerHTML = `<div class="rl-mch"><button type="button" class="rl-pr" data-m="close" aria-label="Cerrar">${ic('x')}</button><h2>Subir momento</h2><small>${M.step + 1} de 4</small></div>
-    <div class="rl-steps">${['Foto', 'Texto', 'Sitio', 'Compartir'].map((n, k) => `<button type="button" data-m="go" data-i="${k}" class="${k <= M.step ? 'on' : ''}${k === M.step ? ' cur' : ''}" aria-current="${k === M.step ? 'step' : 'false'}"><i></i><small>${n}</small></button>`).join('')}</div>
-    <div class="rl-stage">
-      ${M.step === 1 && ph && M.hasTxt ? `<div class="rl-size"><span style="font-size:18px">A</span><input type="range" min="22" max="80" value="${M.size}" data-m="size" aria-label="Tamaño del texto"><span style="font-size:12px">A</span></div>` : ''}
-      <div class="rl-frame${ph ? ' has' : ''}" data-m="frame">
-        ${ph ? `<img src="${esc(M.url)}" alt="Tu foto">` : `<div class="rl-empty">${ic('cam')}<span>Haz una foto o elige una de la galería</span></div>`}
-        <i class="rl-guide"></i>
-        ${ph && M.hasTxt && (M.txt || M.step === 1) ? `<div class="rl-mtxt${M.step === 1 ? ' sel' : ''}" data-drag="txt" role="button" tabindex="0" aria-label="Texto: arrástralo para moverlo" style="left:${M.tx}%;top:${M.ty}%;${tSt(M.sty, M.col, M.size)}${M.txt ? '' : ';opacity:.6'}">${esc(M.txt || 'Escribe algo')}</div>` : ''}
-        ${ph && M.hasStk && M.place ? `<div class="rl-stk rl-mstk" data-drag="stk" role="button" tabindex="0" aria-label="Pegatina del sitio: arrástrala" style="left:${M.sx}%;top:${M.sy}%">${ic('pin')}<span>${esc(M.place)}</span></div>` : ''}
-        <span class="rl-trash" aria-hidden="true">${ic('trash')}</span>
-      </div>
-    </div>
-    <div class="rl-ctl rl-sc">${ctl}</div>
-    <div class="rl-mcf">${M.step > 0 ? '<button type="button" class="back rl-pr" data-m="back">Atrás</button>' : ''}<button type="button" class="next rl-pr" data-m="next" aria-disabled="${!canNext() || M.busy}">${M.busy ? 'Publicando…' : M.step === 3 ? 'Publicar momento' : 'Siguiente'}</button></div>`;
+  const M = MC;
   fitFrame();
+  if (!M.blob) {   // sin foto: el selector del sistema está abierto encima, o se canceló
+    el.innerHTML = `<div class="rl-mce">
+      <div class="rl-mctop"><button type="button" class="rl-cb rl-pr" data-m="close" aria-label="Cerrar">${ic('x')}</button></div>
+      <div class="rl-mce-c"><span class="rl-mce-i" aria-hidden="true">${ic('img')}</span><h2>Nuevo momento</h2><p>Haz una foto o elige una de tu galería. Tus amigos la verán durante una semana.</p>
+        <div class="rl-mce-b"><label class="rl-pr">${ic('cam')}<b>Cámara</b><input type="file" accept="image/*" capture="environment" data-m="file" aria-label="Cámara: hacer una foto"></label><label class="rl-pr">${ic('img')}<b>Galería</b><input type="file" accept="image/*" data-m="file" aria-label="Galería: elegir una foto"></label></div></div>
+      <input type="file" accept="image/*" data-m="file" id="rlMcPick" class="rl-vh" tabindex="-1" aria-hidden="true">
+    </div>`;
+    return;
+  }
+  const pal = M.ov === 'pal' ? palHTML() : '';
+  el.innerHTML = `<div class="rl-frame${M.ov === 'txt' ? ' editing' : ''}" data-m="frame">
+      <img src="${esc(M.url)}" alt="Tu foto">
+      <i class="rl-guide"></i>
+      ${M.txt ? `<div class="rl-mtxt${M.ov === 'pal' && palTarget() === 'txt' ? ' sel' : ''}" data-drag="txt" role="button" tabindex="0" aria-label="Texto: toca para editarlo o arrástralo" style="left:${M.tx}%;top:${M.ty}%;${tSt(M.sty, M.col, M.size)}">${esc(M.txt)}</div>` : ''}
+      ${M.place ? `<div class="rl-stk rl-mstk${stkCls(M.sst)}${M.ov === 'pal' && palTarget() === 'stk' ? ' sel' : ''}" data-drag="stk" role="button" tabindex="0" aria-label="Pegatina de ${esc(M.place)}: toca para cambiar el estilo o arrástrala" style="left:${M.sx}%;top:${M.sy}%">${ic('pin')}<span>${esc(M.place)}</span></div>` : ''}
+      <span class="rl-trash" aria-hidden="true">${ic('trash')}</span>
+    </div>
+    <i class="rl-mcgt" aria-hidden="true"></i><i class="rl-mcgb" aria-hidden="true"></i>
+    <div class="rl-mctop"><button type="button" class="rl-cb rl-pr" data-m="close" aria-label="Cerrar">${ic('x')}</button><span></span>
+      <button type="button" class="rl-cb rl-pr rl-cbt" data-m="txt" aria-label="Escribir texto">Aa</button>
+      <button type="button" class="rl-cb rl-pr${M.place ? ' on' : ''}" data-m="stk" aria-label="${M.place ? 'Cambiar el sitio' : 'Añadir el sitio'}">${ic('pin')}</button>
+      <button type="button" class="rl-cb rl-pr${pal ? ' on' : ''}" data-m="pal" aria-label="Color y estilo" aria-expanded="${!!pal}">${ic('pal')}</button></div>
+    ${pal}
+    ${!M.txt && !M.place ? '<div class="rl-mchint" aria-hidden="true">Aa para escribir · arrastra para mover</div>' : ''}
+    <div class="rl-mcbar">
+      <div class="rl-mcbr"><button type="button" class="rl-mcalso rl-pr" data-m="also" aria-pressed="${M.also}">${ic('bar')}<span>Apuntar también la salida</span><i>${ic('check')}</i></button>
+        <button type="button" class="rl-mcsend rl-pr" data-m="send" aria-disabled="${M.busy}" aria-label="Compartir momento">${M.busy ? 'Compartiendo…' : `Compartir${ic('arr')}`}</button></div>
+      <p>Dura una semana · luego desaparece</p>
+    </div>
+    ${M.ov === 'txt' ? txtEdHTML() : ''}
+    ${M.ov === 'place' ? placeHTML() : ''}
+    ${M.done ? `<div class="rl-mcdone" role="status"><span class="rl-mcdr"><img src="${esc(M.url)}" alt=""><i>${ic('check')}</i></span><h2>¡Momento compartido!</h2><p>Tus amigos lo verán durante una semana.</p></div>` : ''}`;
   const fi = $('.rl-frame>img', el); if (fi) { if (fi.complete && fi.naturalWidth) fitImg(fi); else fi.onload = () => fitImg(fi); }
+  if (M.ov === 'txt') { const t = $('#rlMcTxt', el); if (t) { autoTa(t); t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} } }
 }
-function fitFrame() { const f = S.layer && $('.rl-frame', S.layer); if (f) setK(f, f.clientWidth); }
+// El editor ocupa la capa entera, como el visor: la misma escala (--k) para el texto y la pegatina
+function fitFrame() { if (S.layer) setK(S.layer, S.layer.clientWidth); }
+function autoTa(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function syncTx() {   // cambia letra, color o tamaño sin volver a pintar (no se pierde el teclado)
+  const el = S.layer, M = MC; if (!el || !M) return;
+  const t = $('#rlMcTxt', el); if (t) { t.style.cssText = taSt(); autoTa(t); }
+  $$('[data-m="sty"]', el).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === M.sty)));
+  $$('[data-m="col"]', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === M.col)));
+}
+// Cierra lo que haya abierto encima (texto, sitio o colores). Devuelve true si había algo
+function closeOv() {
+  const M = MC; if (!M || !M.ov) return false;
+  if (M.ov === 'txt') { const t = S.layer && $('#rlMcTxt', S.layer); M.txt = (t ? t.value : M.txt).replace(/\s+/g, ' ').trim().slice(0, 120); if (M.txt) M.sel = 'txt'; }
+  M.ov = ''; renderMC();
+  return true;
+}
+function openTxt() {
+  const M = MC; if (!M) return;
+  if (!M.txt) { M.tx = 50; M.ty = 34; }
+  M.sel = 'txt'; M.ov = 'txt'; renderMC();
+}
 function onMcInput(e) {
   const m = e.target.dataset.m; if (!MC) return;
-  if (m === 'txt') { MC.txt = e.target.value.slice(0, 120); MC.hasTxt = true; const n = $('.rl-mtxt', S.layer); if (n) { n.textContent = MC.txt || 'Escribe algo'; n.style.opacity = MC.txt ? '' : '.6'; } else renderMC(); }
-  if (m === 'q') { MC.q = e.target.value; $('#rlMcPl', S.layer).innerHTML = placeChips(); }
-  if (m === 'size') { MC.size = Math.max(22, Math.min(80, +e.target.value || 48)); const n = $('.rl-mtxt', S.layer); if (n) n.style.cssText = `left:${MC.tx}%;top:${MC.ty}%;${tSt(MC.sty, MC.col, MC.size)}`; }
+  if (m === 'txt') { MC.txt = e.target.value.slice(0, 120); autoTa(e.target); }
+  if (m === 'q') { MC.q = e.target.value; const pl = $('#rlMcPl', S.layer); if (pl) pl.innerHTML = placeChips(); }
+  if (m === 'size') { MC.size = Math.max(22, Math.min(80, +e.target.value || 48)); syncTx(); }
 }
 function onMcChange(e) {
   if (e.target.dataset.m !== 'file' || !MC) return;
   const f = e.target.files && e.target.files[0]; if (!f) return;
   if (!/^image\//.test(f.type || 'image/')) { B.toast('Elige una foto'); return; }
   if (MC.url) URL.revokeObjectURL(MC.url);
-  MC.blob = f; MC.url = URL.createObjectURL(f); renderMC();
+  MC.blob = f; MC.url = URL.createObjectURL(f); MC.ov = ''; renderMC();
 }
 function onMcClick(e) {
   const b = e.target.closest('[data-m]'); if (!b || !MC) return;
   const M = MC, m = b.dataset.m;
+  if (Date.now() - M.ign < 350 && m !== 'close') return;   // el clic que sigue a tocar el texto o la pegatina
+  if (M.done || (M.busy && m !== 'also')) return;
   switch (m) {
     case 'close': closeLayer(); break;
-    case 'go': { const k = +b.dataset.i; if (k <= M.step || (k === 1 && M.blob) || (k >= 2 && M.blob && (k === 2 || M.place))) { M.step = k; renderMC(); } break; }
-    case 'back': M.step = Math.max(0, M.step - 1); renderMC(); break;
-    case 'next':
-      if (M.busy) break;
-      if (M.step === 0 && !M.blob) { B.toast('Elige una foto primero'); break; }
-      if (M.step === 2 && !M.place) { B.toast('Elige el sitio para la pegatina'); break; }
-      if (M.step < 3) { M.step++; renderMC(); } else publish();
+    case 'frame': if (M.ov === 'pal') { M.ov = ''; renderMC(); } break;
+    case 'txt': if (e.target.tagName !== 'TEXTAREA') openTxt(); break;
+    case 'txtok': if (e.target.tagName !== 'TEXTAREA') closeOv(); break;
+    case 'sty': M.sty = +b.dataset.i; syncTx(); break;
+    case 'col': M.col = b.dataset.c; if (M.ov === 'txt') syncTx(); else renderMC(); break;
+    case 'sst': M.sst = b.dataset.s; M.sel = 'stk'; renderMC(); break;
+    case 'stk': M.ov = 'place'; M.q = ''; renderMC(); break;
+    case 'shx': M.ov = ''; renderMC(); break;
+    case 'unstk': M.place = ''; M.sst = 'w'; M.ov = ''; M.sx = 50; M.sy = 62; renderMC(); B.toast('Pegatina quitada'); break;
+    case 'pal':
+      if (M.ov === 'pal') { M.ov = ''; renderMC(); break; }
+      if (!palTarget()) { B.toast('Escribe algo con Aa o añade el sitio primero'); break; }
+      M.ov = 'pal'; renderMC(); break;
+    case 'place': {
+      const first = !M.place;
+      M.place = b.dataset.n; M.t = tkey(b.dataset.t); M.sel = 'stk'; M.ov = '';
+      if (first) { M.sx = 50; M.sy = 62; }
+      renderMC();
+      if (!M.tipped) { M.tipped = true; B.toast('Toca la pegatina para cambiar su estilo'); }
       break;
-    case 'sty': M.sty = +b.dataset.i; M.hasTxt = true; renderMC(); break;
-    case 'col': M.col = b.dataset.c; M.hasTxt = true; renderMC(); break;
-    case 'place': M.place = b.dataset.n; M.t = tkey(b.dataset.t); M.hasStk = true; renderMC(); break;
+    }
     case 'also': M.also = !M.also; b.setAttribute('aria-pressed', String(M.also)); break;
+    case 'send': publish(); break;
     case 'near':
       if (typeof W.getPosition !== 'function') { B.toast('No se puede saber dónde estás'); break; }
       W.getPosition().then(pos => {
         const R = 6371000, r = x => x * Math.PI / 180, d = p => { const a = Math.sin(r(p.lat - pos.lat) / 2) ** 2 + Math.cos(r(pos.lat)) * Math.cos(r(p.lat)) * Math.sin(r(p.lon - pos.lon) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); };
         const best = myPlaces().filter(p => p.lat != null && p.lon != null).map(p => ({ p, d: d(p) })).sort((x, y) => x.d - y.d)[0];
         if (!MC) return;
-        if (best && best.d < 400) { MC.place = best.p.n; MC.t = best.p.t; MC.hasStk = true; renderMC(); B.toast('Estás en ' + best.p.n); }
+        if (best && best.d < 400) { const first = !MC.place; MC.place = best.p.n; MC.t = best.p.t; MC.sel = 'stk'; MC.ov = ''; if (first) { MC.sx = 50; MC.sy = 62; } renderMC(); B.toast('Estás en ' + best.p.n); }
         else B.toast('No tienes ningún sitio guardado aquí: escríbelo');
       }).catch(() => B.toast('Sin permiso de ubicación'));
       break;
   }
 }
-// Arrastrar el texto y la pegatina dentro de la foto
+// Escape: primero lo que haya encima (texto, sitio, colores); mientras se publica no se cierra
+function mcEscape() { if (!MC) return false; if (MC.busy || MC.done) return true; return closeOv(); }
+// Arrastrar el texto y la pegatina dentro de la foto; soltarlos en la papelera los quita
 let DR = null;
 function dragStart(e) {
-  const n = e.target.closest('[data-drag]'); if (!n || !MC) return;
+  const n = e.target.closest('[data-drag]'); if (!n || !MC || MC.ov === 'txt' || MC.ov === 'place' || MC.busy) return;
   const f = n.parentElement, b = f.getBoundingClientRect(); if (!b.width) return;
   try { n.setPointerCapture(e.pointerId); } catch (er) {}
   const k = n.dataset.drag;
@@ -1289,26 +1377,38 @@ function dragMove(e) {
 function dragEnd() {
   if (!DR) return; const d = DR; DR = null;
   d.f.classList.remove('dragging', 'guide'); d.n.classList.remove('drag');
-  if (!d.moved) { if (d.k === 'txt' && MC.step !== 1) { MC.step = 1; renderMC(); } else if (d.k === 'txt') { const i = $('[data-m="txt"]', S.layer); if (i) i.focus(); } return; }
+  if (!MC) return;
+  if (!d.moved) {   // un toque: el texto se edita; la pegatina cambia de estilo (blanca → color → oscura)
+    MC.ign = Date.now();
+    if (d.k === 'txt') openTxt();
+    else { MC.sst = SST[(SST.indexOf(MC.sst) + 1) % SST.length]; MC.sel = 'stk'; renderMC(); }
+    return;
+  }
   if (d.trash) {
-    if (d.k === 'txt') { MC.hasTxt = false; MC.txt = ''; MC.tx = 50; MC.ty = 34; B.toast('Texto quitado'); } else { MC.hasStk = false; MC.sx = 50; MC.sy = 62; B.toast('Pegatina quitada'); }
+    if (d.k === 'txt') { MC.txt = ''; MC.tx = 50; MC.ty = 34; B.toast('Texto quitado'); } else { MC.place = ''; MC.sst = 'w'; MC.sx = 50; MC.sy = 62; B.toast('Pegatina quitada'); }
+    if (MC.ov === 'pal' && !palTarget()) MC.ov = '';
     renderMC(); return;
   }
+  MC.sel = d.k;
   if (d.k === 'txt') { MC.tx = d.x; MC.ty = d.y; } else { MC.sx = d.x; MC.sy = d.y; }
+  if (MC.ov === 'pal') renderMC();
 }
 async function publish() {
-  const a = AM(), M = MC; if (!a || !M || M.busy) return;
-  M.busy = true; renderMC();
+  const a = AM(), M = MC; if (!a || !M || M.busy || M.done || !M.blob) return;
+  if (M.ov === 'txt') { const t = S.layer && $('#rlMcTxt', S.layer); if (t) M.txt = t.value.replace(/\s+/g, ' ').trim().slice(0, 120); }
+  M.ov = ''; M.busy = true; renderMC();
   try {
     const up = await a.moments.upload(M.blob);
-    await a.moments.create({ id: up.id, photo: up.path, body: M.hasTxt ? M.txt.trim() : '', tx: Math.round(M.tx), ty: Math.round(M.ty), tstyle: M.sty, tcolor: M.col, tsize: M.size,
-      place: M.hasStk ? M.place : '', place_type: M.t, sx: Math.round(M.sx), sy: Math.round(M.sy) });
-    const also = M.also;
-    closeLayer(); B.toast('¡Momento publicado! Lo verán tus amigos durante una semana'); loadMoms();
-    if (also) setTimeout(() => B.openNewVisit(), 350);
+    const body = M.txt.trim(), place = M.place ? M.place.slice(0, 59) + (ZWS[M.sst] || '') : '';
+    await a.moments.create({ id: up.id, photo: up.path, body, tx: Math.round(M.tx), ty: Math.round(M.ty), tstyle: M.sty, tcolor: M.col, tsize: M.size,
+      place, place_type: M.t, sx: Math.round(M.sx), sy: Math.round(M.sy) });
+    loadMoms();
+    if (MC !== M) { if (M.also) B.openNewVisit(); return; }
+    M.busy = false; M.done = true; renderMC();
+    setTimeout(() => { if (MC === M) closeLayer(); if (M.also) setTimeout(() => B.openNewVisit(), 350); }, 1500);
   } catch (e) {
     console.warn('momento', e);
-    if (MC) { MC.busy = false; renderMC(); }
+    if (MC === M) { M.busy = false; renderMC(); }
     B.toast(navigator.onLine === false ? '📴 Sin conexión: inténtalo cuando vuelva' : '⚠️ No se pudo publicar. Inténtalo de nuevo');
   }
 }
