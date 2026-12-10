@@ -804,3 +804,7 @@
 .rl-hb>*{flex:none;transition:opacity .3s .08s,transform .45s var(--rl-ease)}
 .rl-hb>.rl-fl{flex:1}
 .rl.cmp .rl-hb>*{opacity:0;transform:translateY(-10px) scale(.8);transition:opacity .14s,transform .3s var(--rl-cmp)}
+
+/* Fotos anchas en Reels: los bordes se funden con el fondo difuminado */
+.rl-sec .rl-ph.fit img{-webkit-mask-image:linear-gradient(180deg,transparent var(--e,0%),#000 calc(var(--e,0%) + 4%),#000 calc(100% - var(--e,0%) - 4%),transparent calc(100% - var(--e,0%)));mask-image:linear-gradient(180deg,transparent var(--e,0%),#000 calc(var(--e,0%) + 4%),#000 calc(100% - var(--e,0%) - 4%),transparent calc(100% - var(--e,0%)))}
+.rl-sec .rl-ph.fit::after{box-shadow:none}

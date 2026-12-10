@@ -1,6 +1,6 @@
 // Service worker de Barómetro: permite abrir la app sin conexión
 // (en el bar sin cobertura). Los datos de Supabase nunca se cachean aquí.
-const CACHE = 'barometro-v52';
+const CACHE = 'barometro-v53';
 const META = 'barometro-meta'; // aquí deja la app anotado qué icono se ha elegido (ver "Avisos discretos")
 const CDN = 'barometro-cdn'; // librerías y tipografías con versión fija: no se borran al actualizar la app
 const FOTOS = 'barometro-fotos'; // fotos de amigos ya vistas (no cambian nunca: cada foto tiene su propia ruta). Se borran al cerrar sesión

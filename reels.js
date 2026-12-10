@@ -622,8 +622,12 @@ function fitImg(img) {
   const r = img.naturalWidth / img.naturalHeight;
   let cr = box.clientWidth && box.clientHeight ? box.clientWidth / box.clientHeight : 0;
   if (!cr) cr = box.closest('.rl-cph') ? .8 : S.feed && S.feed.clientHeight ? S.feed.clientWidth / S.feed.clientHeight : .46;
-  const fit = Math.abs(Math.log(r / cr)) > Math.log(1.32);
+  // En Reels, las fotos verticales (3:4, 4:5…) llenan la pantalla como en Instagram; solo las anchas se ven enteras con fondo
+  const lim = box.closest('.rl-cph') ? 1.32 : r < 1 ? 1.8 : 1.32;
+  const fit = Math.abs(Math.log(r / cr)) > Math.log(lim);
   box.classList.toggle('fit', fit);
+  // Borde de arriba y de abajo de la foto ancha difuminado con el fondo (sin corte brusco)
+  if (fit && r > cr) box.style.setProperty('--e', ((1 - cr / r) / 2 * 100).toFixed(1) + '%'); else box.style.removeProperty('--e');
   let c = $('canvas.rl-bg', box);
   if (!fit) { if (c) c.hidden = true; return; }
   if (!c) { c = D.createElement('canvas'); c.className = 'rl-bg'; c.width = 36; c.height = 64; c.setAttribute('aria-hidden', 'true'); box.insertBefore(c, box.firstChild); }
@@ -631,7 +635,7 @@ function fitImg(img) {
   const W0 = img.naturalWidth, H0 = img.naturalHeight, k = 36 / 64;
   let sw = W0, sh = W0 / k; if (sh > H0) { sh = H0; sw = H0 * k; }
   const sx = Math.round((W0 - sw) / 2), sy = Math.round((H0 - sh) / 2), src = img.currentSrc || img.src, job = c.__job = (c.__job || 0) + 1;
-  const paint = bm => { if (c.__job !== job) return; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(bm, 0, 0, 9, 16, 0, 0, 36, 64); x.fillStyle = 'rgba(0,0,0,.48)'; x.fillRect(0, 0, 36, 64); };
+  const paint = bm => { if (c.__job !== job) return; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(bm, 0, 0, 9, 16, 0, 0, 36, 64); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, 0, 36, 64); };
   // Fotos grandes: se reducen fuera del hilo principal (el archivo ya está en la caché), así pasar de reel no da tirones
   if (BGC.has(src)) { paint(BGC.get(src)); return; }
   if (W.createImageBitmap && W.fetch && /^https?:/.test(src)) {
@@ -652,7 +656,7 @@ function bgSync(c, img, sx, sy, sw, sh) {
     const mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high';
     mx.drawImage(img, sx, sy, sw, sh, 0, 0, 9, 16);
     x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, 36, 64); x.drawImage(m, 0, 0, 9, 16, 0, 0, 36, 64);
-    x.fillStyle = 'rgba(0,0,0,.48)'; x.fillRect(0, 0, 36, 64);
+    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, 0, 36, 64);
   } catch (e) {}
 }
 
