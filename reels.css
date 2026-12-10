@@ -772,3 +772,7 @@
 .rl-swpulse{animation:rlSwPulse 1.4s ease-in-out 3}
 @keyframes rlSwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.rl-swh,.rl-swpulse{animation:none}}
+/* Eliminar tu publicación */
+.rl-col>.rl-delp.on-ask>span{background:#EF4444!important}.rl-cbar .rl-delp.on-ask{color:#EF4444}
+.rl-delp.on-ask small{color:#FCA5A5;font-weight:800}
+.rl-gone{opacity:.25;transform:scale(.97);transition:opacity .25s ease,transform .25s ease;pointer-events:none}

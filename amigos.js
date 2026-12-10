@@ -45,6 +45,7 @@ button.am-li:active{background:var(--surface-2)}
 .am-btn{height:42px;border-radius:13px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;background:var(--surface-2);transition:transform .15s}
 .am-btn:active{transform:scale(.96)}
 .am-btn.pri{background:var(--grad);color:var(--on-accent)}
+.am-btn.am-del{color:var(--red);background:var(--red-bg)}.am-btn.am-ask{background:var(--red);color:#fff}
 .am-btn.red{color:var(--red);background:var(--red-bg)}
 .am-btn.sm{height:34px;font-size:13px;border-radius:11px;padding:0 11px}
 .am-btn[disabled]{opacity:.45;pointer-events:none}
@@ -799,7 +800,7 @@ function tablon() {
       ${p.amount != null ? `<div class="am-row"><span class="am-pill">${ic('dinero')} ${mine ? 'Gastaste' : 'Gastó'} ${eur(+p.amount)}${p.day ? ' · ' + fday(p.day) : ''}</span></div>` : ''}
       <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}" aria-label="Me gusta">${HEART}${p.likes || ''}</button><button type="button" class="am-like" data-am="postopen" data-id="${p.id}" aria-label="Comentarios">${BUBBLE}${p.comments || ''}</button>
         <span class="am-grow"></span>
-        ${mine ? `<button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button>`
+        ${mine ? `<button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button><button type="button" class="am-btn sm am-del" data-am="postdel" data-id="${p.id}" aria-label="Eliminar publicación">${ic('borrar')}</button>`
           : `<button type="button" class="am-btn sm${saved ? '' : ' pri'}" data-am="want" data-id="${p.id}">${saved ? ic('visto') + ' En tu Quiero ir' : ic('quiero') + ' Quiero ir'}</button>`}
         ${p.lat != null ? `<button type="button" class="am-btn sm" data-am="seemap" data-id="${p.id}" aria-label="Ver en el mapa">${ic('pin')}</button>` : ''}</div>
       ${mine ? `<div class="am-s">Lo ven ${p.audience ? 'los amigos que elegiste' : 'todos tus amigos'}</div>` : p.saves ? `<div class="am-s">${p.saves} lo ${p.saves === 1 ? 'guardó' : 'guardaron'} en «Quiero ir»</div>` : ''}</article>`;
@@ -835,7 +836,7 @@ function recSheet() {
     ${withCard}${spendCard}
     <section class="am-card"><div class="am-t">¿Quién lo ve?</div><div class="am-chipset"><button type="button" class="am-c" data-am="recaud" data-v="todos" aria-pressed="${R.aud === 'todos'}">Todos tus amigos</button><button type="button" class="am-c" data-am="recaud" data-v="elegir" aria-pressed="${R.aud === 'elegir'}">Elegir…</button></div>
       ${R.aud === 'elegir' ? `<div class="am-chipset">${sortFriends(friends()).map(f => `<button type="button" class="am-c" data-am="recwho" data-id="${f.id}" aria-pressed="${!!R.who[f.id]}">${av(f.u, 'sm')}@${esc(f.u)}</button>`).join('')}</div>` : ''}</section>`,
-    `<button type="button" class="btn danger" data-am="postdel" data-id="${R.editId}" style="flex:0 0 auto">Quitar</button><button type="button" class="btn primary" data-am="publish">Guardar cambios</button>`);
+    `<button type="button" class="btn danger" data-am="postdel" data-id="${R.editId}" style="flex:0 0 auto">Eliminar</button><button type="button" class="btn primary" data-am="publish">Guardar cambios</button>`);
   return sheetWrap('Recomendar un sitio', 'Saldrá en el tablón de tus amigos',
     `<section class="am-card"><div class="am-t">¿Qué sitio?</div><div class="am-search">${ic('buscar')}<input class="input" id="amRSearch" type="text" autocomplete="off" placeholder="Busca otro sitio" value="${esc(R.query)}"></div><div class="am-list" id="amRList">${list.map(row).join('') || '<p class="am-s">Escribe para buscar.</p>'}</div></section>
     <section class="am-card"><div class="am-t">Tu nota</div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-am="recstar" data-v="${n}" aria-label="${n} estrellas" class="${n <= R.stars ? 'on' : ''}">★</button>`).join('')}</div><textarea class="input" id="amRNote" maxlength="140" rows="3" placeholder="Qué pedir, cuándo ir…">${esc(R.note)}</textarea></section>
@@ -853,6 +854,16 @@ async function publishPost(p, stars, note, audience, spend, extra = {}) {
 // Tus visitas en ese sitio, para enlazar lo que gastaste a un día
 function visitsAt(name) { return name ? state.visits.filter(v => !v.pending && norm(v.place) === norm(name)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6) : []; }
 
+// Eliminar una publicación tuya (y sus fotos)
+async function deletePost(id) {
+  if (!ready()) throw new Error('auth');
+  const post = ((A.st && A.st.posts) || []).find(x => x.id === id);
+  const gone = ((post || {}).photos || []).filter(f => f.startsWith(userId + '/'));
+  await rpc('post_delete', { pid: id });
+  if (gone.length) sb.storage.from('post-photos').remove(gone).catch(() => {});
+  if (A.st && A.st.posts) A.st.posts = A.st.posts.filter(x => x.id !== id);
+  toast('Publicación eliminada'); renderView(); emit(); refresh(true);
+}
 function openPost(id) {
   A.post = { id, comments: null, draft: '', photo: null };
   openSheet(postSheet, { live: true });
@@ -865,7 +876,7 @@ function postSheet() {
     `${(p.photos || []).length ? `<div class="am-photos big">${p.photos.map(phImg).join('')}</div>` : ''}
     ${p.note ? `<p class="am-quote">«${esc(p.note)}»</p>` : ''}
     ${(p.with || []).length || (p.with_names || []).length ? `<div class="am-with">${ic('grupo')} Fue con ${(p.with || []).map(w => w.id === userId ? 'contigo' : '@' + esc(w.u)).concat((p.with_names || []).map(esc)).join(', ')}</div>` : ''}
-    <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}">${HEART}${p.liked ? 'Te gusta' : 'Me gusta'}</button><span class="am-s">${p.likes ? 'Le gusta a ' + (likers.length ? likers.join(', ') + (p.likes > likers.length ? ` y ${p.likes - likers.length} más` : '') : p.likes) : 'Aún no le gusta a nadie'}</span></div>
+    <div class="am-acts"><button type="button" class="am-like${p.liked ? ' on' : ''}${A.likePop === p.id ? ' pop' : ''}" data-am="like" data-id="${p.id}" aria-pressed="${!!p.liked}">${HEART}${p.liked ? 'Te gusta' : 'Me gusta'}</button>${mine ? `<span class="am-grow"></span><button type="button" class="am-btn sm" data-am="postedit" data-id="${p.id}">${ic('lapiz')} Editar</button><button type="button" class="am-btn sm am-del" data-am="postdel" data-id="${p.id}">${ic('borrar')} Eliminar</button></div><div class="am-acts">` : ''}<span class="am-s">${p.likes ? 'Le gusta a ' + (likers.length ? likers.join(', ') + (p.likes > likers.length ? ` y ${p.likes - likers.length} más` : '') : p.likes) : 'Aún no le gusta a nadie'}</span></div>
     <div class="am-lbl" style="margin-top:6px">Comentarios</div>
     <div style="display:grid;gap:10px">${P.comments == null ? '<p class="am-s"><span class="spinner sm"></span> Cargando…</p>' : P.comments.length ? P.comments.map(c => `<div class="am-cm">${avId(c.by, 'sm')}<div style="min-width:0"><div class="am-bub"><b>${c.by === userId ? 'Tú' : '@' + esc(c.u || uOf(c.by))}</b>${c.body ? `<span>${esc(c.body)}</span>` : ''}${c.photo ? phImg(c.photo) : ''}</div><small>${ago(c.at)}</small>${c.by === userId || mine ? `<button type="button" class="link-btn" data-am="cmdel" data-id="${c.id}" style="font-size:11.5px;margin-left:6px">Borrar</button>` : ''}</div></div>`).join('') : '<p class="am-s">Sé el primero en comentar.</p>'}</div>
     ${P.photo ? `<div class="am-cprev"><span class="am-ph"><img src="${P.photo.url}" alt=""></span>Foto lista para enviar<button type="button" class="am-x" data-am="cphotodel" aria-label="Quitar la foto">✕</button></div>` : ''}`,
@@ -1771,7 +1782,8 @@ document.addEventListener('click', async e => {
     case 'recph': { const x = A.rec.photos[+b.dataset.i]; x.on = !x.on; renderSheet(); break; }
     case 'recwith': { const R = A.rec; R.showWith = !R.showWith; if (R.showWith && !Object.keys(R.withSel).some(k => R.withSel[k])) withCandOf(recVisit(R)).forEach(c => R.withSel[c.k] = true); renderSheet(); break; }
     case 'recwithwho': A.rec.withSel[id] = !A.rec.withSel[id]; renderSheet(); break;
-    case 'postdel': if (A.sheet && A.delAsk !== id) { A.delAsk = id; b.textContent = '¿Seguro?'; break; } A.delAsk = null; try { const gone = ((A.st.posts.find(x => x.id === id) || {}).photos || []).filter(f => f.startsWith(userId + '/')); await rpc('post_delete', { pid: id }); if (gone.length) sb.storage.from('post-photos').remove(gone).catch(() => {}); closeSheet(); toast('Quitado del tablón'); refresh(true); } catch (err) { netErr(err); } break;
+    case 'postdel': if (A.delAsk !== id) { A.delAsk = id; b.classList.add('am-ask'); b.textContent = '¿Eliminar?'; clearTimeout(A.delT); A.delT = setTimeout(() => { if (A.delAsk === id) { A.delAsk = null; renderView(); if (A.sheet) renderSheet(); } }, 3500); break; } A.delAsk = null; b.disabled = true;
+      try { await deletePost(id); if (A.sheet) closeSheet(); } catch (err) { b.disabled = false; netErr(err); } break;
     case 'want': { const post = A.st.posts.find(x => x.id === id); if (!post) break; let pl = state.places.find(x => norm(x.name) === norm(post.place)); if (!pl) { const pid = ensurePlace(post.place, { type: post.type, lat: post.lat, lon: post.lon, address: post.address || '' }); pl = placeById(pid); } if (pl && !pl.want) { pl.want = true; savePlace(pl); renderPlaces(); scheduleMap(); } post.saved = true; renderView(); toast(`${IC.quiero} Guardado en «Quiero ir»`); rpc('post_save', { pid: id, p_on: true }).catch(() => {}); break; }
     case 'seemap': { const post = A.st.posts.find(x => x.id === id); lsSet('barometro:amigos:mapfr', true); setTab('mapa'); setTimeout(() => { if (typeof lmap !== 'undefined' && lmap && post) lmap.setView([post.lat, post.lon], 16); }, 700); break; }
     // Retos
@@ -2125,7 +2137,7 @@ const Moments = {
 const Reels = {
   ready: () => ready() && !!ME(), st: () => A.st, me: ME, uid: () => userId, friends,
   refresh: force => refresh(!!force), onChange(fn) { LIS.add(fn); return () => LIS.delete(fn); },
-  avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, notifCount, compressPhoto: toPostBlob,
+  avatar: u => AVU[u] || '', color: avc, signed, likePost, openPost, deletePost, notifCount, compressPhoto: toPostBlob,
   openNotifs() { if (!ready()) { toast('Los avisos de amigos necesitan tu cuenta'); return; } openSheet(notifSheet); },
   openMe() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? meSheet : userSheet, { live: !!ME() }); },
   openEdit() { if (!ready()) { toast('Tu perfil de amigos necesita tu cuenta'); return; } openSheet(ME() ? editSheet : userSheet, { live: !!ME() }); },

@@ -456,6 +456,7 @@ function postReel(it, first) {
     ${saveBtn(it, 'col')}
     <button type="button" class="rl-pr" data-r="share" data-k="${it.k}" aria-label="Enviar"><span>${ic('send', 'sz')}</span><small>Enviar</small></button>
     <button type="button" class="rl-pr" data-r="map" data-k="${it.k}" aria-label="Ver en el mapa"><span>${ic('map', 'sz')}</span><small>Mapa</small></button>
+    ${it.mine ? `<button type="button" class="rl-pr rl-delp" data-r="delp" data-k="${it.k}" aria-label="Eliminar publicación"><span>${ic('trash', 'sz')}</span><small>Eliminar</small></button>` : ''}
   </div>
 </section>`;
 }
@@ -482,6 +483,7 @@ function postCard(it, first) {
     <button type="button" class="rl-pr" data-r="cmt" data-k="${it.k}" aria-label="Comentarios">${ic('msg', 'mz')}<span class="n-cmt">${it.comments}</span></button>
     <button type="button" class="rl-pr" data-r="share" data-k="${it.k}" aria-label="Enviar">${ic('send', 'sz')}</button>
     <button type="button" class="rl-pr" data-r="map" data-k="${it.k}" aria-label="Ver en el mapa">${ic('map', 'sz')}</button>
+    ${it.mine ? `<button type="button" class="rl-pr rl-delp" data-r="delp" data-k="${it.k}" aria-label="Eliminar publicación">${ic('trash', 'sz')}</button>` : ''}
     <i></i>${saveBtn(it, 'bar')}
   </div>
   <div class="rl-cbody"><h3>${esc(t.ttl)}</h3><div class="rl-chips">${starsHTML(it.stars)}${it.amount ? `<span class="rl-chip">${it.mine ? 'Gastaste' : 'Gastó'} ${eur(it.amount)}</span>` : ''}<span class="rl-chip">${ic(it.type)}${TYPE[it.type]}</span></div>
@@ -769,7 +771,20 @@ function onClick(e) {
     case 'save': if (it && !it.mine && !it.saved) { it.saved = true; setTimeout(patchFeed, 0); } break;  // amigos.js lo guarda en «Quiero ir»
     case 'share': if (it) openShare(it); break;
     case 'map': if (it) goMap(it); break;
+    case 'delp': if (it && it.mine && a && a.deletePost) delPost(it, t); break;
   }
+}
+// Eliminar una publicación tuya: primer toque pregunta, el segundo la borra
+function delPost(it, t) {
+  if (t.dataset.ask !== '1') {
+    t.dataset.ask = '1'; t.classList.add('on-ask'); const sm = $('small', t); if (sm) sm.textContent = '¿Seguro?';
+    if (!sm) B.toast('Toca otra vez la papelera para eliminarla');
+    later('delp', () => { t.dataset.ask = ''; t.classList.remove('on-ask'); if (sm) sm.textContent = 'Eliminar'; }, 3500); return;
+  }
+  clearTimeout(T.delp); t.disabled = true;
+  const card = t.closest('.rl-card,.rl-sec');
+  if (card && !rm()) card.classList.add('rl-gone');
+  AM().deletePost(it.id).catch(() => { t.disabled = false; t.dataset.ask = ''; t.classList.remove('on-ask'); if (card) card.classList.remove('rl-gone'); B.toast('⚠️ No se pudo eliminar'); });
 }
 function onDown(e) {
   hideSwHint();
