@@ -776,3 +776,31 @@
 .rl-col>.rl-delp.on-ask>span{background:#EF4444!important}.rl-cbar .rl-delp.on-ask{color:#EF4444}
 .rl-delp.on-ask small{color:#FCA5A5;font-weight:800}
 .rl-gone{opacity:.25;transform:scale(.97);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
+
+/* ---------- Textos más pequeños en el Inicio (v52) ---------- */
+.rl-sec .rl-ttl{font-size:29px;line-height:.95}
+.rl-sec .rl-ttl.sm{font-size:24px}
+.rl-sec .rl-mid .rl-ttl{font-size:27px}
+.rl-sec .rl-stk{height:32px;padding:0 10px;border-radius:10px;font-size:13px;gap:5px}
+.rl-sec .rl-stk .rl-i{width:15px;height:15px}
+.rl-who b{font-size:13.5px}.rl-who small{font-size:11px}
+.rl-av{font-size:15px}
+.rl-chip{font-size:11px}.rl-stars{font-size:12.5px}
+.rl-sub{font-size:13.5px}
+.rl-near h2{font-size:29px}
+.rl-col>button{width:58px;min-height:58px}
+.rl-col>button>span{width:46px;height:46px;border-radius:15px}
+.rl-col>button>small{font-size:10.5px}
+.rl-col .rl-i.hz{width:33px;height:33px}.rl-col .rl-i.mz{width:30px;height:30px}.rl-col .rl-i.sz{width:29px;height:29px}
+.rl-cbody h3{font-size:15px}.rl-cbody p{font-size:13px}.rl-cbody .rl-more{font-size:12px}
+.rl-card .rl-mid .rl-ttl{font-size:20px}.rl-card .rl-near h2{font-size:22px}
+.rl-cph .rl-stk{height:30px;font-size:12px}
+.rl-hb .rl-hw{font-size:22px}
+.rl-tabs.f button,.rl-tabs.u button{font-size:13.5px}.rl-tabs.d button{font-size:15px}
+.rl-mom>small{font-size:10px}
+
+/* ---------- Al encoger: la fila de arriba se desvanece en vez de recortarse (la foto de perfil ya no se aplasta) ---------- */
+.rl-hb{align-items:flex-start}
+.rl-hb>*{flex:none;transition:opacity .3s .08s,transform .45s var(--rl-ease)}
+.rl-hb>.rl-fl{flex:1}
+.rl.cmp .rl-hb>*{opacity:0;transform:translateY(-10px) scale(.8);transition:opacity .14s,transform .3s var(--rl-cmp)}

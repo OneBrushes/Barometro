@@ -143,6 +143,7 @@ function unmount() {
   if (S.el) S.el.innerHTML = '';
   if (PG.raf) cancelAnimationFrame(PG.raf); if (S.raf) cancelAnimationFrame(S.raf);
   PG.raf = S.raf = 0; PG.drag = null; PG.secs = []; PRE.clear(); BR.down = false;
+  D.body.classList.remove('rv-cmp'); S.cmp = false;
   S.root = S.feed = null; S.vis.clear(); S.active = null; S.shrinkK = null; S.hold = null; S.tipOpen = false;
 }
 
@@ -805,7 +806,7 @@ function onUp(e) {
 function setCompact(on) {
   if (S.cmp === on || !S.root) return;
   S.cmp = on; S.lock = Date.now() + 450; S.anchor = S.lastTop;
-  S.root.classList.toggle('cmp', on);
+  S.root.classList.toggle('cmp', on); D.body.classList.toggle('rv-cmp', on);  // la barra de abajo también se encoge
   if (on) hideTip();
 }
 function unshrink() { if (!S.shrinkK) return; const n = nodeOf(S.shrinkK); if (n) n.classList.remove('shr'); S.shrinkK = null; clearTimeout(T.shr); }
