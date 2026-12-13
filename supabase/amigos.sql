@@ -2014,3 +2014,6 @@ select cron.schedule(
   delete from public.moments where expires_at < now() - interval '3 days';
   $job$
 );
+
+-- v28 (2026-12-13) · Gastos por persona ACTIVADOS otra vez a petición del dueño: se ejecutó de nuevo el bloque v18
+-- de admin_overview en el servidor y admin.html tiene SHOW_GASTOS = true. Para esconderlo: bloque v19 + SHOW_GASTOS = false.
