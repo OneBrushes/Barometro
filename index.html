@@ -1166,18 +1166,15 @@ body.ui-reels .fab-main,[data-skin="cristal"] body.ui-reels .fab-main{width:64px
 body.ui-reels .fab-main svg{stroke-width:2.8}
 body.ui-reels .rtabbar{transition:opacity .5s cubic-bezier(.22,1,.36,1) .24s,transform .7s cubic-bezier(.22,1,.36,1) .24s,filter .5s ease .24s,background .3s}
 body.ui-reels .fabs.open ~ .rbar .rtabbar{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px);pointer-events:none;transition:opacity .2s,transform .32s var(--ease),filter .2s}
-/* Al bajar por el Inicio, la barra de abajo y el «+» también se encogen */
-body.ui-reels .rbar{align-items:flex-end}
-body.ui-reels[data-tab="reels"] .rtabbar{transition:opacity .5s cubic-bezier(.22,1,.36,1) .24s,transform .7s cubic-bezier(.22,1,.36,1) .24s,filter .5s ease .24s,background .3s,height .4s cubic-bezier(.3,.9,.3,1)}
-body.ui-reels .rtab{transition:color .25s,gap .4s cubic-bezier(.3,.9,.3,1)}
-body.ui-reels .rtab>span:not(.dot){font-size:10px;max-height:16px;transition:max-height .4s cubic-bezier(.3,.9,.3,1),opacity .25s .1s}
-body.ui-reels .rtab svg{transition:width .4s cubic-bezier(.3,.9,.3,1),height .4s cubic-bezier(.3,.9,.3,1)}
-body.ui-reels #fabAdd .fab-main{transform-origin:50% 100%;transition:transform .18s var(--ease),box-shadow .18s,scale .4s cubic-bezier(.3,.9,.3,1)}
-body.rv-cmp[data-tab="reels"] .rtabbar{height:50px}
-body.rv-cmp[data-tab="reels"] .rtab{gap:0}
-body.rv-cmp[data-tab="reels"] .rtab>span:not(.dot){max-height:0;opacity:0;transition:max-height .3s cubic-bezier(.3,.9,.3,1),opacity .12s}
-body.rv-cmp[data-tab="reels"] .rtab svg{width:22px;height:22px}
-body.rv-cmp[data-tab="reels"] .fabs:not(.open) #fabAdd .fab-main{scale:.78}
+/* Al bajar por el Inicio, la barra de abajo y el «+» también se encogen (solo transform/opacidad: sin recalcular la página) */
+body.ui-reels .rtab>span:not(.dot){font-size:10px;transition:opacity .28s .08s,transform .5s cubic-bezier(.34,1.4,.64,1)}
+body.ui-reels .rtab svg{transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
+body.ui-reels .rbar{transform-origin:50% 100%;transition:transform .5s cubic-bezier(.34,1.3,.64,1)}
+body.ui-reels #fabAdd .fab-main{transform-origin:50% 100%;transition:transform .18s var(--ease),box-shadow .18s,scale .5s cubic-bezier(.34,1.3,.64,1),translate .5s cubic-bezier(.34,1.3,.64,1)}
+body[data-tab="reels"] .rbar.rv-cmp{transform:translateY(4px) scale(.9);transition:transform .36s cubic-bezier(.3,.9,.3,1)}
+body[data-tab="reels"] .rbar.rv-cmp .rtab>span:not(.dot){opacity:0;transform:translateY(6px) scale(.9);transition:opacity .12s,transform .36s cubic-bezier(.3,.9,.3,1)}
+body[data-tab="reels"] .rbar.rv-cmp .rtab svg{transform:translateY(8px);transition:transform .36s cubic-bezier(.3,.9,.3,1)}
+body[data-tab="reels"] .fabs.rv-cmp:not(.open) #fabAdd .fab-main{scale:.8;translate:-13px 4px;transition:transform .18s var(--ease),box-shadow .18s,scale .36s cubic-bezier(.3,.9,.3,1),translate .36s cubic-bezier(.3,.9,.3,1)}
 body.rv-immersive .rtabbar,[data-skin="cristal"] body.rv-immersive .rtabbar{color-scheme:dark;background:rgba(20,20,24,.86);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 12px 30px -10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12)}
 body.rv-immersive .rtabind{background:rgba(255,255,255,.16)}
 body.rv-immersive .rtab{color:rgba(255,255,255,.62)}
