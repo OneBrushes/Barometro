@@ -206,7 +206,7 @@ function headHTML() {
 </div>`;
   if (h === 'B') return `<div class="rl-top">
   <div class="rl-bar rl-hb"><button type="button" class="rl-hw" data-r="brand" data-coach aria-haspopup="menu" aria-expanded="false" aria-label="Barómetro: menú con la vista y tu semana. Doble toque para cambiar entre Reels y Social"><span>Barómetro</span><svg class="rl-i rl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><button type="button" class="rl-gauge rl-pr" data-r="week" aria-label="Tu semana"><span class="rl-gbars"><i></i><i></i><i></i></span><em data-wk="num"></em></button><span class="rl-fl"></span>${bell}${me}</div>
-  <div class="rl-row2">${tabs('f')}${strip}</div>
+  <div class="rl-row2">${tabs('f')}${strip}<button type="button" class="rl-me rl-cme rl-pr" data-r="me" aria-label="Tu perfil" tabindex="-1"><span>·</span></button></div>
   ${mbox}
 </div>`;
   if (h === 'C') return `<div class="rl-top"><i class="rl-cbg"></i>
@@ -393,6 +393,7 @@ function renderMoms() {
   if (sig === S.momSig) return; S.momSig = sig;
   const row = $('.rl-mrow', S.root); if (row) row.innerHTML = h;
   const st = $('.rl-strip', S.root); if (st) st.innerHTML = strip;
+  S.root.classList.toggle('rl-sf', fresh.length > 0);  // con la cabecera encogida, la tira de caras solo sale si hay momentos nuevos
 }
 
 /* ---------- Feed: qué se enseña ---------- */

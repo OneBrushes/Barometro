@@ -835,3 +835,13 @@
 .rl[data-head="B"] .rl-tabs.f>b,.rl[data-head="B"] .rl-tabs.f[data-i="1"]>b{left:calc(25% - 26px);transition:transform .5s var(--rl-ease)}
 .rl[data-head="B"] .rl-tabs.f[data-i="1"]>b{transform:translateX(50cqw)}
 .rl[data-head="B"].rl-cmp .rl-tabs.f[data-i="1"]>b{transform:translateX(calc(50cqw - 36px))}
+
+/* Cabecera B encogida: tu foto de perfil se queda a la derecha (toca = tu perfil).
+   La tira de caras de momentos solo aparece si hay momentos nuevos (antes quedaba una píldora blanca vacía) */
+.rl[data-head="B"] .rl-cme{position:absolute;right:6px;top:50%;width:40px;height:40px;margin-top:-20px;opacity:0;transform:scale(.5);pointer-events:none;transition:opacity .16s,transform .4s var(--rl-cmp)}
+.rl[data-head="B"].rl-cmp .rl-cme{opacity:1;transform:none;pointer-events:auto;transition:opacity .25s .1s,transform .55s var(--rl-ease) .04s}
+.rl[data-head="B"] .rl-cme>span{width:30px;height:30px}
+.rl[data-head="B"] .rl-strip{right:50px}
+.rl[data-head="B"]:not(.rl-sf) .rl-strip{display:none}
+.rl[data-head="B"].rl-cmp.rl-sf .rl-tabs.f button:nth-child(2){transform:translateX(-78px)}
+.rl[data-head="B"].rl-cmp.rl-sf .rl-tabs.f[data-i="1"]>b{transform:translateX(calc(50cqw - 78px))}
